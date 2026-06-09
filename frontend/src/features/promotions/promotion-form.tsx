@@ -1,0 +1,36 @@
+﻿import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import type { Promotion } from './types';
+
+function toInputDate(value?: string) {
+  if (!value) return '';
+  return new Date(value).toISOString().slice(0, 10);
+}
+
+export function PromotionForm({ promotion, action }: { promotion?: Promotion; action: (formData: FormData) => Promise<void> }) {
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-base">Promotion details</CardTitle></CardHeader>
+      <CardContent>
+        <form action={action} className="grid gap-5 lg:grid-cols-2">
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="code">Code</label><Input id="code" name="code" required defaultValue={promotion?.code ?? ''} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="name">Name</label><Input id="name" name="name" required defaultValue={promotion?.name ?? ''} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="discountType">Discount type</label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" defaultValue={promotion?.discountType ?? 'PERCENT'} id="discountType" name="discountType"><option value="PERCENT">Percent</option><option value="FIXED_AMOUNT">Fixed amount</option></select></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="discountValue">Discount value</label><Input id="discountValue" min="0" name="discountValue" required step="1000" type="number" defaultValue={promotion?.discountValue ?? '0'} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="minOrderValue">Minimum order</label><Input id="minOrderValue" min="0" name="minOrderValue" step="1000" type="number" defaultValue={promotion?.minOrderValue ?? ''} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="usageLimit">Usage limit</label><Input id="usageLimit" min="1" name="usageLimit" type="number" defaultValue={promotion?.usageLimit ?? ''} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="startDate">Start date</label><Input id="startDate" name="startDate" required type="date" defaultValue={toInputDate(promotion?.startDate)} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="endDate">End date</label><Input id="endDate" name="endDate" required type="date" defaultValue={toInputDate(promotion?.endDate)} /></div>
+          <div className="space-y-2 lg:col-span-2"><label className="text-sm font-medium" htmlFor="description">Description</label><Textarea id="description" name="description" defaultValue={promotion?.description ?? ''} /></div>
+          <label className="flex items-center gap-2 text-sm font-medium"><Checkbox name="isActive" defaultChecked={promotion?.isActive ?? true} />Active</label>
+          <label className="flex items-center gap-2 text-sm font-medium"><Checkbox name="vipOnly" defaultChecked={promotion?.vipOnly ?? false} />VIP only</label>
+          <div className="flex items-center justify-end gap-2 lg:col-span-2"><Link className={buttonVariants({ variant: 'outline' })} href="/admin/promotions">Cancel</Link><Button type="submit">Save promotion</Button></div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

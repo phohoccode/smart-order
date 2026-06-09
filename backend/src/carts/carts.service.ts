@@ -1,0 +1,226 @@
+﻿import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, ProductStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AddCartItemDto } from './dto/add-cart-item.dto';
+import { UpdateCartItemDto } from './dto/update-cart-item.dto';
+
+type CartOwner = { customerId?: string; sessionId?: string };
+
+const cartInclude = {
+  items: {
+    include: {
+      product: {
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: 'asc' as const } },
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' as const },
+  },
+} satisfies Prisma.CartInclude;
+
+@Injectable()
+export class CartsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getCart(owner: CartOwner) {
+    const cart = await this.getOrCreateCart(owner);
+    return this.formatCart(cart);
+  }
+
+  async addItem(owner: CartOwner, dto: AddCartItemDto) {
+    const cart = await this.getOrCreateCart(owner);
+    const product = await this.getOrderableProduct(dto.productId);
+
+    const currentItem = cart.items.find(
+      (item) => item.productId === product.id,
+    );
+    const nextQuantity = (currentItem?.quantity ?? 0) + dto.quantity;
+    this.ensureStock(product.stock, nextQuantity);
+
+    if (currentItem) {
+      await this.prisma.cartItem.update({
+        where: { id: currentItem.id },
+        data: { quantity: nextQuantity, price: product.price },
+      });
+    } else {
+      await this.prisma.cartItem.create({
+        data: {
+          cartId: cart.id,
+          productId: product.id,
+          quantity: dto.quantity,
+          price: product.price,
+        },
+      });
+    }
+
+    return this.getCart(owner);
+  }
+
+  async updateItem(owner: CartOwner, itemId: string, dto: UpdateCartItemDto) {
+    const cart = await this.getOrCreateCart(owner);
+    const item = cart.items.find((cartItem) => cartItem.id === itemId);
+
+    if (!item) {
+      throw new NotFoundException('Cart item not found.');
+    }
+
+    const product = await this.getOrderableProduct(item.productId);
+    this.ensureStock(product.stock, dto.quantity);
+
+    await this.prisma.cartItem.update({
+      where: { id: item.id },
+      data: { quantity: dto.quantity, price: product.price },
+    });
+
+    return this.getCart(owner);
+  }
+
+  async removeItem(owner: CartOwner, itemId: string) {
+    const cart = await this.getOrCreateCart(owner);
+    const item = cart.items.find((cartItem) => cartItem.id === itemId);
+
+    if (!item) {
+      throw new NotFoundException('Cart item not found.');
+    }
+
+    await this.prisma.cartItem.delete({ where: { id: item.id } });
+    return this.getCart(owner);
+  }
+
+  async clear(owner: CartOwner) {
+    const cart = await this.getOrCreateCart(owner);
+    await this.prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
+    return this.getCart(owner);
+  }
+
+  private async getOrCreateCart(owner: CartOwner) {
+    if (!owner.customerId && !owner.sessionId) {
+      throw new BadRequestException('Cart session is required.');
+    }
+
+    if (owner.customerId) {
+      const userCart = await this.prisma.cart.findFirst({
+        where: { customerId: owner.customerId },
+        include: cartInclude,
+      });
+
+      const cart =
+        userCart ??
+        (await this.prisma.cart.create({
+          data: { customerId: owner.customerId },
+          include: cartInclude,
+        }));
+
+      if (owner.sessionId) {
+        await this.mergeSessionCart(owner.sessionId, cart.id);
+      }
+
+      return this.prisma.cart.findUniqueOrThrow({
+        where: { id: cart.id },
+        include: cartInclude,
+      });
+    }
+
+    const sessionCart = await this.prisma.cart.findFirst({
+      where: { sessionId: owner.sessionId },
+      include: cartInclude,
+    });
+
+    return (
+      sessionCart ??
+      this.prisma.cart.create({
+        data: { sessionId: owner.sessionId },
+        include: cartInclude,
+      })
+    );
+  }
+
+  private async mergeSessionCart(sessionId: string, targetCartId: string) {
+    const sessionCart = await this.prisma.cart.findFirst({
+      where: { sessionId, customerId: null },
+      include: { items: true },
+    });
+
+    if (!sessionCart || sessionCart.id === targetCartId) return;
+
+    for (const item of sessionCart.items) {
+      const existing = await this.prisma.cartItem.findUnique({
+        where: {
+          cartId_productId: { cartId: targetCartId, productId: item.productId },
+        },
+      });
+
+      if (existing) {
+        await this.prisma.cartItem.update({
+          where: { id: existing.id },
+          data: {
+            quantity: existing.quantity + item.quantity,
+            price: item.price,
+          },
+        });
+      } else {
+        await this.prisma.cartItem.create({
+          data: {
+            cartId: targetCartId,
+            productId: item.productId,
+            quantity: item.quantity,
+            price: item.price,
+          },
+        });
+      }
+    }
+
+    await this.prisma.cartItem.deleteMany({
+      where: { cartId: sessionCart.id },
+    });
+    await this.prisma.cart.delete({ where: { id: sessionCart.id } });
+  }
+
+  private async getOrderableProduct(productId: string) {
+    const product = await this.prisma.product.findFirst({
+      where: {
+        id: productId,
+        deletedAt: null,
+        status: ProductStatus.ACTIVE,
+        category: { isActive: true, deletedAt: null },
+      },
+    });
+
+    if (!product) {
+      throw new NotFoundException('Product is not available.');
+    }
+
+    if (product.stock <= 0) {
+      throw new BadRequestException('Product is out of stock.');
+    }
+
+    return product;
+  }
+
+  private ensureStock(stock: number, quantity: number) {
+    if (quantity > stock) {
+      throw new BadRequestException('Requested quantity exceeds stock.');
+    }
+  }
+
+  private formatCart(
+    cart: Prisma.CartGetPayload<{ include: typeof cartInclude }>,
+  ) {
+    const subtotal = cart.items.reduce(
+      (total, item) => total + Number(item.price) * item.quantity,
+      0,
+    );
+
+    return {
+      ...cart,
+      subtotal,
+      itemCount: cart.items.reduce((total, item) => total + item.quantity, 0),
+    };
+  }
+}

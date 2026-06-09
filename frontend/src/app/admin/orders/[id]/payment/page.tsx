@@ -1,0 +1,10 @@
+﻿import { PageHeader } from '@/components/shared/page-header';
+import { getOrder } from '@/features/orders/api';
+import { getPaymentsByOrder } from '@/features/payments/api';
+import { PaymentPanel } from '@/features/payments/payment-panel';
+
+export default async function AdminOrderPaymentPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [order, payments] = await Promise.all([getOrder(id), getPaymentsByOrder(id)]);
+  return <div className="space-y-6"><PageHeader description="Create QR payment or confirm cash payment." title="Payment" /><PaymentPanel order={order} payments={payments} allowCash /></div>;
+}

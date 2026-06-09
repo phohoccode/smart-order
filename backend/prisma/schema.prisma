@@ -1,0 +1,524 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  OUT_OF_STOCK
+  DELETED
+}
+
+enum OrderType {
+  DELIVERY
+  PICKUP
+  DINE_IN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  DELIVERING
+  COMPLETED
+  CANCELLED
+}
+
+enum OrderItemStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  QR
+  PAYOS
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED_AMOUNT
+}
+
+enum AttendanceStatus {
+  CHECKED_IN
+  CHECKED_OUT
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String?    @unique
+  phone        String?    @unique
+  passwordHash String?
+  role         UserRole   @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+  isVip        Boolean    @default(false)
+
+  customerProfile      CustomerProfile?
+  addresses            CustomerAddress[]
+  attendances          StaffAttendance[]
+  orders               Order[]               @relation("CustomerOrders")
+  handledOrders        Order[]               @relation("StaffOrders")
+  carts                Cart[]
+  auditLogs            AuditLog[]
+  userPermissions      UserPermission[]
+  promotionUsages      PromotionUsage[]
+  aiRecommendationLogs AiRecommendationLog[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  name        String
+  description String?
+
+  rolePermissions RolePermission[]
+  userPermissions UserPermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String     @id @default(cuid())
+  role         UserRole
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+
+  createdAt DateTime @default(now())
+
+  @@unique([role, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserPermission {
+  id           String     @id @default(cuid())
+  user         User       @relation(fields: [userId], references: [id])
+  userId       String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, permissionId])
+  @@index([permissionId])
+  @@map("user_permissions")
+}
+
+model CustomerProfile {
+  id          String  @id @default(cuid())
+  user        User    @relation(fields: [userId], references: [id])
+  userId      String  @unique
+  note        String?
+  totalSpent  Decimal @default(0) @db.Decimal(12, 2)
+  totalOrders Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("customer_profiles")
+}
+
+model DeliveryZone {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  deliveryFee Decimal @default(0) @db.Decimal(12, 2)
+  isActive    Boolean @default(true)
+
+  addresses CustomerAddress[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([isActive])
+  @@map("delivery_zones")
+}
+
+model CustomerAddress {
+  id             String       @id @default(cuid())
+  customer       User         @relation(fields: [customerId], references: [id])
+  customerId     String
+  receiverName   String
+  phone          String
+  addressLine    String
+  note           String?
+  isDefault      Boolean      @default(false)
+  deliveryZone   DeliveryZone @relation(fields: [deliveryZoneId], references: [id])
+  deliveryZoneId String
+
+  orders Order[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([customerId])
+  @@index([deliveryZoneId])
+  @@map("customer_addresses")
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  products Product[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([isActive])
+  @@map("categories")
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String?
+  price       Decimal       @db.Decimal(12, 2)
+  status      ProductStatus @default(ACTIVE)
+  stock       Int           @default(0)
+  isFeatured  Boolean       @default(false)
+  category    Category      @relation(fields: [categoryId], references: [id])
+  categoryId  String
+
+  images     ProductImage[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([isFeatured])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  imageUrl  String
+  alt       String?
+  sortOrder Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model Cart {
+  id         String  @id @default(cuid())
+  customer   User?   @relation(fields: [customerId], references: [id])
+  customerId String?
+  sessionId  String?
+
+  items CartItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([sessionId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  cart      Cart    @relation(fields: [cartId], references: [id])
+  cartId    String
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  quantity  Int     @default(1)
+  price     Decimal @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, productId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id            String         @id @default(cuid())
+  orderCode     String         @unique
+  orderType     OrderType      @default(DELIVERY)
+  status        OrderStatus    @default(PENDING)
+  paymentMethod PaymentMethod?
+  paymentStatus PaymentStatus  @default(UNPAID)
+
+  customer   User?   @relation("CustomerOrders", fields: [customerId], references: [id])
+  customerId String?
+  staff      User?   @relation("StaffOrders", fields: [staffId], references: [id])
+  staffId    String?
+
+  deliveryAddress   CustomerAddress? @relation(fields: [deliveryAddressId], references: [id])
+  deliveryAddressId String?
+
+  customerName  String?
+  customerPhone String?
+  note          String?
+
+  receiverName        String?
+  receiverPhone       String?
+  deliveryAddressText String?
+  deliveryZoneName    String?
+
+  subtotalAmount Decimal  @db.Decimal(12, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(12, 2)
+  deliveryFee    Decimal  @default(0) @db.Decimal(12, 2)
+  totalAmount    Decimal  @db.Decimal(12, 2)
+  cashReceived   Decimal? @db.Decimal(12, 2)
+  changeAmount   Decimal? @db.Decimal(12, 2)
+
+  items           OrderItem[]
+  payments        Payment[]
+  histories       OrderHistory[]
+  promotionUsages PromotionUsage[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  cancelledAt DateTime?
+
+  @@index([customerId])
+  @@index([staffId])
+  @@index([deliveryAddressId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String          @id @default(cuid())
+  order        Order           @relation(fields: [orderId], references: [id])
+  orderId      String
+  product      Product         @relation(fields: [productId], references: [id])
+  productId    String
+  productName  String
+  price        Decimal         @db.Decimal(12, 2)
+  quantity     Int
+  status       OrderItemStatus @default(ACTIVE)
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([status])
+  @@map("order_items")
+}
+
+model OrderHistory {
+  id        String  @id @default(cuid())
+  order     Order   @relation(fields: [orderId], references: [id])
+  orderId   String
+  actorId   String?
+  action    String
+  oldStatus String?
+  newStatus String?
+  note      String?
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([actorId])
+  @@map("order_histories")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  order         Order         @relation(fields: [orderId], references: [id])
+  orderId       String
+  provider      String?
+  method        PaymentMethod
+  status        PaymentStatus @default(UNPAID)
+  amount        Decimal       @db.Decimal(12, 2)
+  qrCodeUrl     String?
+  checkoutUrl   String?
+  transactionId String?       @unique
+  providerRef   String?       @unique
+  paidAt        DateTime?
+
+  logs PaymentLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model PaymentLog {
+  id        String  @id @default(cuid())
+  payment   Payment @relation(fields: [paymentId], references: [id])
+  paymentId String
+  eventType String
+  payload   Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([paymentId])
+  @@map("payment_logs")
+}
+
+model Promotion {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  name          String
+  description   String?
+  discountType  DiscountType
+  discountValue Decimal      @db.Decimal(12, 2)
+  minOrderValue Decimal?     @db.Decimal(12, 2)
+  usageLimit    Int?
+  usedCount     Int          @default(0)
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean      @default(true)
+  vipOnly       Boolean      @default(false)
+
+  usages PromotionUsage[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([isActive])
+  @@index([vipOnly])
+  @@map("promotions")
+}
+
+model PromotionUsage {
+  id             String    @id @default(cuid())
+  promotion      Promotion @relation(fields: [promotionId], references: [id])
+  promotionId    String
+  order          Order     @relation(fields: [orderId], references: [id])
+  orderId        String
+  customer       User?     @relation(fields: [customerId], references: [id])
+  customerId     String?
+  discountAmount Decimal   @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+
+  @@unique([promotionId, orderId])
+  @@index([customerId])
+  @@index([promotionId, customerId])
+  @@map("promotion_usages")
+}
+
+model StaffAttendance {
+  id             String           @id @default(cuid())
+  staff          User             @relation(fields: [staffId], references: [id])
+  staffId        String
+  workDate       DateTime         @db.Date
+  shiftCode      String           @default("default")
+  checkInAt      DateTime
+  checkOutAt     DateTime?
+  workingMinutes Int?
+  status         AttendanceStatus @default(CHECKED_IN)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([staffId, workDate, shiftCode])
+  @@index([staffId])
+  @@index([workDate])
+  @@map("staff_attendances")
+}
+
+model AuditLog {
+  id        String  @id @default(cuid())
+  actor     User?   @relation(fields: [actorId], references: [id])
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  oldValue  Json?
+  newValue  Json?
+  ipAddress String?
+
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model EmailLog {
+  id      String  @id @default(cuid())
+  to      String
+  subject String
+  status  String
+  error   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([to])
+  @@index([status])
+  @@map("email_logs")
+}
+
+model AiRecommendationLog {
+  id         String  @id @default(cuid())
+  customer   User?   @relation(fields: [customerId], references: [id])
+  customerId String?
+  prompt     String  @db.Text
+  response   Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([customerId])
+  @@map("ai_recommendation_logs")
+}

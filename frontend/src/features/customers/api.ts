@@ -1,0 +1,126 @@
+﻿import { API_BASE_URL } from '@/lib/api';
+import { getAuthSession } from '@/lib/auth';
+import type { Customer, CustomerAddress, CustomerOrder, DeliveryZone } from './types';
+
+async function getAccessToken() {
+  const session = await getAuthSession();
+  return session?.accessToken;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = await getAccessToken();
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
+  });
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || `Request failed: ${response.status}`);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export function getCustomers(vip?: string) {
+  const query = vip ? `?vip=${encodeURIComponent(vip)}` : '';
+  return request<Customer[]>(`/customers${query}`);
+}
+
+export function getCustomer(id: string) {
+  return request<Customer>(`/customers/${id}`);
+}
+
+export function getCustomerOrders(id: string) {
+  return request<CustomerOrder[]>(`/customers/${id}/orders`);
+}
+
+export function updateCustomer(id: string, data: unknown) {
+  return request<Customer>(`/customers/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateCustomerVip(id: string, isVip: boolean) {
+  return request<Customer>(`/customers/${id}/vip`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isVip }),
+  });
+}
+
+export function getMyProfile() {
+  return request<Customer>('/customers/me');
+}
+
+export function updateMyProfile(data: unknown) {
+  return request<Customer>('/customers/me', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function getDeliveryZones(active?: string) {
+  const query = active ? `?active=${encodeURIComponent(active)}` : '';
+  return request<DeliveryZone[]>(`/delivery-zones${query}`);
+}
+
+export function getDeliveryZone(id: string) {
+  return request<DeliveryZone>(`/delivery-zones/${id}`);
+}
+
+export function createDeliveryZone(data: unknown) {
+  return request<DeliveryZone>('/delivery-zones', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateDeliveryZone(id: string, data: unknown) {
+  return request<DeliveryZone>(`/delivery-zones/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateDeliveryZoneStatus(id: string, isActive: boolean) {
+  return request<DeliveryZone>(`/delivery-zones/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isActive }),
+  });
+}
+
+export function deleteDeliveryZone(id: string) {
+  return request<DeliveryZone>(`/delivery-zones/${id}`, { method: 'DELETE' });
+}
+
+export function getMyAddresses() {
+  return request<CustomerAddress[]>('/addresses/my');
+}
+
+export function createAddress(data: unknown) {
+  return request<CustomerAddress>('/addresses', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateAddress(id: string, data: unknown) {
+  return request<CustomerAddress>(`/addresses/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteAddress(id: string) {
+  return request<CustomerAddress>(`/addresses/${id}`, { method: 'DELETE' });
+}
+
+export function setDefaultAddress(id: string) {
+  return request<CustomerAddress>(`/addresses/${id}/default`, { method: 'PATCH' });
+}

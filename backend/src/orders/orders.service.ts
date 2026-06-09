@@ -1,0 +1,335 @@
+﻿import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  OrderItemStatus,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  ProductStatus,
+  UserRole,
+} from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { PromotionsService } from '../promotions/promotions.service';
+import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
+import { CancelOrderDto } from './dto/cancel-order.dto';
+import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+
+const orderInclude = {
+  customer: { select: { id: true, name: true, email: true, phone: true } },
+  staff: { select: { id: true, name: true, email: true, phone: true } },
+  items: { include: { product: { include: { images: true } } } },
+  histories: { orderBy: { createdAt: 'asc' as const } },
+  payments: true,
+} satisfies Prisma.OrderInclude;
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly promotionsService: PromotionsService,
+  ) {}
+
+  async create(customerId: string, dto: CreateOrderDto) {
+    const [customer, address, cart] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: { id: customerId, role: UserRole.CUSTOMER, deletedAt: null },
+      }),
+      this.prisma.customerAddress.findFirst({
+        where: { id: dto.deliveryAddressId, customerId, deletedAt: null },
+        include: { deliveryZone: true },
+      }),
+      this.prisma.cart.findFirst({
+        where: { customerId },
+        include: { items: { include: { product: true } } },
+      }),
+    ]);
+
+    if (!customer) throw new NotFoundException('Customer not found.');
+    if (!address) throw new NotFoundException('Address not found.');
+    if (!address.deliveryZone.isActive || address.deliveryZone.deletedAt) {
+      throw new BadRequestException('Delivery zone is not active.');
+    }
+    if (!cart?.items.length) throw new BadRequestException('Cart is empty.');
+
+    for (const item of cart.items) {
+      if (
+        item.product.deletedAt ||
+        item.product.status !== ProductStatus.ACTIVE
+      ) {
+        throw new BadRequestException(`${item.product.name} is not available.`);
+      }
+      if (item.quantity > item.product.stock) {
+        throw new BadRequestException(`${item.product.name} exceeds stock.`);
+      }
+    }
+
+    const subtotal = cart.items.reduce(
+      (total, item) => total + Number(item.product.price) * item.quantity,
+      0,
+    );
+    const deliveryFee = Number(address.deliveryZone.deliveryFee);
+    const baseTotal = subtotal + deliveryFee;
+    const promotionResult = dto.promotionCode
+      ? await this.promotionsService.validatePromotion(
+          dto.promotionCode,
+          baseTotal,
+          customer.isVip,
+        )
+      : null;
+    const discountAmount = promotionResult?.discountAmount ?? 0;
+    const total = Math.max(0, baseTotal - discountAmount);
+    const orderCode = await this.generateOrderCode();
+
+    const order = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.order.create({
+        data: {
+          orderCode,
+          customerId,
+          deliveryAddressId: address.id,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+          receiverName: address.receiverName,
+          receiverPhone: address.phone,
+          deliveryAddressText: address.addressLine,
+          deliveryZoneName: address.deliveryZone.name,
+          note: dto.note,
+          paymentMethod: dto.paymentMethod ?? PaymentMethod.CASH,
+          paymentStatus: PaymentStatus.UNPAID,
+          subtotalAmount: subtotal,
+          discountAmount,
+          deliveryFee,
+          totalAmount: total,
+          items: {
+            create: cart.items.map((item) => ({
+              productId: item.productId,
+              productName: item.product.name,
+              price: item.product.price,
+              quantity: item.quantity,
+            })),
+          },
+          histories: {
+            create: {
+              actorId: customerId,
+              action: 'ORDER_CREATED',
+              newStatus: OrderStatus.PENDING,
+              note: dto.note,
+            },
+          },
+        },
+      });
+
+      if (promotionResult) {
+        await tx.promotion.update({
+          where: { id: promotionResult.promotion.id },
+          data: { usedCount: { increment: 1 } },
+        });
+        await tx.promotionUsage.create({
+          data: {
+            promotionId: promotionResult.promotion.id,
+            orderId: created.id,
+            customerId,
+            discountAmount,
+          },
+        });
+      }
+
+      for (const item of cart.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { decrement: item.quantity } },
+        });
+      }
+
+      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await tx.customerProfile.upsert({
+        where: { userId: customerId },
+        create: { userId: customerId },
+        update: {},
+      });
+
+      return created;
+    });
+
+    return this.findMyOne(customerId, order.id);
+  }
+
+  findMy(customerId: string) {
+    return this.prisma.order.findMany({
+      where: { customerId },
+      include: orderInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findMyOne(customerId: string, id: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id, customerId },
+      include: orderInclude,
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    return order;
+  }
+
+  findAll(status?: OrderStatus) {
+    return this.prisma.order.findMany({
+      where: { status },
+      include: orderInclude,
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  async findOne(id: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id },
+      include: orderInclude,
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    return order;
+  }
+
+  async updateStatus(id: string, actorId: string, dto: UpdateOrderStatusDto) {
+    const order = await this.findOne(id);
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Cancelled order cannot be updated.');
+    }
+
+    await this.prisma.order.update({
+      where: { id },
+      data: {
+        status: dto.status,
+        histories: {
+          create: {
+            actorId,
+            action: 'STATUS_UPDATED',
+            oldStatus: order.status,
+            newStatus: dto.status,
+            note: dto.note,
+          },
+        },
+      },
+    });
+
+    return this.findOne(id);
+  }
+
+  async cancel(
+    id: string,
+    actorId: string,
+    dto: CancelOrderDto,
+    customerId?: string,
+  ) {
+    const order = customerId
+      ? await this.findMyOne(customerId, id)
+      : await this.findOne(id);
+    if (
+      order.status !== OrderStatus.PENDING &&
+      order.status !== OrderStatus.CONFIRMED
+    ) {
+      throw new BadRequestException(
+        'Order cannot be cancelled at this status.',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id },
+        data: {
+          status: OrderStatus.CANCELLED,
+          cancelledAt: new Date(),
+          histories: {
+            create: {
+              actorId,
+              action: 'ORDER_CANCELLED',
+              oldStatus: order.status,
+              newStatus: OrderStatus.CANCELLED,
+              note: dto.reason,
+            },
+          },
+        },
+      });
+
+      for (const item of order.items.filter(
+        (orderItem) => orderItem.status === OrderItemStatus.ACTIVE,
+      )) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
+    });
+
+    return customerId ? this.findMyOne(customerId, id) : this.findOne(id);
+  }
+
+  async cancelItem(
+    orderId: string,
+    itemId: string,
+    actorId: string,
+    dto: CancelOrderItemDto,
+  ) {
+    const order = await this.findOne(orderId);
+    if (
+      order.status === OrderStatus.CANCELLED ||
+      order.status === OrderStatus.COMPLETED
+    ) {
+      throw new BadRequestException('Cannot cancel item in this order status.');
+    }
+
+    const item = order.items.find((orderItem) => orderItem.id === itemId);
+    if (!item) throw new NotFoundException('Order item not found.');
+    if (item.status === OrderItemStatus.CANCELLED)
+      throw new BadRequestException('Item is already cancelled.');
+
+    const itemAmount = Number(item.price) * item.quantity;
+
+    await this.prisma.$transaction([
+      this.prisma.orderItem.update({
+        where: { id: item.id },
+        data: {
+          status: OrderItemStatus.CANCELLED,
+          cancelledAt: new Date(),
+          cancelReason: dto.reason,
+        },
+      }),
+      this.prisma.product.update({
+        where: { id: item.productId },
+        data: { stock: { increment: item.quantity } },
+      }),
+      this.prisma.order.update({
+        where: { id: order.id },
+        data: {
+          subtotalAmount: { decrement: itemAmount },
+          totalAmount: { decrement: itemAmount },
+          histories: {
+            create: {
+              actorId,
+              action: 'ORDER_ITEM_CANCELLED',
+              note: dto.reason,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return this.findOne(orderId);
+  }
+
+  private async generateOrderCode() {
+    const today = new Date();
+    const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
+    const count = await this.prisma.order.count({
+      where: {
+        createdAt: {
+          gte: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
+        },
+      },
+    });
+    return `SO-${stamp}-${String(count + 1).padStart(4, '0')}`;
+  }
+}

@@ -1,0 +1,56 @@
+﻿export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
+
+export type DeliveryZone = {
+  id: string;
+  name: string;
+  description: string | null;
+  deliveryFee: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CustomerAddress = {
+  id: string;
+  customerId: string;
+  receiverName: string;
+  phone: string;
+  addressLine: string;
+  note: string | null;
+  isDefault: boolean;
+  deliveryZoneId: string;
+  deliveryZone: DeliveryZone;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CustomerProfile = {
+  id: string;
+  userId: string;
+  note: string | null;
+  totalSpent: string;
+  totalOrders: number;
+};
+
+export type Customer = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  status: UserStatus;
+  isVip: boolean;
+  createdAt: string;
+  updatedAt: string;
+  customerProfile: CustomerProfile | null;
+  addresses: CustomerAddress[];
+  _count?: { orders: number };
+};
+
+export type CustomerOrder = {
+  id: string;
+  orderCode: string;
+  status: string;
+  paymentStatus: string;
+  totalAmount: string;
+  createdAt: string;
+};
