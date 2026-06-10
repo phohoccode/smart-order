@@ -27,7 +27,7 @@ export type Product = {
   images: ProductImage[];
 };
 
-export type PaginatedProducts = {
+export type PaginatedProduct = {
   items: Product[];
   meta: {
     page: number;

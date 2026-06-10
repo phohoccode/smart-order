@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
@@ -6,7 +7,8 @@ import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 export declare class ProductsService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly auditLogs;
+    constructor(prisma: PrismaService, auditLogs: AuditLogsService);
     findAll(query: QueryProductsDto): Promise<{
         items: ({
             category: {
@@ -81,7 +83,7 @@ export declare class ProductsService {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    create(dto: CreateProductDto): Promise<{
+    create(dto: CreateProductDto, actorId?: string): Promise<{
         category: {
             id: string;
             name: string;
@@ -114,7 +116,7 @@ export declare class ProductsService {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    update(id: string, dto: UpdateProductDto): Promise<{
+    update(id: string, dto: UpdateProductDto, actorId?: string): Promise<{
         category: {
             id: string;
             name: string;
@@ -147,7 +149,7 @@ export declare class ProductsService {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    updateStatus(id: string, dto: UpdateProductStatusDto): Promise<{
+    updateStatus(id: string, dto: UpdateProductStatusDto, actorId?: string): Promise<{
         id: string;
         name: string;
         status: import("@prisma/client").$Enums.ProductStatus;
@@ -161,7 +163,7 @@ export declare class ProductsService {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    remove(id: string): Promise<{
+    remove(id: string, actorId?: string): Promise<{
         id: string;
         name: string;
         status: import("@prisma/client").$Enums.ProductStatus;
@@ -175,6 +177,7 @@ export declare class ProductsService {
         isFeatured: boolean;
         categoryId: string;
     }>;
+    private snapshot;
     private ensureCategoryExists;
     private ensureSlugAvailable;
 }

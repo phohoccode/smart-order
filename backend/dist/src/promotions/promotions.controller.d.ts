@@ -46,7 +46,7 @@ export declare class PromotionsController {
         discountAmount: number;
         finalAmount: number;
     }>;
-    create(dto: CreatePromotionDto): Promise<{
+    create(user: AuthUser, dto: CreatePromotionDto): Promise<{
         id: string;
         name: string;
         createdAt: Date;
@@ -82,7 +82,7 @@ export declare class PromotionsController {
         endDate: Date;
         vipOnly: boolean;
     }>;
-    update(id: string, dto: UpdatePromotionDto): Promise<{
+    update(user: AuthUser, id: string, dto: UpdatePromotionDto): Promise<{
         id: string;
         name: string;
         createdAt: Date;
@@ -100,7 +100,7 @@ export declare class PromotionsController {
         endDate: Date;
         vipOnly: boolean;
     }>;
-    remove(id: string): Promise<{
+    remove(user: AuthUser, id: string): Promise<{
         id: string;
         name: string;
         createdAt: Date;

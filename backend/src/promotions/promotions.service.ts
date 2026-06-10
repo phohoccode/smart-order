@@ -1,18 +1,38 @@
-﻿import {
+import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DiscountType } from '@prisma/client';
+import { DiscountType, Prisma } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApplyPromotionDto } from './dto/apply-promotion.dto';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
 import { UpdatePromotionDto } from './dto/update-promotion.dto';
 
+type PromotionSnapshotInput = {
+  id: string;
+  code: string;
+  name: string;
+  discountType: DiscountType;
+  discountValue: Prisma.Decimal;
+  minOrderValue: Prisma.Decimal | null;
+  usageLimit: number | null;
+  usedCount: number;
+  startDate: Date;
+  endDate: Date;
+  isActive: boolean;
+  vipOnly: boolean;
+  deletedAt: Date | null;
+};
+
 @Injectable()
 export class PromotionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditLogs: AuditLogsService,
+  ) {}
 
   findAll(active?: string) {
     const isActive =
@@ -31,11 +51,11 @@ export class PromotionsService {
     return promotion;
   }
 
-  async create(dto: CreatePromotionDto) {
+  async create(dto: CreatePromotionDto, actorId?: string) {
     await this.ensureCodeAvailable(dto.code);
     this.ensureDateRange(dto.startDate, dto.endDate);
 
-    return this.prisma.promotion.create({
+    const promotion = await this.prisma.promotion.create({
       data: {
         code: dto.code.trim().toUpperCase(),
         name: dto.name,
@@ -50,15 +70,25 @@ export class PromotionsService {
         vipOnly: dto.vipOnly ?? false,
       },
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'PROMOTION_CREATED',
+      entity: 'Promotion',
+      entityId: promotion.id,
+      newValue: this.snapshot(promotion),
+    });
+
+    return promotion;
   }
 
-  async update(id: string, dto: UpdatePromotionDto) {
-    await this.findOne(id);
+  async update(id: string, dto: UpdatePromotionDto, actorId?: string) {
+    const before = await this.findOne(id);
     if (dto.code) await this.ensureCodeAvailable(dto.code, id);
     if (dto.startDate && dto.endDate)
       this.ensureDateRange(dto.startDate, dto.endDate);
 
-    return this.prisma.promotion.update({
+    const promotion = await this.prisma.promotion.update({
       where: { id },
       data: {
         code: dto.code?.trim().toUpperCase(),
@@ -74,14 +104,36 @@ export class PromotionsService {
         vipOnly: dto.vipOnly,
       },
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'PROMOTION_UPDATED',
+      entity: 'Promotion',
+      entityId: id,
+      oldValue: this.snapshot(before),
+      newValue: this.snapshot(promotion),
+    });
+
+    return promotion;
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
-    return this.prisma.promotion.update({
+  async remove(id: string, actorId?: string) {
+    const before = await this.findOne(id);
+    const promotion = await this.prisma.promotion.update({
       where: { id },
       data: { isActive: false, deletedAt: new Date() },
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'PROMOTION_DELETED',
+      entity: 'Promotion',
+      entityId: id,
+      oldValue: this.snapshot(before),
+      newValue: this.snapshot(promotion),
+    });
+
+    return promotion;
   }
 
   async apply(customerId: string, dto: ApplyPromotionDto) {
@@ -136,6 +188,27 @@ export class PromotionsService {
         : Math.min(orderAmount, Number(promotion.discountValue));
 
     return { promotion, discountAmount };
+  }
+
+  private snapshot(promotion: PromotionSnapshotInput) {
+    return {
+      id: promotion.id,
+      code: promotion.code,
+      name: promotion.name,
+      discountType: promotion.discountType,
+      discountValue: Number(promotion.discountValue),
+      minOrderValue:
+        promotion.minOrderValue === null
+          ? null
+          : Number(promotion.minOrderValue),
+      usageLimit: promotion.usageLimit,
+      usedCount: promotion.usedCount,
+      startDate: promotion.startDate.toISOString(),
+      endDate: promotion.endDate.toISOString(),
+      isActive: promotion.isActive,
+      vipOnly: promotion.vipOnly,
+      deletedAt: promotion.deletedAt?.toISOString() ?? null,
+    };
   }
 
   private async ensureCodeAvailable(code: string, currentId?: string) {

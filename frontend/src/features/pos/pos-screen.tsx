@@ -2,6 +2,7 @@
 
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SubmitButton } from "@/components/shared/loading-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,13 +19,13 @@ export function PosScreen({
   products: Product[];
   action: (formData: FormData) => Promise<void>;
 }) {
-  const [items, setItems] = useState<PosItem[]>([]);
+  const [items, setProduct] = useState<PosItem[]>([]);
   const [categoryId, setCategoryId] = useState("");
   const [search, setSearch] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [cashReceived, setCashReceived] = useState("");
 
-  const filteredProducts = useMemo(
+  const filteredProduct = useMemo(
     () =>
       products.filter((product) => {
         const matchesCategory = categoryId
@@ -48,7 +49,7 @@ export function PosScreen({
       : 0;
 
   function addProduct(product: Product) {
-    setItems((current) => {
+    setProduct((current) => {
       const existing = current.find((item) => item.product.id === product.id);
       if (existing) {
         return current.map((item) =>
@@ -62,7 +63,7 @@ export function PosScreen({
   }
 
   function updateQuantity(productId: string, quantity: number) {
-    setItems((current) =>
+    setProduct((current) =>
       current.map((item) =>
         item.product.id === productId
           ? {
@@ -75,7 +76,7 @@ export function PosScreen({
   }
 
   function removeProduct(productId: string) {
-    setItems((current) =>
+    setProduct((current) =>
       current.filter((item) => item.product.id !== productId),
     );
   }
@@ -85,16 +86,16 @@ export function PosScreen({
       <section className="space-y-4">
         <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_220px]">
           <Input
-            placeholder="Search products"
+            placeholder="Tìm kiếm sản phẩm"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
           <select
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
           >
-            <option value="">All categories</option>
+            <option value="">Tất cả danh mục</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -103,7 +104,7 @@ export function PosScreen({
           </select>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => (
+          {filteredProduct.map((product) => (
             <button
               className="rounded-lg border p-4 text-left transition-colors hover:bg-muted"
               key={product.id}
@@ -120,7 +121,7 @@ export function PosScreen({
               </div>
             </button>
           ))}
-          {!filteredProducts.length ? (
+          {!filteredProduct.length ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
               No products found.
             </div>
@@ -128,7 +129,7 @@ export function PosScreen({
         </div>
       </section>
       <aside className="space-y-4 rounded-lg border p-4 xl:sticky xl:top-20 xl:h-fit">
-        <div className="text-base font-semibold">Counter cart</div>
+        <div className="text-base font-semibold">Giỏ tại quầy</div>
         <div className="space-y-3">
           {items.map((item) => (
             <div className="rounded-lg border p-3" key={item.product.id}>
@@ -191,19 +192,19 @@ export function PosScreen({
             )}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input name="customerName" placeholder="Customer name" />
-            <Input name="customerPhone" placeholder="Phone" />
+            <Input name="customerName" placeholder="Name khách hàng" />
+            <Input name="customerPhone" placeholder="Số điện thoại" />
           </div>
           <select
-            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
             name="orderType"
             defaultValue="DINE_IN"
           >
-            <option value="DINE_IN">Dine in</option>
-            <option value="PICKUP">Pickup</option>
+            <option value="DINE_IN">Dùng tại chỗ</option>
+            <option value="PICKUP">Mang đi</option>
           </select>
           <select
-            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
             name="paymentMethod"
             value={paymentMethod}
             onChange={(event) => setPaymentMethod(event.target.value)}
@@ -215,13 +216,13 @@ export function PosScreen({
             <Input
               min={subtotal}
               name="cashReceived"
-              placeholder="Cash received"
+              placeholder="Tiền khách đưa"
               type="number"
               value={cashReceived}
               onChange={(event) => setCashReceived(event.target.value)}
             />
           ) : null}
-          <Textarea name="note" placeholder="Order note" />
+          <Textarea name="note" placeholder="Ghi chú đơn hàng" />
           <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
             <div className="flex justify-between">
               <span>Total</span>
@@ -236,18 +237,21 @@ export function PosScreen({
               </div>
             ) : null}
           </div>
-          <Button
+          <SubmitButton
             className="w-full"
             disabled={
               !items.length ||
               (paymentMethod === "CASH" && Number(cashReceived || 0) < subtotal)
             }
+            loadingText="Đang tạo đơn..."
             type="submit"
           >
-            Create order
-          </Button>
+            Tạo đơn
+          </SubmitButton>
         </form>
       </aside>
     </div>
   );
 }
+
+

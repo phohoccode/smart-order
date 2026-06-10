@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { LogOut } from 'lucide-react';
 import { signOut } from 'next-auth/react';
@@ -13,7 +13,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
       variant="outline"
     >
       <LogOut className="size-4" />
-      {compact ? <span className="sr-only">Sign out</span> : <span>Sign out</span>}
+      {compact ? <span className="sr-only">Đăng xuất</span> : <span>Đăng xuất</span>}
     </Button>
   );
 }

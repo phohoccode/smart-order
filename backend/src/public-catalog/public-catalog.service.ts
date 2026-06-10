@@ -11,10 +11,12 @@ export class PublicCatalogService {
     categoryId?: string;
     page?: string;
     limit?: string;
+    sort?: string;
   }) {
     const page = Number(query.page ?? 1);
     const limit = Number(query.limit ?? 12);
     const skip = (page - 1) * limit;
+    const orderBy = this.buildProductOrderBy(query.sort);
 
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
@@ -34,7 +36,7 @@ export class PublicCatalogService {
       this.prisma.product.findMany({
         where,
         include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
-        orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+        orderBy,
         skip,
         take: limit,
       }),
@@ -45,6 +47,22 @@ export class PublicCatalogService {
       items,
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  private buildProductOrderBy(sort?: string): Prisma.ProductOrderByWithRelationInput[] {
+    switch (sort) {
+      case 'price_asc':
+        return [{ price: 'asc' }, { createdAt: 'desc' }];
+      case 'price_desc':
+        return [{ price: 'desc' }, { createdAt: 'desc' }];
+      case 'name_asc':
+        return [{ name: 'asc' }, { createdAt: 'desc' }];
+      case 'newest':
+        return [{ createdAt: 'desc' }];
+      case 'featured':
+      default:
+        return [{ isFeatured: 'desc' }, { createdAt: 'desc' }];
+    }
   }
 
   async findProductBySlug(slug: string) {

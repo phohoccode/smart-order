@@ -14,6 +14,7 @@ const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const node_crypto_1 = require("node:crypto");
 const client_1 = require("@prisma/client");
+const mail_service_1 = require("../mail/mail.service");
 const prisma_service_1 = require("../prisma/prisma.service");
 const paymentInclude = {
     order: true,
@@ -22,9 +23,11 @@ const paymentInclude = {
 let PaymentsService = class PaymentsService {
     prisma;
     config;
-    constructor(prisma, config) {
+    mail;
+    constructor(prisma, config, mail) {
         this.prisma = prisma;
         this.config = config;
+        this.mail = mail;
     }
     async createQrPayment(user, dto) {
         const order = await this.findAccessibleOrder(user, dto.orderId);
@@ -114,6 +117,7 @@ let PaymentsService = class PaymentsService {
             });
             return created;
         });
+        await this.notifyPaymentSuccess(payment.orderId, total);
         return this.findPayment(payment.id);
     }
     async handlePayosWebhook(dto) {
@@ -150,6 +154,10 @@ let PaymentsService = class PaymentsService {
             });
             return result;
         });
+        if (nextStatus === client_1.PaymentStatus.PAID &&
+            payment.status !== client_1.PaymentStatus.PAID) {
+            await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
+        }
         return this.findPayment(updated.id);
     }
     async findAccessibleOrder(user, orderId) {
@@ -159,6 +167,15 @@ let PaymentsService = class PaymentsService {
         if (user.role === client_1.UserRole.CUSTOMER && order.customerId !== user.id)
             throw new common_1.ForbiddenException('Cannot access this order.');
         return order;
+    }
+    async notifyPaymentSuccess(orderId, amount) {
+        const order = await this.prisma.order.findUnique({
+            where: { id: orderId },
+            include: { customer: { select: { email: true } } },
+        });
+        if (!order)
+            return;
+        await this.mail.sendPaymentSuccess(order.customer?.email, order.orderCode, amount);
     }
     findPayment(id) {
         return this.prisma.payment.findUniqueOrThrow({
@@ -180,6 +197,7 @@ exports.PaymentsService = PaymentsService;
 exports.PaymentsService = PaymentsService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        config_1.ConfigService])
+        config_1.ConfigService,
+        mail_service_1.MailService])
 ], PaymentsService);
 //# sourceMappingURL=payments.service.js.map

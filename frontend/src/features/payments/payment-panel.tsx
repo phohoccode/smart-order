@@ -1,6 +1,8 @@
 ﻿import Link from 'next/link';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Banknote, CreditCard, ExternalLink, QrCode, ReceiptText } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
 import type { Order } from '@/features/orders/types';
 import { createQrPaymentAction, payCashAction } from './actions';
@@ -16,42 +18,42 @@ export function PaymentPanel({ order, payments, allowCash = false }: { order: Or
       <section className="space-y-4 rounded-lg border p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm text-muted-foreground">Order</div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><ReceiptText className="size-4" />Đơn hàng</div>
             <div className="text-lg font-semibold">{order.orderCode}</div>
           </div>
           <StatusBadge tone={order.paymentStatus === 'PAID' ? 'success' : 'warning'}>{order.paymentStatus}</StatusBadge>
         </div>
-        <div className="text-2xl font-semibold">{total.toLocaleString()} VND</div>
-        {paidPayment ? <div className="rounded-lg border p-4 text-sm text-emerald-700">Payment completed at {paidPayment.paidAt ? new Date(paidPayment.paidAt).toLocaleString() : 'unknown time'}.</div> : null}
+        <div className="flex items-center gap-2 text-2xl font-semibold"><CreditCard className="size-6 text-primary" />{total.toLocaleString()} VND</div>
+        {paidPayment ? <div className="rounded-lg border p-4 text-sm text-emerald-700">Thanh toán hoàn tất lúc {paidPayment.paidAt ? new Date(paidPayment.paidAt).toLocaleString() : 'không rõ thời gian'}.</div> : null}
         {!latestQr ? (
           <form action={createQrPaymentAction.bind(null, order.id)}>
-            <Button type="submit">Create QR payment</Button>
+            <SubmitButton loadingText="Đang tạo QR..." type="submit"><QrCode className="size-4" />Tạo thanh toán QR</SubmitButton>
           </form>
         ) : (
           <div className="space-y-4">
-            {latestQr.qrCodeUrl ? <img alt="Payment QR" className="size-60 rounded-lg border object-cover" src={latestQr.qrCodeUrl} /> : null}
+            {latestQr.qrCodeUrl ? <img alt="Mã QR thanh toán" className="size-60 rounded-lg border object-cover" src={latestQr.qrCodeUrl} /> : null}
             <div className="space-y-1 text-sm text-muted-foreground">
               <div>Provider ref: {latestQr.providerRef}</div>
               <div>Transaction: {latestQr.transactionId}</div>
               <div>Status: {latestQr.status}</div>
             </div>
-            {latestQr.checkoutUrl ? <Link className={buttonVariants({ variant: 'outline' })} href={latestQr.checkoutUrl}>Open checkout URL</Link> : null}
+            {latestQr.checkoutUrl ? <Link className={buttonVariants({ variant: 'outline' })} href={latestQr.checkoutUrl}><ExternalLink className="size-4" />Mở liên kết thanh toán</Link> : null}
           </div>
         )}
       </section>
       <aside className="h-fit space-y-4 rounded-lg border p-5">
-        <div className="font-semibold">Cash payment</div>
+        <div className="flex items-center gap-2 font-semibold"><Banknote className="size-4 text-primary" />Thanh toán tiền mặt</div>
         {allowCash ? (
           <form action={payCashAction.bind(null, order.id)} className="space-y-3">
             <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="cashReceived">Cash received</label>
+              <label className="text-sm font-medium" htmlFor="cashReceived">Tiền khách đưa</label>
               <Input id="cashReceived" min={total} name="cashReceived" required step="1000" type="number" />
             </div>
-            <div className="text-sm text-muted-foreground">Change is calculated by backend after confirmation.</div>
-            <Button className="w-full" type="submit">Confirm cash payment</Button>
+            <div className="text-sm text-muted-foreground">Tiền thừa được backend tính sau khi xác nhận.</div>
+            <SubmitButton className="w-full" loadingText="Đang thanh toán..." type="submit"><Banknote className="size-4" />Xác nhận thanh toán tiền mặt</SubmitButton>
           </form>
         ) : (
-          <div className="text-sm text-muted-foreground">Cash confirmation is available for admin and staff order handling.</div>
+          <div className="text-sm text-muted-foreground">Xác nhận tiền mặt dành cho admin và nhân viên xử lý đơn.</div>
         )}
       </aside>
     </div>

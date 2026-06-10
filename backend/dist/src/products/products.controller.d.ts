@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { CreateProductDto } from './dto/create-product.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
@@ -80,7 +81,7 @@ export declare class ProductsController {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    create(dto: CreateProductDto): Promise<{
+    create(user: AuthUser, dto: CreateProductDto): Promise<{
         category: {
             id: string;
             name: string;
@@ -113,7 +114,7 @@ export declare class ProductsController {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    update(id: string, dto: UpdateProductDto): Promise<{
+    update(user: AuthUser, id: string, dto: UpdateProductDto): Promise<{
         category: {
             id: string;
             name: string;
@@ -146,7 +147,7 @@ export declare class ProductsController {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    updateStatus(id: string, dto: UpdateProductStatusDto): Promise<{
+    updateStatus(user: AuthUser, id: string, dto: UpdateProductStatusDto): Promise<{
         id: string;
         name: string;
         status: import("@prisma/client").$Enums.ProductStatus;
@@ -160,7 +161,7 @@ export declare class ProductsController {
         isFeatured: boolean;
         categoryId: string;
     }>;
-    remove(id: string): Promise<{
+    remove(user: AuthUser, id: string): Promise<{
         id: string;
         name: string;
         status: import("@prisma/client").$Enums.ProductStatus;

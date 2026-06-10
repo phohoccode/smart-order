@@ -8,6 +8,7 @@ export declare class PublicCatalogService {
         categoryId?: string;
         page?: string;
         limit?: string;
+        sort?: string;
     }): Promise<{
         items: ({
             category: {
@@ -49,6 +50,7 @@ export declare class PublicCatalogService {
             totalPages: number;
         };
     }>;
+    private buildProductOrderBy;
     findProductBySlug(slug: string): Promise<{
         category: {
             id: string;

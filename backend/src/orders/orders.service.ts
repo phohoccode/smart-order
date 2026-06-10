@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -12,6 +12,8 @@ import {
   ProductStatus,
   UserRole,
 } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
@@ -32,6 +34,8 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly promotionsService: PromotionsService,
+    private readonly mail: MailService,
+    private readonly auditLogs: AuditLogsService,
   ) {}
 
   async create(customerId: string, dto: CreateOrderDto) {
@@ -155,7 +159,13 @@ export class OrdersService {
       return created;
     });
 
-    return this.findMyOne(customerId, order.id);
+    const createdOrder = await this.findMyOne(customerId, order.id);
+    await this.mail.sendOrderCreated(
+      customer.email,
+      createdOrder.orderCode,
+      Number(createdOrder.totalAmount),
+    );
+    return createdOrder;
   }
 
   findMy(customerId: string) {
@@ -215,7 +225,14 @@ export class OrdersService {
       },
     });
 
-    return this.findOne(id);
+    const updatedOrder = await this.findOne(id);
+    if (dto.status === OrderStatus.COMPLETED) {
+      await this.mail.sendOrderCompleted(
+        updatedOrder.customer?.email,
+        updatedOrder.orderCode,
+      );
+    }
+    return updatedOrder;
   }
 
   async cancel(
@@ -264,7 +281,14 @@ export class OrdersService {
       }
     });
 
-    return customerId ? this.findMyOne(customerId, id) : this.findOne(id);
+    const cancelledOrder = customerId
+      ? await this.findMyOne(customerId, id)
+      : await this.findOne(id);
+    await this.mail.sendOrderCancelled(
+      cancelledOrder.customer?.email,
+      cancelledOrder.orderCode,
+    );
+    return cancelledOrder;
   }
 
   async cancelItem(
@@ -316,6 +340,28 @@ export class OrdersService {
         },
       }),
     ]);
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'ORDER_ITEM_CANCELLED',
+      entity: 'OrderItem',
+      entityId: item.id,
+      oldValue: {
+        orderId: order.id,
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        status: item.status,
+      },
+      newValue: {
+        orderId: order.id,
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        status: OrderItemStatus.CANCELLED,
+        reason: dto.reason,
+      },
+    });
 
     return this.findOne(orderId);
   }

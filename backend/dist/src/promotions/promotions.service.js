@@ -12,11 +12,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PromotionsService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+const audit_logs_service_1 = require("../audit-logs/audit-logs.service");
 const prisma_service_1 = require("../prisma/prisma.service");
 let PromotionsService = class PromotionsService {
     prisma;
-    constructor(prisma) {
+    auditLogs;
+    constructor(prisma, auditLogs) {
         this.prisma = prisma;
+        this.auditLogs = auditLogs;
     }
     findAll(active) {
         const isActive = active === undefined || active === '' ? undefined : active === 'true';
@@ -33,10 +36,10 @@ let PromotionsService = class PromotionsService {
             throw new common_1.NotFoundException('Promotion not found.');
         return promotion;
     }
-    async create(dto) {
+    async create(dto, actorId) {
         await this.ensureCodeAvailable(dto.code);
         this.ensureDateRange(dto.startDate, dto.endDate);
-        return this.prisma.promotion.create({
+        const promotion = await this.prisma.promotion.create({
             data: {
                 code: dto.code.trim().toUpperCase(),
                 name: dto.name,
@@ -51,14 +54,22 @@ let PromotionsService = class PromotionsService {
                 vipOnly: dto.vipOnly ?? false,
             },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'PROMOTION_CREATED',
+            entity: 'Promotion',
+            entityId: promotion.id,
+            newValue: this.snapshot(promotion),
+        });
+        return promotion;
     }
-    async update(id, dto) {
-        await this.findOne(id);
+    async update(id, dto, actorId) {
+        const before = await this.findOne(id);
         if (dto.code)
             await this.ensureCodeAvailable(dto.code, id);
         if (dto.startDate && dto.endDate)
             this.ensureDateRange(dto.startDate, dto.endDate);
-        return this.prisma.promotion.update({
+        const promotion = await this.prisma.promotion.update({
             where: { id },
             data: {
                 code: dto.code?.trim().toUpperCase(),
@@ -74,13 +85,31 @@ let PromotionsService = class PromotionsService {
                 vipOnly: dto.vipOnly,
             },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'PROMOTION_UPDATED',
+            entity: 'Promotion',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(promotion),
+        });
+        return promotion;
     }
-    async remove(id) {
-        await this.findOne(id);
-        return this.prisma.promotion.update({
+    async remove(id, actorId) {
+        const before = await this.findOne(id);
+        const promotion = await this.prisma.promotion.update({
             where: { id },
             data: { isActive: false, deletedAt: new Date() },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'PROMOTION_DELETED',
+            entity: 'Promotion',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(promotion),
+        });
+        return promotion;
     }
     async apply(customerId, dto) {
         const customer = await this.prisma.user.findUnique({
@@ -119,6 +148,25 @@ let PromotionsService = class PromotionsService {
             : Math.min(orderAmount, Number(promotion.discountValue));
         return { promotion, discountAmount };
     }
+    snapshot(promotion) {
+        return {
+            id: promotion.id,
+            code: promotion.code,
+            name: promotion.name,
+            discountType: promotion.discountType,
+            discountValue: Number(promotion.discountValue),
+            minOrderValue: promotion.minOrderValue === null
+                ? null
+                : Number(promotion.minOrderValue),
+            usageLimit: promotion.usageLimit,
+            usedCount: promotion.usedCount,
+            startDate: promotion.startDate.toISOString(),
+            endDate: promotion.endDate.toISOString(),
+            isActive: promotion.isActive,
+            vipOnly: promotion.vipOnly,
+            deletedAt: promotion.deletedAt?.toISOString() ?? null,
+        };
+    }
     async ensureCodeAvailable(code, currentId) {
         const existing = await this.prisma.promotion.findUnique({
             where: { code: code.trim().toUpperCase() },
@@ -134,6 +182,7 @@ let PromotionsService = class PromotionsService {
 exports.PromotionsService = PromotionsService;
 exports.PromotionsService = PromotionsService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        audit_logs_service_1.AuditLogsService])
 ], PromotionsService);
 //# sourceMappingURL=promotions.service.js.map

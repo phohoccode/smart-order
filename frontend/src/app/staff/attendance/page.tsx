@@ -1,5 +1,5 @@
 ﻿import { Clock } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/shared/loading-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -17,23 +17,23 @@ export default async function StaffAttendancePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Check your attendance status and work history." title="Attendance" />
+      <PageHeader description="Kiểm tra trạng thái chấm công và lịch sử làm việc." title="Attendance" />
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Clock className="size-4" />Today</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base"><Clock className="size-4" />Hôm nay</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2 text-sm">
-            <div>Status: {latest ? <StatusBadge tone={latest.status === 'CHECKED_OUT' ? 'success' : 'info'}>{latest.status}</StatusBadge> : <StatusBadge>No record</StatusBadge>}</div>
-            <div className="text-muted-foreground">Check-in: {formatDateTime(latest?.checkInAt ?? null)}</div>
-            <div className="text-muted-foreground">Check-out: {formatDateTime(latest?.checkOutAt ?? null)}</div>
+            <div>Status: {latest ? <StatusBadge tone={latest.status === 'CHECKED_OUT' ? 'success' : 'info'}>{latest.status}</StatusBadge> : <StatusBadge>Chưa có bản ghi</StatusBadge>}</div>
+            <div className="text-muted-foreground">Vào ca: {formatDateTime(latest?.checkInAt ?? null)}</div>
+            <div className="text-muted-foreground">Ra ca: {formatDateTime(latest?.checkOutAt ?? null)}</div>
           </div>
           <div className="flex gap-2">
             <form action={checkInAction}>
-              <Button disabled={Boolean(latest && latest.status === 'CHECKED_IN')} type="submit" variant="outline">Check in</Button>
+              <SubmitButton disabled={Boolean(latest && latest.status === 'CHECKED_IN')} loadingText="Đang vào ca..." type="submit" variant="outline">Vào ca</SubmitButton>
             </form>
             <form action={checkOutAction}>
-              <Button disabled={!canCheckOut} type="submit">Check out</Button>
+              <SubmitButton disabled={!canCheckOut} loadingText="Đang ra ca..." type="submit">Ra ca</SubmitButton>
             </form>
           </div>
         </CardContent>
@@ -42,11 +42,11 @@ export default async function StaffAttendancePage() {
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              <th className="px-4 py-3 font-medium">Work date</th>
-              <th className="px-4 py-3 font-medium">Check-in</th>
-              <th className="px-4 py-3 font-medium">Check-out</th>
-              <th className="px-4 py-3 font-medium">Minutes</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Ngày làm việc</th>
+              <th className="px-4 py-3 font-medium">Vào ca</th>
+              <th className="px-4 py-3 font-medium">Ra ca</th>
+              <th className="px-4 py-3 font-medium">Số phút</th>
+              <th className="px-4 py-3 font-medium">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -61,7 +61,7 @@ export default async function StaffAttendancePage() {
             ))}
             {!attendances.length ? (
               <tr>
-                <td className="px-4 py-10 text-center text-muted-foreground" colSpan={5}>No attendance records found.</td>
+                <td className="px-4 py-10 text-center text-muted-foreground" colSpan={5}>Chưa có bản ghi chấm công.</td>
               </tr>
             ) : null}
           </tbody>
@@ -70,3 +70,4 @@ export default async function StaffAttendancePage() {
     </div>
   );
 }
+

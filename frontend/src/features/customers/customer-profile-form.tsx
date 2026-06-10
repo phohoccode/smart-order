@@ -1,4 +1,4 @@
-﻿import { Button } from '@/components/ui/button';
+﻿import { SubmitButton } from '@/components/shared/loading-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -7,7 +7,7 @@ import type { Customer } from './types';
 export function CustomerProfileForm({
   customer,
   action,
-  submitLabel = 'Save profile',
+  submitLabel = 'Lưu hồ sơ',
 }: {
   customer: Customer;
   action: (formData: FormData) => Promise<void>;
@@ -16,12 +16,12 @@ export function CustomerProfileForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Profile details</CardTitle>
+        <CardTitle className="text-base">Thông tin hồ sơ</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={action} className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="name">Name</label>
+            <label className="text-sm font-medium" htmlFor="name">Tên</label>
             <Input id="name" name="name" required defaultValue={customer.name} />
           </div>
           <div className="space-y-2">
@@ -29,18 +29,19 @@ export function CustomerProfileForm({
             <Input id="email" name="email" type="email" defaultValue={customer.email ?? ''} />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="phone">Phone</label>
+            <label className="text-sm font-medium" htmlFor="phone">Số điện thoại</label>
             <Input id="phone" name="phone" defaultValue={customer.phone ?? ''} />
           </div>
           <div className="space-y-2 lg:col-span-2">
-            <label className="text-sm font-medium" htmlFor="note">Note</label>
+            <label className="text-sm font-medium" htmlFor="note">Ghi chú</label>
             <Textarea id="note" name="note" defaultValue={customer.customerProfile?.note ?? ''} />
           </div>
           <div className="flex justify-end lg:col-span-2">
-            <Button type="submit">{submitLabel}</Button>
+            <SubmitButton loadingText="Đang lưu..." type="submit">{submitLabel}</SubmitButton>
           </div>
         </form>
       </CardContent>
     </Card>
   );
 }
+

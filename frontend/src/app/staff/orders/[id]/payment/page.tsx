@@ -6,5 +6,5 @@ import { PaymentPanel } from '@/features/payments/payment-panel';
 export default async function StaffOrderPaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [order, payments] = await Promise.all([getOrder(id), getPaymentsByOrder(id)]);
-  return <div className="space-y-6"><PageHeader description="Create QR payment or confirm cash payment." title="Payment" /><PaymentPanel order={order} payments={payments} allowCash /></div>;
+  return <div className="space-y-6"><PageHeader description="Tạo thanh toán QR hoặc xác nhận thanh toán tiền mặt." title="Thanh toán" /><PaymentPanel order={order} payments={payments} allowCash /></div>;
 }

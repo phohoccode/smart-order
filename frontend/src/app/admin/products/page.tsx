@@ -1,8 +1,9 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { Edit, Plus, Trash2 } from 'lucide-react';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/shared/page-header';
+import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { deleteProductAction, updateProductStatusAction } from '@/features/catalog/actions';
 import { getCategories, getProducts } from '@/features/catalog/api';
@@ -17,7 +18,7 @@ function statusTone(status: ProductStatus) {
   return 'neutral';
 }
 
-export default async function ProductsPage({
+export default async function ProductPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
@@ -34,35 +35,35 @@ export default async function ProductsPage({
     <div className="space-y-6">
       <PageHeader
         actions={
-          <Link className={buttonVariants()} href="/admin/products/new"><Plus className="size-4" />New product</Link>
+          <Link className={buttonVariants()} href="/admin/products/new"><Plus className="size-4" />Sản phẩm mới</Link>
         }
-        description="Search, filter, and manage products. Product records are soft-deleted."
-        title="Products"
+        description="Tìm kiếm, lọc và quản lý sản phẩm. Sản phẩm được xóa mềm."
+        title="Sản phẩm"
       />
       <form className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_220px_180px_auto]">
-        <Input defaultValue={params.search ?? ''} name="search" placeholder="Search products" />
-        <select className="h-10 rounded-md border bg-background px-3 text-sm" defaultValue={params.categoryId ?? ''} name="categoryId">
-          <option value="">All categories</option>
+        <Input defaultValue={params.search ?? ''} name="search" placeholder="Tìm kiếm sản phẩm" />
+        <select className="h-11 rounded-lg border border-input bg-card px-3 text-sm" defaultValue={params.categoryId ?? ''} name="categoryId">
+          <option value="">Tất cả danh mục</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>{category.name}</option>
           ))}
         </select>
-        <select className="h-10 rounded-md border bg-background px-3 text-sm" defaultValue={params.status ?? 'ALL'} name="status">
+        <select className="h-11 rounded-lg border border-input bg-card px-3 text-sm" defaultValue={params.status ?? 'ALL'} name="status">
           {statuses.map((status) => (
             <option key={status} value={status === 'ALL' ? '' : status}>{status}</option>
           ))}
         </select>
-        <Button type="submit">Filter</Button>
+        <SubmitButton loadingText="Đang lọc..." type="submit">Lọc</SubmitButton>
       </form>
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              <th className="px-4 py-3 font-medium">Product</th>
-              <th className="px-4 py-3 font-medium">Category</th>
-              <th className="px-4 py-3 font-medium">Price</th>
+              <th className="px-4 py-3 font-medium">Sản phẩm</th>
+              <th className="px-4 py-3 font-medium">Danh mục</th>
+              <th className="px-4 py-3 font-medium">Giá</th>
               <th className="px-4 py-3 font-medium">Stock</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Trạng thái</th>
               <th className="px-4 py-3 text-right font-medium">Actions</th>
             </tr>
           </thead>
@@ -81,17 +82,17 @@ export default async function ProductsPage({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-2">
-                    <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} href={`/admin/products/${product.id}/edit`}><Edit className="size-4" />Edit</Link>
+                    <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} href={`/admin/products/${product.id}/edit`}><Edit className="size-4" />Sửa</Link>
                     <form action={updateProductStatusAction.bind(null, product.id, product.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}>
-                      <Button size="sm" type="submit" variant="outline">
+                      <SubmitButton loadingText="Đang cập nhật..." size="sm" type="submit" variant="outline">
                         {product.status === 'ACTIVE' ? 'Disable' : 'Enable'}
-                      </Button>
+                      </SubmitButton>
                     </form>
                     <form action={deleteProductAction.bind(null, product.id)}>
-                      <Button size="sm" type="submit" variant="outline">
+                      <SubmitButton loadingText="Đang xóa..." size="sm" type="submit" variant="outline">
                         <Trash2 className="size-4" />
-                        Delete
-                      </Button>
+                        Xóa
+                      </SubmitButton>
                     </form>
                   </div>
                 </td>
@@ -112,10 +113,13 @@ export default async function ProductsPage({
           Page {products.meta.page} of {Math.max(products.meta.totalPages, 1)} - {products.meta.total} products
         </span>
         <div className="flex gap-2">
-          <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} href={{ pathname: '/admin/products', query: { ...params, page: String(Math.max(1, page - 1)) } }}>Previous</Link>
-          <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} href={{ pathname: '/admin/products', query: { ...params, page: String(page + 1) } }}>Next</Link>
+          <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} href={{ pathname: '/admin/products', query: { ...params, page: String(Math.max(1, page - 1)) } }}>Trước</Link>
+          <Link className={buttonVariants({ size: 'sm', variant: 'outline' })} href={{ pathname: '/admin/products', query: { ...params, page: String(page + 1) } }}>Tiếp</Link>
         </div>
       </div>
     </div>
   );
 }
+
+
+

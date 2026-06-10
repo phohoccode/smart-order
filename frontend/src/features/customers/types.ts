@@ -29,7 +29,7 @@ export type CustomerProfile = {
   userId: string;
   note: string | null;
   totalSpent: string;
-  totalOrders: number;
+  totalOrder: number;
 };
 
 export type Customer = {

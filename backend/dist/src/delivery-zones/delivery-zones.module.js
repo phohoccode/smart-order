@@ -8,6 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DeliveryZonesModule = void 0;
 const common_1 = require("@nestjs/common");
+const audit_logs_module_1 = require("../audit-logs/audit-logs.module");
 const prisma_module_1 = require("../prisma/prisma.module");
 const delivery_zones_controller_1 = require("./delivery-zones.controller");
 const delivery_zones_service_1 = require("./delivery-zones.service");
@@ -16,7 +17,7 @@ let DeliveryZonesModule = class DeliveryZonesModule {
 exports.DeliveryZonesModule = DeliveryZonesModule;
 exports.DeliveryZonesModule = DeliveryZonesModule = __decorate([
     (0, common_1.Module)({
-        imports: [prisma_module_1.PrismaModule],
+        imports: [prisma_module_1.PrismaModule, audit_logs_module_1.AuditLogsModule],
         controllers: [delivery_zones_controller_1.DeliveryZonesController],
         providers: [delivery_zones_service_1.DeliveryZonesService],
     })

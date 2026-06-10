@@ -1,10 +1,12 @@
-﻿import {
+import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, UserRole, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffPermissionsDto } from './dto/update-staff-permissions.dto';
@@ -16,9 +18,23 @@ const staffInclude = {
   attendances: { orderBy: { createdAt: 'desc' as const }, take: 5 },
 };
 
+type StaffSnapshotInput = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: UserRole;
+  status: UserStatus;
+  deletedAt: Date | null;
+};
+
 @Injectable()
 export class StaffService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditLogs: AuditLogsService,
+    private readonly mail: MailService,
+  ) {}
 
   findAll(status?: UserStatus) {
     return this.prisma.user.findMany({
@@ -41,11 +57,11 @@ export class StaffService {
     return staff;
   }
 
-  async create(dto: CreateStaffDto) {
+  async create(dto: CreateStaffDto, actorId?: string) {
     await this.ensureUniqueContact(dto.email, dto.phone);
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
-    return this.prisma.user.create({
+    const staff = await this.prisma.user.create({
       data: {
         name: dto.name,
         email: dto.email,
@@ -56,13 +72,28 @@ export class StaffService {
       },
       include: staffInclude,
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'STAFF_CREATED',
+      entity: 'User',
+      entityId: staff.id,
+      newValue: this.snapshot(staff),
+    });
+    await this.mail.sendStaffAccountCreated(
+      staff.email,
+      staff.name,
+      dto.password,
+    );
+
+    return staff;
   }
 
-  async update(id: string, dto: UpdateStaffDto) {
-    await this.findOne(id);
+  async update(id: string, dto: UpdateStaffDto, actorId?: string) {
+    const before = await this.findOne(id);
     await this.ensureUniqueContact(dto.email, dto.phone, id);
 
-    return this.prisma.user.update({
+    const staff = await this.prisma.user.update({
       where: { id },
       data: {
         name: dto.name,
@@ -74,33 +105,70 @@ export class StaffService {
       },
       include: staffInclude,
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'STAFF_UPDATED',
+      entity: 'User',
+      entityId: id,
+      oldValue: this.snapshot(before),
+      newValue: this.snapshot(staff),
+    });
+
+    return staff;
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, actorId?: string) {
+    const before = await this.findOne(id);
 
-    return this.prisma.user.update({
+    const staff = await this.prisma.user.update({
       where: { id },
       data: { status: UserStatus.INACTIVE, deletedAt: new Date() },
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'STAFF_DELETED',
+      entity: 'User',
+      entityId: id,
+      oldValue: this.snapshot(before),
+      newValue: this.snapshot(staff),
+    });
+
+    return staff;
   }
 
-  async updateStatus(id: string, dto: UpdateStaffStatusDto) {
-    await this.findOne(id);
+  async updateStatus(id: string, dto: UpdateStaffStatusDto, actorId?: string) {
+    const before = await this.findOne(id);
 
-    return this.prisma.user.update({
+    const staff = await this.prisma.user.update({
       where: { id },
       data: { status: dto.status },
       include: staffInclude,
     });
+
+    await this.auditLogs.record({
+      actorId,
+      action: 'STAFF_STATUS_UPDATED',
+      entity: 'User',
+      entityId: id,
+      oldValue: this.snapshot(before),
+      newValue: this.snapshot(staff),
+    });
+
+    return staff;
   }
 
   async listPermissions() {
     return this.prisma.permission.findMany({ orderBy: { code: 'asc' } });
   }
 
-  async updatePermissions(id: string, dto: UpdateStaffPermissionsDto) {
-    await this.findOne(id);
+  async updatePermissions(
+    id: string,
+    dto: UpdateStaffPermissionsDto,
+    actorId?: string,
+  ) {
+    const before = await this.findOne(id);
 
     const permissions = await this.prisma.permission.findMany({
       where: { id: { in: dto.permissionIds } },
@@ -121,7 +189,35 @@ export class StaffService {
       }),
     ]);
 
-    return this.findOne(id);
+    const after = await this.findOne(id);
+    await this.auditLogs.record({
+      actorId,
+      action: 'STAFF_PERMISSIONS_UPDATED',
+      entity: 'User',
+      entityId: id,
+      oldValue: {
+        staff: this.snapshot(before),
+        permissions: before.userPermissions.map((item) => item.permission.code),
+      },
+      newValue: {
+        staff: this.snapshot(after),
+        permissions: after.userPermissions.map((item) => item.permission.code),
+      },
+    });
+
+    return after;
+  }
+
+  private snapshot(staff: StaffSnapshotInput) {
+    return {
+      id: staff.id,
+      name: staff.name,
+      email: staff.email,
+      phone: staff.phone,
+      role: staff.role,
+      status: staff.status,
+      deletedAt: staff.deletedAt?.toISOString() ?? null,
+    };
   }
 
   private async ensureUniqueContact(

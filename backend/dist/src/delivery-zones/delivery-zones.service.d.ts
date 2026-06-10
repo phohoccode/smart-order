@@ -1,18 +1,21 @@
+import { Prisma } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDeliveryZoneDto } from './dto/create-delivery-zone.dto';
 import { UpdateDeliveryZoneStatusDto } from './dto/update-delivery-zone-status.dto';
 import { UpdateDeliveryZoneDto } from './dto/update-delivery-zone.dto';
 export declare class DeliveryZonesService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
-    findAll(active?: string): import("@prisma/client").Prisma.PrismaPromise<{
+    private readonly auditLogs;
+    constructor(prisma: PrismaService, auditLogs: AuditLogsService);
+    findAll(active?: string): Prisma.PrismaPromise<{
         id: string;
         name: string;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        deliveryFee: Prisma.Decimal;
         isActive: boolean;
     }[]>;
     findOne(id: string): Promise<{
@@ -22,47 +25,48 @@ export declare class DeliveryZonesService {
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        deliveryFee: Prisma.Decimal;
         isActive: boolean;
     }>;
-    create(dto: CreateDeliveryZoneDto): import("@prisma/client").Prisma.Prisma__DeliveryZoneClient<{
+    create(dto: CreateDeliveryZoneDto, actorId?: string): Promise<{
         id: string;
         name: string;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        deliveryFee: Prisma.Decimal;
         isActive: boolean;
-    }, never, import("@prisma/client/runtime/client").DefaultArgs, import("@prisma/client").Prisma.PrismaClientOptions>;
-    update(id: string, dto: UpdateDeliveryZoneDto): Promise<{
+    }>;
+    update(id: string, dto: UpdateDeliveryZoneDto, actorId?: string): Promise<{
         id: string;
         name: string;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        deliveryFee: Prisma.Decimal;
         isActive: boolean;
     }>;
-    remove(id: string): Promise<{
+    remove(id: string, actorId?: string): Promise<{
         id: string;
         name: string;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        deliveryFee: Prisma.Decimal;
         isActive: boolean;
     }>;
-    updateStatus(id: string, dto: UpdateDeliveryZoneStatusDto): Promise<{
+    updateStatus(id: string, dto: UpdateDeliveryZoneStatusDto, actorId?: string): Promise<{
         id: string;
         name: string;
         createdAt: Date;
         updatedAt: Date;
         deletedAt: Date | null;
         description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        deliveryFee: Prisma.Decimal;
         isActive: boolean;
     }>;
+    private snapshot;
 }

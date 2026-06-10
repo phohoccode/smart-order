@@ -10,9 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { UserRole, UserStatus } from '@prisma/client';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import type { AuthUser } from '../common/types/auth-user';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffPermissionsDto } from './dto/update-staff-permissions.dto';
 import { UpdateStaffStatusDto } from './dto/update-staff-status.dto';
@@ -36,8 +38,8 @@ export class StaffController {
   }
 
   @Post()
-  create(@Body() dto: CreateStaffDto) {
-    return this.staffService.create(dto);
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateStaffDto) {
+    return this.staffService.create(dto, user.id);
   }
 
   @Get(':id')
@@ -46,25 +48,34 @@ export class StaffController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateStaffDto) {
-    return this.staffService.update(id, dto);
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateStaffDto,
+  ) {
+    return this.staffService.update(id, dto, user.id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.staffService.remove(id);
+  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.staffService.remove(id, user.id);
   }
 
   @Patch(':id/status')
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateStaffStatusDto) {
-    return this.staffService.updateStatus(id, dto);
+  updateStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateStaffStatusDto,
+  ) {
+    return this.staffService.updateStatus(id, dto, user.id);
   }
 
   @Patch(':id/permissions')
   updatePermissions(
+    @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() dto: UpdateStaffPermissionsDto,
   ) {
-    return this.staffService.updatePermissions(id, dto);
+    return this.staffService.updatePermissions(id, dto, user.id);
   }
 }

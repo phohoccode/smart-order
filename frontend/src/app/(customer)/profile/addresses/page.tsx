@@ -1,4 +1,4 @@
-﻿import { Button } from "@/components/ui/button";
+﻿import { SubmitButton } from "@/components/shared/loading-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -9,8 +9,10 @@ import {
 } from "@/features/customers/actions";
 import { getDeliveryZones, getMyAddresses } from "@/features/customers/api";
 import { AddressForm } from "@/features/customers/address-form";
+import { requireCustomerSession } from '@/lib/server-route-guards';
 
 export default async function ProfileAddressesPage() {
+  await requireCustomerSession('/profile/addresses');
   const [addresses, zones] = await Promise.all([
     getMyAddresses(),
     getDeliveryZones("true"),
@@ -19,21 +21,21 @@ export default async function ProfileAddressesPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
-        description="Add delivery addresses and choose one default address for checkout."
-        title="Addresses"
+        description="Thêm địa chỉ giao hàng và chọn một địa chỉ mặc định để đặt hàng."
+        title="Địa chỉ"
       />
       <section className="space-y-3">
-        <h2 className="text-base font-semibold">New address</h2>
+        <h2 className="text-base font-semibold">Địa chỉ mới</h2>
         {zones.length ? (
           <AddressForm zones={zones} action={createAddressAction} />
         ) : (
           <div className="rounded-lg border p-6 text-sm text-muted-foreground">
-            No active delivery zone is available.
+            Chưa có khu vực giao hàng đang hoạt động.
           </div>
         )}
       </section>
       <section className="space-y-3">
-        <h2 className="text-base font-semibold">Saved addresses</h2>
+        <h2 className="text-base font-semibold">Địa chỉ đã lưu</h2>
         <div className="space-y-3">
           {addresses.map((address) => (
             <div className="space-y-3 rounded-lg border p-4" key={address.id}>
@@ -42,7 +44,7 @@ export default async function ProfileAddressesPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{address.receiverName}</span>
                     {address.isDefault ? (
-                      <StatusBadge tone="success">Default</StatusBadge>
+                      <StatusBadge tone="success">Mặc định</StatusBadge>
                     ) : null}
                   </div>
                   <div className="text-muted-foreground">{address.phone}</div>
@@ -57,19 +59,20 @@ export default async function ProfileAddressesPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <form action={setDefaultAddressAction.bind(null, address.id)}>
-                    <Button
+                    <SubmitButton
                       disabled={address.isDefault}
+                      loadingText="Đang cập nhật..."
                       size="sm"
                       type="submit"
                       variant="outline"
                     >
-                      Set default
-                    </Button>
+                      Đặt mặc định
+                    </SubmitButton>
                   </form>
                   <form action={deleteAddressAction.bind(null, address.id)}>
-                    <Button size="sm" type="submit" variant="outline">
-                      Delete
-                    </Button>
+                    <SubmitButton loadingText="Đang xóa..." size="sm" type="submit" variant="outline">
+                      Xóa
+                    </SubmitButton>
                   </form>
                 </div>
               </div>
@@ -82,7 +85,7 @@ export default async function ProfileAddressesPage() {
           ))}
           {!addresses.length ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-              No addresses found.
+              Chưa có địa chỉ.
             </div>
           ) : null}
         </div>
@@ -90,3 +93,7 @@ export default async function ProfileAddressesPage() {
     </div>
   );
 }
+
+
+
+

@@ -1,4 +1,6 @@
 import { OrderStatus, Prisma } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
@@ -8,15 +10,11 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 export declare class OrdersService {
     private readonly prisma;
     private readonly promotionsService;
-    constructor(prisma: PrismaService, promotionsService: PromotionsService);
+    private readonly mail;
+    private readonly auditLogs;
+    constructor(prisma: PrismaService, promotionsService: PromotionsService, mail: MailService, auditLogs: AuditLogsService);
     create(customerId: string, dto: CreateOrderDto): Promise<{
         customer: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
-        staff: {
             id: string;
             name: string;
             email: string | null;
@@ -59,6 +57,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -118,12 +122,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -161,6 +159,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -220,12 +224,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -263,6 +261,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -322,12 +326,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -365,6 +363,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -424,12 +428,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -467,6 +465,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -526,12 +530,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -569,6 +567,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -628,12 +632,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -671,6 +669,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
@@ -730,12 +734,6 @@ export declare class OrdersService {
             email: string | null;
             phone: string | null;
         } | null;
-        staff: {
-            id: string;
-            name: string;
-            email: string | null;
-            phone: string | null;
-        } | null;
         items: ({
             product: {
                 images: {
@@ -773,6 +771,12 @@ export declare class OrdersService {
             productName: string;
             cancelReason: string | null;
         })[];
+        staff: {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+        } | null;
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;

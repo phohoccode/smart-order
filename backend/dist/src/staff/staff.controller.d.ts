@@ -1,4 +1,5 @@
 import { UserStatus } from '@prisma/client';
+import type { AuthUser } from '../common/types/auth-user';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffPermissionsDto } from './dto/update-staff-permissions.dto';
 import { UpdateStaffStatusDto } from './dto/update-staff-status.dto';
@@ -56,7 +57,7 @@ export declare class StaffController {
         code: string;
         description: string | null;
     }[]>;
-    create(dto: CreateStaffDto): Promise<{
+    create(user: AuthUser, dto: CreateStaffDto): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -138,7 +139,7 @@ export declare class StaffController {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    update(id: string, dto: UpdateStaffDto): Promise<{
+    update(user: AuthUser, id: string, dto: UpdateStaffDto): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -179,7 +180,7 @@ export declare class StaffController {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    remove(id: string): Promise<{
+    remove(user: AuthUser, id: string): Promise<{
         id: string;
         name: string;
         email: string | null;
@@ -192,7 +193,7 @@ export declare class StaffController {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    updateStatus(id: string, dto: UpdateStaffStatusDto): Promise<{
+    updateStatus(user: AuthUser, id: string, dto: UpdateStaffStatusDto): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -233,7 +234,7 @@ export declare class StaffController {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    updatePermissions(id: string, dto: UpdateStaffPermissionsDto): Promise<{
+    updatePermissions(user: AuthUser, id: string, dto: UpdateStaffPermissionsDto): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;

@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -39,8 +39,8 @@ export class PromotionsController {
 
   @Post()
   @Roles(UserRole.ADMIN)
-  create(@Body() dto: CreatePromotionDto) {
-    return this.promotionsService.create(dto);
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreatePromotionDto) {
+    return this.promotionsService.create(dto, user.id);
   }
 
   @Get(':id')
@@ -51,13 +51,17 @@ export class PromotionsController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdatePromotionDto) {
-    return this.promotionsService.update(id, dto);
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdatePromotionDto,
+  ) {
+    return this.promotionsService.update(id, dto, user.id);
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.promotionsService.remove(id);
+  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.promotionsService.remove(id, user.id);
   }
 }

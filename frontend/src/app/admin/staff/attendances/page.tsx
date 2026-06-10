@@ -19,26 +19,26 @@ export default async function AdminAttendancesPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Review check-in and check-out records for staff." title="Attendance history" />
+      <PageHeader description="Review check-in and check-out records for staff." title="History chấm công" />
       <form className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
-        <select className="h-10 w-64 rounded-md border bg-background px-3 text-sm" defaultValue={params.staffId ?? ''} name="staffId">
-          <option value="">All staff</option>
+        <select className="h-11 w-64 rounded-lg border border-input bg-card px-3 text-sm" defaultValue={params.staffId ?? ''} name="staffId">
+          <option value="">Tất cả nhân viên</option>
           {staff.map((member) => (
             <option key={member.id} value={member.id}>{member.name}</option>
           ))}
         </select>
-        <button className="h-10 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground" type="submit">Filter</button>
+        <button className="h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" type="submit">Lọc</button>
       </form>
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              <th className="px-4 py-3 font-medium">Staff</th>
-              <th className="px-4 py-3 font-medium">Work date</th>
-              <th className="px-4 py-3 font-medium">Check-in</th>
-              <th className="px-4 py-3 font-medium">Check-out</th>
-              <th className="px-4 py-3 font-medium">Minutes</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Nhân viên</th>
+              <th className="px-4 py-3 font-medium">Ngày làm việc</th>
+              <th className="px-4 py-3 font-medium">Vào ca</th>
+              <th className="px-4 py-3 font-medium">Ra ca</th>
+              <th className="px-4 py-3 font-medium">Số phút</th>
+              <th className="px-4 py-3 font-medium">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -57,7 +57,7 @@ export default async function AdminAttendancesPage({
             ))}
             {!attendances.length ? (
               <tr>
-                <td className="px-4 py-10 text-center text-muted-foreground" colSpan={6}>No attendance records found.</td>
+                <td className="px-4 py-10 text-center text-muted-foreground" colSpan={6}>Chưa có bản ghi chấm công.</td>
               </tr>
             ) : null}
           </tbody>

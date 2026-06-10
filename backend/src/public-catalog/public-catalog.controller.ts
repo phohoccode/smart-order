@@ -13,6 +13,7 @@ export class PublicCatalogController {
       categoryId?: string;
       page?: string;
       limit?: string;
+      sort?: string;
     },
   ) {
     return this.publicCatalogService.findProducts(query);

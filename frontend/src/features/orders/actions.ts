@@ -44,7 +44,8 @@ export async function updateOrderStatusAction(id: string, formData: FormData) {
 }
 
 export async function cancelOrderItemAction(orderId: string, itemId: string, formData: FormData) {
-  await cancelOrderItem(orderId, itemId, formData.get('reason')?.toString() ?? 'Cancelled by staff');
+  await cancelOrderItem(orderId, itemId, formData.get('reason')?.toString() ?? 'Hủyled by staff');
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath(`/staff/orders/${orderId}`);
 }
+

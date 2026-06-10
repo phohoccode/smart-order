@@ -8,7 +8,7 @@ import {
   createStaff,
   deleteStaff,
   updateStaff,
-  updateStaffPermissions,
+  updateStaffPermission,
   updateStaffStatus,
 } from './api';
 import type { UserStatus } from './types';
@@ -52,9 +52,9 @@ export async function updateStaffStatusAction(id: string, status: UserStatus) {
   revalidatePath('/admin/staff');
 }
 
-export async function updateStaffPermissionsAction(id: string, formData: FormData) {
+export async function updateStaffPermissionAction(id: string, formData: FormData) {
   const permissionIds = formData.getAll('permissionIds').map((value) => value.toString());
-  await updateStaffPermissions(id, permissionIds);
+  await updateStaffPermission(id, permissionIds);
   revalidatePath('/admin/staff');
   redirect('/admin/staff');
 }
@@ -68,3 +68,4 @@ export async function checkOutAction() {
   await checkOut();
   revalidatePath('/staff/attendance');
 }
+

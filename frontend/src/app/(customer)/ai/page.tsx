@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/shared/page-header";
+﻿import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 
 export default function Page() {
@@ -15,3 +15,4 @@ export default function Page() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
@@ -35,7 +35,7 @@ function Command({
 
 function CommandDialog({
   title = "Command Palette",
-  description = "Search for a command to run...",
+  description = "Tìm lệnh để chạy...",
   children,
   className,
   showCloseButton = false,
@@ -194,3 +194,4 @@ export {
   CommandShortcut,
   CommandSeparator,
 }
+

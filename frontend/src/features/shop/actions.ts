@@ -4,12 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import {
-  addCartItem,
+  addProductToCart,
   CART_SESSION_COOKIE,
-  clearCart,
-  removeCartItem,
-  updateCartItem,
-} from './api';
+  clearCurrentCart,
+  removeProductFromCart,
+  updateCartQuantity,
+} from '@/services/cart.service';
 
 async function ensureCartSessionId() {
   const cookieStore = await cookies();
@@ -31,22 +31,47 @@ async function ensureCartSessionId() {
 export async function addToCartAction(productId: string, formData?: FormData) {
   const sessionId = await ensureCartSessionId();
   const quantity = Number(formData?.get('quantity') ?? 1);
-  await addCartItem(productId, Number.isFinite(quantity) && quantity > 0 ? quantity : 1, sessionId);
+  const cart = await addProductToCart(productId, Number.isFinite(quantity) && quantity > 0 ? quantity : 1, sessionId);
   revalidatePath('/products');
   revalidatePath('/cart');
+  return cart;
 }
 
 export async function updateCartItemQuantityAction(itemId: string, quantity: number) {
-  await updateCartItem(itemId, quantity);
+  const cart = await updateCartQuantity(itemId, quantity);
   revalidatePath('/cart');
+  return cart;
 }
 
 export async function removeCartItemAction(itemId: string) {
-  await removeCartItem(itemId);
+  const cart = await removeProductFromCart(itemId);
+  revalidatePath('/products');
   revalidatePath('/cart');
+  return cart;
 }
 
 export async function clearCartAction() {
-  await clearCart();
+  const cart = await clearCurrentCart();
+  revalidatePath('/products');
   revalidatePath('/cart');
+  return cart;
 }
+
+
+
+export async function addToCartFormAction(productId: string, formData?: FormData) {
+  await addToCartAction(productId, formData);
+}
+export async function updateCartItemQuantityFormAction(itemId: string, quantity: number) {
+  await updateCartItemQuantityAction(itemId, quantity);
+}
+
+export async function removeCartItemFormAction(itemId: string) {
+  await removeCartItemAction(itemId);
+}
+
+export async function clearCartFormAction() {
+  await clearCartAction();
+}
+
+

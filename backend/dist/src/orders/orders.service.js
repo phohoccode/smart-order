@@ -12,6 +12,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.OrdersService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+const audit_logs_service_1 = require("../audit-logs/audit-logs.service");
+const mail_service_1 = require("../mail/mail.service");
 const prisma_service_1 = require("../prisma/prisma.service");
 const promotions_service_1 = require("../promotions/promotions.service");
 const orderInclude = {
@@ -24,9 +26,13 @@ const orderInclude = {
 let OrdersService = class OrdersService {
     prisma;
     promotionsService;
-    constructor(prisma, promotionsService) {
+    mail;
+    auditLogs;
+    constructor(prisma, promotionsService, mail, auditLogs) {
         this.prisma = prisma;
         this.promotionsService = promotionsService;
+        this.mail = mail;
+        this.auditLogs = auditLogs;
     }
     async create(customerId, dto) {
         const [customer, address, cart] = await Promise.all([
@@ -134,7 +140,9 @@ let OrdersService = class OrdersService {
             });
             return created;
         });
-        return this.findMyOne(customerId, order.id);
+        const createdOrder = await this.findMyOne(customerId, order.id);
+        await this.mail.sendOrderCreated(customer.email, createdOrder.orderCode, Number(createdOrder.totalAmount));
+        return createdOrder;
     }
     findMy(customerId) {
         return this.prisma.order.findMany({
@@ -189,7 +197,11 @@ let OrdersService = class OrdersService {
                 },
             },
         });
-        return this.findOne(id);
+        const updatedOrder = await this.findOne(id);
+        if (dto.status === client_1.OrderStatus.COMPLETED) {
+            await this.mail.sendOrderCompleted(updatedOrder.customer?.email, updatedOrder.orderCode);
+        }
+        return updatedOrder;
     }
     async cancel(id, actorId, dto, customerId) {
         const order = customerId
@@ -223,7 +235,11 @@ let OrdersService = class OrdersService {
                 });
             }
         });
-        return customerId ? this.findMyOne(customerId, id) : this.findOne(id);
+        const cancelledOrder = customerId
+            ? await this.findMyOne(customerId, id)
+            : await this.findOne(id);
+        await this.mail.sendOrderCancelled(cancelledOrder.customer?.email, cancelledOrder.orderCode);
+        return cancelledOrder;
     }
     async cancelItem(orderId, itemId, actorId, dto) {
         const order = await this.findOne(orderId);
@@ -265,6 +281,27 @@ let OrdersService = class OrdersService {
                 },
             }),
         ]);
+        await this.auditLogs.record({
+            actorId,
+            action: 'ORDER_ITEM_CANCELLED',
+            entity: 'OrderItem',
+            entityId: item.id,
+            oldValue: {
+                orderId: order.id,
+                productId: item.productId,
+                productName: item.productName,
+                quantity: item.quantity,
+                status: item.status,
+            },
+            newValue: {
+                orderId: order.id,
+                productId: item.productId,
+                productName: item.productName,
+                quantity: item.quantity,
+                status: client_1.OrderItemStatus.CANCELLED,
+                reason: dto.reason,
+            },
+        });
         return this.findOne(orderId);
     }
     async generateOrderCode() {
@@ -284,6 +321,8 @@ exports.OrdersService = OrdersService;
 exports.OrdersService = OrdersService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        promotions_service_1.PromotionsService])
+        promotions_service_1.PromotionsService,
+        mail_service_1.MailService,
+        audit_logs_service_1.AuditLogsService])
 ], OrdersService);
 //# sourceMappingURL=orders.service.js.map

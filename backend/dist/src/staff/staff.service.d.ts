@@ -1,4 +1,6 @@
 import { Prisma, UserStatus } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffPermissionsDto } from './dto/update-staff-permissions.dto';
@@ -6,7 +8,9 @@ import { UpdateStaffStatusDto } from './dto/update-staff-status.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 export declare class StaffService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly auditLogs;
+    private readonly mail;
+    constructor(prisma: PrismaService, auditLogs: AuditLogsService, mail: MailService);
     findAll(status?: UserStatus): Prisma.PrismaPromise<({
         attendances: {
             id: string;
@@ -89,7 +93,7 @@ export declare class StaffService {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    create(dto: CreateStaffDto): Promise<{
+    create(dto: CreateStaffDto, actorId?: string): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -130,7 +134,7 @@ export declare class StaffService {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    update(id: string, dto: UpdateStaffDto): Promise<{
+    update(id: string, dto: UpdateStaffDto, actorId?: string): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -171,7 +175,7 @@ export declare class StaffService {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    remove(id: string): Promise<{
+    remove(id: string, actorId?: string): Promise<{
         id: string;
         name: string;
         email: string | null;
@@ -184,7 +188,7 @@ export declare class StaffService {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
-    updateStatus(id: string, dto: UpdateStaffStatusDto): Promise<{
+    updateStatus(id: string, dto: UpdateStaffStatusDto, actorId?: string): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -233,7 +237,7 @@ export declare class StaffService {
         code: string;
         description: string | null;
     }[]>;
-    updatePermissions(id: string, dto: UpdateStaffPermissionsDto): Promise<{
+    updatePermissions(id: string, dto: UpdateStaffPermissionsDto, actorId?: string): Promise<{
         attendances: {
             id: string;
             status: import("@prisma/client").$Enums.AttendanceStatus;
@@ -274,5 +278,6 @@ export declare class StaffService {
         updatedAt: Date;
         deletedAt: Date | null;
     }>;
+    private snapshot;
     private ensureUniqueContact;
 }

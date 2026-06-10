@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.DeliveryZonesController = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
@@ -33,17 +34,17 @@ let DeliveryZonesController = class DeliveryZonesController {
     findOne(id) {
         return this.deliveryZonesService.findOne(id);
     }
-    create(dto) {
-        return this.deliveryZonesService.create(dto);
+    create(user, dto) {
+        return this.deliveryZonesService.create(dto, user.id);
     }
-    update(id, dto) {
-        return this.deliveryZonesService.update(id, dto);
+    update(user, id, dto) {
+        return this.deliveryZonesService.update(id, dto, user.id);
     }
-    remove(id) {
-        return this.deliveryZonesService.remove(id);
+    remove(user, id) {
+        return this.deliveryZonesService.remove(id, user.id);
     }
-    updateStatus(id, dto) {
-        return this.deliveryZonesService.updateStatus(id, dto);
+    updateStatus(user, id, dto) {
+        return this.deliveryZonesService.updateStatus(id, dto, user.id);
     }
 };
 exports.DeliveryZonesController = DeliveryZonesController;
@@ -65,38 +66,42 @@ __decorate([
     (0, common_1.Post)(),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [create_delivery_zone_dto_1.CreateDeliveryZoneDto]),
+    __metadata("design:paramtypes", [Object, create_delivery_zone_dto_1.CreateDeliveryZoneDto]),
     __metadata("design:returntype", void 0)
 ], DeliveryZonesController.prototype, "create", null);
 __decorate([
     (0, common_1.Patch)(':id'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Param)('id')),
-    __param(1, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_delivery_zone_dto_1.UpdateDeliveryZoneDto]),
+    __metadata("design:paramtypes", [Object, String, update_delivery_zone_dto_1.UpdateDeliveryZoneDto]),
     __metadata("design:returntype", void 0)
 ], DeliveryZonesController.prototype, "update", null);
 __decorate([
     (0, common_1.Delete)(':id'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Param)('id')),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], DeliveryZonesController.prototype, "remove", null);
 __decorate([
     (0, common_1.Patch)(':id/status'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Param)('id')),
-    __param(1, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_delivery_zone_status_dto_1.UpdateDeliveryZoneStatusDto]),
+    __metadata("design:paramtypes", [Object, String, update_delivery_zone_status_dto_1.UpdateDeliveryZoneStatusDto]),
     __metadata("design:returntype", void 0)
 ], DeliveryZonesController.prototype, "updateStatus", null);
 exports.DeliveryZonesController = DeliveryZonesController = __decorate([

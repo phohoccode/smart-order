@@ -16,7 +16,7 @@ export type StaffUser = {
   status: UserStatus;
   createdAt: string;
   updatedAt: string;
-  userPermissions: Array<{ permission: Permission }>;
+  userPermission: Array<{ permission: Permission }>;
   attendances: StaffAttendance[];
 };
 
@@ -33,3 +33,4 @@ export type StaffAttendance = {
   updatedAt: string;
   staff?: Pick<StaffUser, 'id' | 'name' | 'email' | 'phone' | 'status'>;
 };
+

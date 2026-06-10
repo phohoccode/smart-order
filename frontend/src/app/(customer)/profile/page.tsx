@@ -5,8 +5,10 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { updateMyProfileAction } from "@/features/customers/actions";
 import { getMyProfile } from "@/features/customers/api";
 import { CustomerProfileForm } from "@/features/customers/customer-profile-form";
+import { requireCustomerSession } from '@/lib/server-route-guards';
 
 export default async function ProfilePage() {
+  await requireCustomerSession('/profile');
   const customer = await getMyProfile();
   const defaultAddress = customer.addresses.find(
     (address) => address.isDefault,
@@ -20,11 +22,11 @@ export default async function ProfilePage() {
             className={buttonVariants({ variant: "outline" })}
             href="/profile/addresses"
           >
-            Manage addresses
+            Quản lý địa chỉ
           </Link>
         }
-        description="Update your contact information and delivery preferences."
-        title="Profile"
+        description="Cập nhật thông tin liên hệ và tùy chọn giao hàng."
+        title="Hồ sơ"
       />
       <div className="flex flex-wrap gap-2 text-sm">
         <StatusBadge tone={customer.isVip ? "warning" : "neutral"}>
@@ -34,7 +36,7 @@ export default async function ProfilePage() {
       </div>
       <CustomerProfileForm customer={customer} action={updateMyProfileAction} />
       <section className="rounded-lg border p-4 text-sm">
-        <div className="font-medium">Default address</div>
+        <div className="font-medium">Địa chỉ mặc định</div>
         {defaultAddress ? (
           <div className="mt-2 space-y-1 text-muted-foreground">
             <div>
@@ -49,10 +51,13 @@ export default async function ProfilePage() {
           </div>
         ) : (
           <div className="mt-2 text-muted-foreground">
-            No default address selected.
+            Chưa chọn địa chỉ mặc định.
           </div>
         )}
       </section>
     </div>
   );
 }
+
+
+

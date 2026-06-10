@@ -34,17 +34,17 @@ let PromotionsController = class PromotionsController {
     apply(user, dto) {
         return this.promotionsService.apply(user.id, dto);
     }
-    create(dto) {
-        return this.promotionsService.create(dto);
+    create(user, dto) {
+        return this.promotionsService.create(dto, user.id);
     }
     findOne(id) {
         return this.promotionsService.findOne(id);
     }
-    update(id, dto) {
-        return this.promotionsService.update(id, dto);
+    update(user, id, dto) {
+        return this.promotionsService.update(id, dto, user.id);
     }
-    remove(id) {
-        return this.promotionsService.remove(id);
+    remove(user, id) {
+        return this.promotionsService.remove(id, user.id);
     }
 };
 exports.PromotionsController = PromotionsController;
@@ -68,9 +68,10 @@ __decorate([
 __decorate([
     (0, common_1.Post)(),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [create_promotion_dto_1.CreatePromotionDto]),
+    __metadata("design:paramtypes", [Object, create_promotion_dto_1.CreatePromotionDto]),
     __metadata("design:returntype", void 0)
 ], PromotionsController.prototype, "create", null);
 __decorate([
@@ -84,18 +85,20 @@ __decorate([
 __decorate([
     (0, common_1.Patch)(':id'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Param)('id')),
-    __param(1, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_promotion_dto_1.UpdatePromotionDto]),
+    __metadata("design:paramtypes", [Object, String, update_promotion_dto_1.UpdatePromotionDto]),
     __metadata("design:returntype", void 0)
 ], PromotionsController.prototype, "update", null);
 __decorate([
     (0, common_1.Delete)(':id'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
-    __param(0, (0, common_1.Param)('id')),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], PromotionsController.prototype, "remove", null);
 exports.PromotionsController = PromotionsController = __decorate([

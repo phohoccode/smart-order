@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   ForbiddenException,
   Injectable,
@@ -7,6 +7,7 @@
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomUUID } from 'node:crypto';
 import { PaymentMethod, PaymentStatus, Prisma, UserRole } from '@prisma/client';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
 import { CashPaymentDto } from './dto/cash-payment.dto';
@@ -23,6 +24,7 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly mail: MailService,
   ) {}
 
   async createQrPayment(user: AuthUser, dto: CreateQrPaymentDto) {
@@ -127,6 +129,7 @@ export class PaymentsService {
       return created;
     });
 
+    await this.notifyPaymentSuccess(payment.orderId, total);
     return this.findPayment(payment.id);
   }
 
@@ -170,6 +173,13 @@ export class PaymentsService {
       return result;
     });
 
+    if (
+      nextStatus === PaymentStatus.PAID &&
+      payment.status !== PaymentStatus.PAID
+    ) {
+      await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
+    }
+
     return this.findPayment(updated.id);
   }
 
@@ -179,6 +189,19 @@ export class PaymentsService {
     if (user.role === UserRole.CUSTOMER && order.customerId !== user.id)
       throw new ForbiddenException('Cannot access this order.');
     return order;
+  }
+
+  private async notifyPaymentSuccess(orderId: string, amount: number) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { customer: { select: { email: true } } },
+    });
+    if (!order) return;
+    await this.mail.sendPaymentSuccess(
+      order.customer?.email,
+      order.orderCode,
+      amount,
+    );
   }
 
   private findPayment(id: string) {

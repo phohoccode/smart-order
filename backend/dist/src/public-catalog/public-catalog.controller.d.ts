@@ -7,6 +7,7 @@ export declare class PublicCatalogController {
         categoryId?: string;
         page?: string;
         limit?: string;
+        sort?: string;
     }): Promise<{
         items: ({
             category: {

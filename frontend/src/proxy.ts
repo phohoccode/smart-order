@@ -3,14 +3,19 @@ import { NextResponse } from 'next/server';
 import { roleHomePath } from '@/lib/routes';
 import type { UserRole } from '@/types/auth';
 
-const protectedPrefixes: Array<{ prefix: string; role?: UserRole }> = [
-  { prefix: '/admin', role: 'ADMIN' },
-  { prefix: '/staff', role: 'STAFF' },
-  { prefix: '/products' },
-  { prefix: '/cart' },
-  { prefix: '/orders' },
-  { prefix: '/history' },
-  { prefix: '/profile' },
+type RoutePolicy = {
+  prefix: string;
+  roles?: UserRole[];
+};
+
+const routePolicies: RoutePolicy[] = [
+  { prefix: '/admin', roles: ['ADMIN'] },
+  { prefix: '/staff', roles: ['STAFF'] },
+  { prefix: '/cart', roles: ['CUSTOMER'] },
+  { prefix: '/checkout', roles: ['CUSTOMER'] },
+  { prefix: '/orders', roles: ['CUSTOMER'] },
+  { prefix: '/history', roles: ['CUSTOMER'] },
+  { prefix: '/profile', roles: ['CUSTOMER'] },
   { prefix: '/ai' },
 ];
 
@@ -18,11 +23,11 @@ export default withAuth(
   function middleware(request) {
     const { pathname } = request.nextUrl;
     const role = request.nextauth.token?.role as UserRole | undefined;
-    const matchedRoute = protectedPrefixes.find((route) =>
+    const matchedRoute = routePolicies.find((route) =>
       pathname.startsWith(route.prefix),
     );
 
-    if (matchedRoute?.role && role !== matchedRoute.role) {
+    if (matchedRoute?.roles && (!role || !matchedRoute.roles.includes(role))) {
       const redirectUrl = new URL(role ? roleHomePath[role] : '/login', request.url);
       return NextResponse.redirect(redirectUrl);
     }
@@ -43,8 +48,8 @@ export const config = {
   matcher: [
     '/admin/:path*',
     '/staff/:path*',
-    '/products/:path*',
     '/cart/:path*',
+    '/checkout/:path*',
     '/orders/:path*',
     '/history/:path*',
     '/profile/:path*',

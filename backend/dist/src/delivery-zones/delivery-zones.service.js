@@ -11,11 +11,14 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DeliveryZonesService = void 0;
 const common_1 = require("@nestjs/common");
+const audit_logs_service_1 = require("../audit-logs/audit-logs.service");
 const prisma_service_1 = require("../prisma/prisma.service");
 let DeliveryZonesService = class DeliveryZonesService {
     prisma;
-    constructor(prisma) {
+    auditLogs;
+    constructor(prisma, auditLogs) {
         this.prisma = prisma;
+        this.auditLogs = auditLogs;
     }
     findAll(active) {
         const isActive = active === undefined || active === '' ? undefined : active === 'true';
@@ -33,8 +36,8 @@ let DeliveryZonesService = class DeliveryZonesService {
         }
         return zone;
     }
-    create(dto) {
-        return this.prisma.deliveryZone.create({
+    async create(dto, actorId) {
+        const zone = await this.prisma.deliveryZone.create({
             data: {
                 name: dto.name,
                 description: dto.description,
@@ -42,32 +45,78 @@ let DeliveryZonesService = class DeliveryZonesService {
                 isActive: dto.isActive ?? true,
             },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'DELIVERY_ZONE_CREATED',
+            entity: 'DeliveryZone',
+            entityId: zone.id,
+            newValue: this.snapshot(zone),
+        });
+        return zone;
     }
-    async update(id, dto) {
-        await this.findOne(id);
-        return this.prisma.deliveryZone.update({
+    async update(id, dto, actorId) {
+        const before = await this.findOne(id);
+        const zone = await this.prisma.deliveryZone.update({
             where: { id },
             data: dto,
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'DELIVERY_ZONE_UPDATED',
+            entity: 'DeliveryZone',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(zone),
+        });
+        return zone;
     }
-    async remove(id) {
-        await this.findOne(id);
-        return this.prisma.deliveryZone.update({
+    async remove(id, actorId) {
+        const before = await this.findOne(id);
+        const zone = await this.prisma.deliveryZone.update({
             where: { id },
             data: { isActive: false, deletedAt: new Date() },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'DELIVERY_ZONE_DELETED',
+            entity: 'DeliveryZone',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(zone),
+        });
+        return zone;
     }
-    async updateStatus(id, dto) {
-        await this.findOne(id);
-        return this.prisma.deliveryZone.update({
+    async updateStatus(id, dto, actorId) {
+        const before = await this.findOne(id);
+        const zone = await this.prisma.deliveryZone.update({
             where: { id },
             data: { isActive: dto.isActive },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'DELIVERY_ZONE_STATUS_UPDATED',
+            entity: 'DeliveryZone',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(zone),
+        });
+        return zone;
+    }
+    snapshot(zone) {
+        return {
+            id: zone.id,
+            name: zone.name,
+            description: zone.description,
+            deliveryFee: Number(zone.deliveryFee),
+            isActive: zone.isActive,
+            deletedAt: zone.deletedAt?.toISOString() ?? null,
+        };
     }
 };
 exports.DeliveryZonesService = DeliveryZonesService;
 exports.DeliveryZonesService = DeliveryZonesService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        audit_logs_service_1.AuditLogsService])
 ], DeliveryZonesService);
 //# sourceMappingURL=delivery-zones.service.js.map

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { Inbox } from 'lucide-react';
 
 export function EmptyState({
@@ -11,9 +11,9 @@ export function EmptyState({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center">
-      <div className="flex size-10 items-center justify-center rounded-full bg-muted">
-        <Inbox className="size-5 text-muted-foreground" />
+    <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed bg-card px-6 py-10 text-center shadow-sm shadow-stone-950/5">
+      <div className="flex size-10 items-center justify-center rounded-full bg-accent">
+        <Inbox className="size-5 text-primary" />
       </div>
       <div className="space-y-1">
         <h2 className="text-base font-medium">{title}</h2>

@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+﻿import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/shared/page-header';
 import { ProductForm } from '@/features/catalog/product-form';
 import { updateProductAction } from '@/features/catalog/actions';
@@ -15,7 +15,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Update product details, inventory, and status." title="Edit product" />
+      <PageHeader description="Cập nhật thông tin sản phẩm, tồn kho và trạng thái." title="Sửa sản phẩm" />
       <ProductForm action={updateProductAction.bind(null, id)} categories={categories} product={product} />
     </div>
   );

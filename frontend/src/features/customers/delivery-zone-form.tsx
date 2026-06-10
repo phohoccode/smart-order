@@ -1,4 +1,4 @@
-﻿import { Button } from '@/components/ui/button';
+﻿import { SubmitButton } from '@/components/shared/loading-button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,7 +14,7 @@ export function DeliveryZoneForm({
   return (
     <form action={action} className="grid gap-4 rounded-lg border p-4 lg:grid-cols-[1fr_180px_1fr_auto]">
       <div className="space-y-2">
-        <label className="text-sm font-medium" htmlFor={zone ? `name-${zone.id}` : 'name'}>Name</label>
+        <label className="text-sm font-medium" htmlFor={zone ? `name-${zone.id}` : 'name'}>Tên</label>
         <Input id={zone ? `name-${zone.id}` : 'name'} name="name" required defaultValue={zone?.name ?? ''} />
       </div>
       <div className="space-y-2">
@@ -30,8 +30,9 @@ export function DeliveryZoneForm({
           <Checkbox name="isActive" defaultChecked={zone?.isActive ?? true} />
           Active
         </label>
-        <Button type="submit">{zone ? 'Save' : 'Create'}</Button>
+        <SubmitButton loadingText={zone ? 'Đang lưu...' : 'Đang tạo...'} type="submit">{zone ? 'Lưu' : 'Tạo'}</SubmitButton>
       </div>
     </form>
   );
 }
+

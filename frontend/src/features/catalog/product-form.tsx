@@ -1,8 +1,9 @@
-import Link from 'next/link';
-import { Button, buttonVariants } from '@/components/ui/button';
+﻿import Link from 'next/link';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { SubmitButton } from '@/components/shared/loading-button';
 import { Textarea } from '@/components/ui/textarea';
 import { ProductImageUpload } from './product-image-upload';
 import type { Category, Product } from './types';
@@ -23,22 +24,22 @@ export function ProductForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Product details</CardTitle>
+        <CardTitle className="text-base">Thông tin sản phẩm</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={action} className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="name">Name</label>
+            <label className="text-sm font-medium" htmlFor="name">Tên</label>
             <Input id="name" name="name" required defaultValue={product?.name ?? ''} />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium" htmlFor="slug">Slug</label>
-            <Input id="slug" name="slug" defaultValue={product?.slug ?? ''} placeholder="Auto generated if empty" />
+            <Input id="slug" name="slug" defaultValue={product?.slug ?? ''} placeholder="Tự tạo nếu để trống" />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="categoryId">Category</label>
+            <label className="text-sm font-medium" htmlFor="categoryId">Danh mục</label>
             <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
               defaultValue={product?.categoryId ?? categories[0]?.id ?? ''}
               id="categoryId"
               name="categoryId"
@@ -50,9 +51,9 @@ export function ProductForm({
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="status">Status</label>
+            <label className="text-sm font-medium" htmlFor="status">Trạng thái</label>
             <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
               defaultValue={product?.status ?? 'ACTIVE'}
               id="status"
               name="status"
@@ -63,7 +64,7 @@ export function ProductForm({
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="price">Price</label>
+            <label className="text-sm font-medium" htmlFor="price">Giá</label>
             <Input id="price" min="0" name="price" required step="1000" type="number" defaultValue={product?.price ?? '0'} />
           </div>
           <div className="space-y-2">
@@ -80,11 +81,12 @@ export function ProductForm({
             Featured product
           </label>
           <div className="flex items-center justify-end gap-2 lg:col-span-2">
-            <Link className={buttonVariants({ variant: 'outline' })} href="/admin/products">Cancel</Link>
-            <Button type="submit">Save product</Button>
+            <Link className={buttonVariants({ variant: 'outline' })} href="/admin/products">Hủy</Link>
+            <SubmitButton loadingText="Đang lưu..." type="submit">Lưu sản phẩm</SubmitButton>
           </div>
         </form>
       </CardContent>
     </Card>
   );
 }
+

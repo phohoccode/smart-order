@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -10,9 +10,11 @@
   UseGuards,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import type { AuthUser } from '../common/types/auth-user';
 import { DeliveryZonesService } from './delivery-zones.service';
 import { CreateDeliveryZoneDto } from './dto/create-delivery-zone.dto';
 import { UpdateDeliveryZoneStatusDto } from './dto/update-delivery-zone-status.dto';
@@ -35,31 +37,36 @@ export class DeliveryZonesController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  create(@Body() dto: CreateDeliveryZoneDto) {
-    return this.deliveryZonesService.create(dto);
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateDeliveryZoneDto) {
+    return this.deliveryZonesService.create(dto, user.id);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateDeliveryZoneDto) {
-    return this.deliveryZonesService.update(id, dto);
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateDeliveryZoneDto,
+  ) {
+    return this.deliveryZonesService.update(id, dto, user.id);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.deliveryZonesService.remove(id);
+  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.deliveryZonesService.remove(id, user.id);
   }
 
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   updateStatus(
+    @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() dto: UpdateDeliveryZoneStatusDto,
   ) {
-    return this.deliveryZonesService.updateStatus(id, dto);
+    return this.deliveryZonesService.updateStatus(id, dto, user.id);
   }
 }

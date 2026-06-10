@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL } from '@/lib/api';
+import { API_BASE_URL, createApiRequestError } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Customer, CustomerAddress, CustomerOrder, DeliveryZone } from './types';
 
@@ -20,8 +20,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
+    throw await createApiRequestError(response);
   }
 
   return response.json() as Promise<T>;
@@ -36,7 +35,7 @@ export function getCustomer(id: string) {
   return request<Customer>(`/customers/${id}`);
 }
 
-export function getCustomerOrders(id: string) {
+export function getCustomerOrder(id: string) {
   return request<CustomerOrder[]>(`/customers/${id}/orders`);
 }
 
@@ -124,3 +123,5 @@ export function deleteAddress(id: string) {
 export function setDefaultAddress(id: string) {
   return request<CustomerAddress>(`/addresses/${id}/default`, { method: 'PATCH' });
 }
+
+

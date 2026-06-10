@@ -3,5 +3,5 @@ import { createPromotionAction } from '@/features/promotions/actions';
 import { PromotionForm } from '@/features/promotions/promotion-form';
 
 export default function NewPromotionPage() {
-  return <div className="space-y-6"><PageHeader description="Create a discount code." title="New promotion" /><PromotionForm action={createPromotionAction} /></div>;
+  return <div className="space-y-6"><PageHeader description="Tạo mã giảm giá." title="Khuyến mãi mới" /><PromotionForm action={createPromotionAction} /></div>;
 }

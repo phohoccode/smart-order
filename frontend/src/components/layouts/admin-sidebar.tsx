@@ -1,64 +1,119 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ChartColumn,
+  ClipboardList,
+  Folders,
+  Home,
   LayoutDashboard,
   MapPin,
-  FolderTree,
+  Menu,
   Package,
   Settings,
   ShoppingCart,
   TicketPercent,
   UserRound,
   Users,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 
 const adminNavItems = [
-  { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Categories', href: '/admin/categories', icon: FolderTree },
-  { label: 'Products', href: '/admin/products', icon: Package },
-  { label: 'Staff', href: '/admin/staff', icon: Users },
-  { label: 'Customers', href: '/admin/customers', icon: UserRound },
-  { label: 'Revenue', href: '/admin/revenue', icon: ChartColumn },
-  { label: 'Delivery zones', href: '/admin/delivery-zones', icon: MapPin },
-  { label: 'Promotions', href: '/admin/promotions', icon: TicketPercent },
-  { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
-  { label: 'Settings', href: '/admin/settings', icon: Settings },
+  { label: "Trang chủ", href: "/", icon: Home },
+  { label: "Tổng quan", href: "/admin/dashboard", icon: LayoutDashboard },
+  { label: "Danh mục", href: "/admin/categories", icon: Folders },
+  { label: "Sản phẩm", href: "/admin/products", icon: Package },
+  { label: "Nhân viên", href: "/admin/staff", icon: Users },
+  { label: "Khách hàng", href: "/admin/customers", icon: UserRound },
+  { label: "Doanh thu", href: "/admin/revenue", icon: ChartColumn },
+  { label: "Khu vực giao hàng", href: "/admin/delivery-zones", icon: MapPin },
+  { label: "Khuyến mãi", href: "/admin/promotions", icon: TicketPercent },
+  { label: "Đơn hàng", href: "/admin/orders", icon: ShoppingCart },
+  { label: "Nhật ký thao tác", href: "/admin/audit-logs", icon: ClipboardList },
+  { label: "Cài đặt", href: "/admin/settings", icon: Settings },
 ];
 
-export function AdminSidebar() {
+function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden min-h-screen w-64 shrink-0 border-r bg-background lg:block">
-      <div className="flex h-16 items-center border-b px-5">
-        <Link className="text-lg font-semibold" href="/admin/dashboard">
+    <nav className="space-y-1 p-3">
+      {adminNavItems.map((item) => {
+        const Icon = item.icon;
+        const isActive =
+          pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+        return (
+          <Link
+            className={cn(
+              "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              isActive &&
+                "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm shadow-primary/10 [&_svg]:text-sidebar-primary",
+            )}
+            href={item.href}
+            key={item.href}
+            onClick={onNavigate}
+          >
+            <Icon className="size-4" />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function AdminSidebar() {
+  return (
+    <aside className="hidden min-h-screen w-64 shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
+      <div className="flex h-16 items-center border-b border-sidebar-border px-5">
+        <Link
+          className="text-lg font-semibold text-sidebar-foreground"
+          href="/admin/dashboard"
+        >
           SmartOrder
         </Link>
       </div>
-      <nav className="space-y-1 p-3">
-        {adminNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-          return (
-            <Link
-              className={cn(
-                'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-                isActive && 'bg-muted text-foreground',
-              )}
-              href={item.href}
-              key={item.href}
-            >
-              <Icon className="size-4" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <AdminNavList />
     </aside>
+  );
+}
+
+export function AdminMobileSidebar() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <Button
+        aria-label="Mở menu quản trị"
+        className="lg:hidden"
+        onClick={() => setOpen(true)}
+        size="icon"
+        type="button"
+        variant="ghost"
+      >
+        <Menu className="size-5" />
+      </Button>
+      <SheetContent
+        className="w-72 max-w-[85vw] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
+        side="left"
+      >
+        <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
+          <SheetTitle className="text-sidebar-foreground">SmartOrder</SheetTitle>
+          <SheetDescription>Không gian quản trị</SheetDescription>
+        </SheetHeader>
+        <AdminNavList onNavigate={() => setOpen(false)} />
+      </SheetContent>
+    </Sheet>
   );
 }

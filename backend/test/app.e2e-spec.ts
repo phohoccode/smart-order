@@ -1,4 +1,4 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
+import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import request from 'supertest';
@@ -890,6 +890,164 @@ describe('AppController (e2e)', () => {
     expect(
       (updatedPromotionResponse.body as { usedCount: number }).usedCount,
     ).toBeGreaterThanOrEqual(1);
+  });
+
+  it('supports revenue dashboard endpoints', async () => {
+    const loginResponse = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ identifier: 'admin@example.com', password: '123456' })
+      .expect(201);
+    const token = (loginResponse.body as { accessToken: string }).accessToken;
+
+    const summaryResponse = await request(app.getHttpServer())
+      .get('/revenue/summary')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const summary = summaryResponse.body as {
+      totalRevenue: number;
+      totalOrders: number;
+      completedOrders: number;
+      cancelledOrders: number;
+      paidOrders: number;
+      averageOrderValue: number;
+    };
+    expect(summary.totalRevenue).toEqual(expect.any(Number));
+    expect(summary.totalOrders).toEqual(expect.any(Number));
+    expect(summary.completedOrders).toEqual(expect.any(Number));
+    expect(summary.cancelledOrders).toEqual(expect.any(Number));
+    expect(summary.paidOrders).toEqual(expect.any(Number));
+    expect(summary.averageOrderValue).toEqual(expect.any(Number));
+
+    await request(app.getHttpServer())
+      .get('/revenue/daily')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/revenue/weekly')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/revenue/monthly')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/revenue/yearly')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/revenue/top-products')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/revenue/order-stats')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+  });
+
+  it('recommends available products and stores AI recommendation logs', async () => {
+    const loginResponse = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ identifier: 'admin@example.com', password: '123456' })
+      .expect(201);
+    const token = (loginResponse.body as { accessToken: string }).accessToken;
+    const suffix = Date.now().toString();
+
+    const categoryResponse = await request(app.getHttpServer())
+      .post('/categories')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: `E2E AI Category ${suffix}` })
+      .expect(201);
+    const category = categoryResponse.body as { id: string };
+
+    const activeProductResponse = await request(app.getHttpServer())
+      .post('/products')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: `E2E AI Light Tea ${suffix}`,
+        description: 'Light tea less sweet',
+        price: 45000,
+        stock: 8,
+        categoryId: category.id,
+        status: 'ACTIVE',
+      })
+      .expect(201);
+    const activeProduct = activeProductResponse.body as { id: string };
+
+    const outOfStockResponse = await request(app.getHttpServer())
+      .post('/products')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: `E2E AI Out Tea ${suffix}`,
+        description: 'Light tea less sweet',
+        price: 30000,
+        stock: 0,
+        categoryId: category.id,
+        status: 'ACTIVE',
+      })
+      .expect(201);
+    const outOfStockProduct = outOfStockResponse.body as { id: string };
+
+    const response = await request(app.getHttpServer())
+      .post('/ai/recommend-products')
+      .send({ message: `light tea less sweet under 50000 ${suffix}` })
+      .expect(201);
+
+    const body = response.body as {
+      reply: string;
+      products: Array<{ id: string; name: string; price: number }>;
+    };
+    expect(body.reply).toEqual(expect.any(String));
+    expect(body.products.map((product) => product.id)).toContain(
+      activeProduct.id,
+    );
+    expect(body.products.map((product) => product.id)).not.toContain(
+      outOfStockProduct.id,
+    );
+
+    const log = await prisma.aiRecommendationLog.findFirst({
+      where: { prompt: { contains: suffix } },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(log).not.toBeNull();
+  });
+
+  it('records audit logs and email logs for Phase 15 workflows', async () => {
+    const loginResponse = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ identifier: 'admin@example.com', password: '123456' })
+      .expect(201);
+    const token = (loginResponse.body as { accessToken: string }).accessToken;
+    const suffix = Date.now().toString();
+
+    const staffResponse = await request(app.getHttpServer())
+      .post('/staff')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: `E2E Audit Staff ${suffix}`,
+        email: `audit-staff-${suffix}@example.com`,
+        phone: `099${suffix.slice(-7)}`,
+        password: '123456',
+      })
+      .expect(201);
+    const staff = staffResponse.body as { id: string; email: string };
+
+    const auditResponse = await request(app.getHttpServer())
+      .get('/audit-logs?action=STAFF_CREATED')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const auditBody = auditResponse.body as {
+      items: Array<{ entityId: string; action: string }>;
+    };
+    expect(auditBody.items.some((item) => item.entityId === staff.id)).toBe(
+      true,
+    );
+
+    const emailLog = await prisma.emailLog.findFirst({
+      where: { to: staff.email, subject: { contains: 'staff account' } },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(emailLog).not.toBeNull();
+    expect(['SENT', 'SKIPPED', 'FAILED']).toContain(emailLog?.status);
   });
 
   afterEach(async () => {

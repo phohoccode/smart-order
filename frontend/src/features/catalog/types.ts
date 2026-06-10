@@ -1,4 +1,4 @@
-export type ProductStatus = 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK' | 'DELETED';
+﻿export type ProductStatus = 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK' | 'DELETED';
 
 export type Category = {
   id: string;
@@ -32,7 +32,7 @@ export type Product = {
   createdAt: string;
 };
 
-export type PaginatedProducts = {
+export type PaginatedProduct = {
   items: Product[];
   meta: {
     page: number;

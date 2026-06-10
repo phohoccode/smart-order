@@ -22,6 +22,7 @@ let PublicCatalogService = class PublicCatalogService {
         const page = Number(query.page ?? 1);
         const limit = Number(query.limit ?? 12);
         const skip = (page - 1) * limit;
+        const orderBy = this.buildProductOrderBy(query.sort);
         const where = {
             deletedAt: null,
             status: client_1.ProductStatus.ACTIVE,
@@ -39,7 +40,7 @@ let PublicCatalogService = class PublicCatalogService {
             this.prisma.product.findMany({
                 where,
                 include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
-                orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+                orderBy,
                 skip,
                 take: limit,
             }),
@@ -49,6 +50,21 @@ let PublicCatalogService = class PublicCatalogService {
             items,
             meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
         };
+    }
+    buildProductOrderBy(sort) {
+        switch (sort) {
+            case 'price_asc':
+                return [{ price: 'asc' }, { createdAt: 'desc' }];
+            case 'price_desc':
+                return [{ price: 'desc' }, { createdAt: 'desc' }];
+            case 'name_asc':
+                return [{ name: 'asc' }, { createdAt: 'desc' }];
+            case 'newest':
+                return [{ createdAt: 'desc' }];
+            case 'featured':
+            default:
+                return [{ isFeatured: 'desc' }, { createdAt: 'desc' }];
+        }
     }
     async findProductBySlug(slug) {
         const product = await this.prisma.product.findFirst({

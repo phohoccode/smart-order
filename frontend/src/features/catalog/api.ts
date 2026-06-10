@@ -1,6 +1,6 @@
-import { API_BASE_URL } from '@/lib/api';
+﻿import { API_BASE_URL } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Category, PaginatedProducts, Product } from './types';
+import type { Category, PaginatedProduct, Product } from './types';
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -43,7 +43,7 @@ export function getProducts(searchParams?: Record<string, string | undefined>) {
   }
 
   const query = params.toString();
-  return request<PaginatedProducts>(`/products${query ? `?${query}` : ''}`);
+  return request<PaginatedProduct>(`/products${query ? `?${query}` : ''}`);
 }
 
 export function getProduct(id: string) {

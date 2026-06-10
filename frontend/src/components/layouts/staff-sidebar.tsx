@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -6,19 +6,19 @@ import { ClipboardList, Clock, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const staffNavItems = [
-  { label: 'Orders', href: '/staff/orders', icon: ClipboardList },
+  { label: 'Đơn hàng', href: '/staff/orders', icon: ClipboardList },
   { label: 'POS', href: '/staff/pos', icon: Store },
-  { label: 'Attendance', href: '/staff/attendance', icon: Clock },
+  { label: 'Chấm công', href: '/staff/attendance', icon: Clock },
 ];
 
 export function StaffSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden min-h-screen w-60 shrink-0 border-r bg-background lg:block">
-      <div className="flex h-16 items-center border-b px-5">
-        <Link className="text-lg font-semibold" href="/staff/orders">
-          SmartOrder Staff
+    <aside className="hidden min-h-screen w-60 shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
+      <div className="flex h-16 items-center border-b border-sidebar-border px-5">
+        <Link className="text-lg font-semibold text-sidebar-foreground" href="/staff/orders">
+          Nhân viên SmartOrder
         </Link>
       </div>
       <nav className="space-y-1 p-3">
@@ -29,8 +29,8 @@ export function StaffSidebar() {
           return (
             <Link
               className={cn(
-                'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-                isActive && 'bg-muted text-foreground',
+                'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                isActive && 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm shadow-primary/10 [&_svg]:text-sidebar-primary',
               )}
               href={item.href}
               key={item.href}

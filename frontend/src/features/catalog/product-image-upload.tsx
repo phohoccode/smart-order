@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Image from 'next/image';
 import { ChangeEvent, useMemo, useState } from 'react';
@@ -20,18 +20,20 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
   const previewUrl = useMemo(() => localPreview || imageUrl, [imageUrl, localPreview]);
 
   async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    if (isUploading) return;
+
     const file = event.target.files?.[0];
     setError('');
 
     if (!file) return;
 
     if (!allowedTypes.includes(file.type)) {
-      setError('Only jpg, png, and webp images are allowed.');
+      setError('Chỉ cho phép ảnh jpg, png hoặc webp.');
       return;
     }
 
     if (file.size > maxFileSize) {
-      setError('Image must be 5MB or smaller.');
+      setError('Ảnh phải có dung lượng tối đa 5MB.');
       return;
     }
 
@@ -59,7 +61,7 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
       setImageUrl(data.imageUrl);
       setLocalPreview('');
     } catch {
-      setError('Upload failed. Check R2 configuration and try again.');
+      setError('Tải ảnh thất bại. Vui lòng kiểm tra cấu hình R2 và thử lại.');
     } finally {
       setIsUploading(false);
     }
@@ -71,14 +73,14 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
       <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center">
         <div className="relative flex aspect-video w-full max-w-56 items-center justify-center overflow-hidden rounded-md border bg-muted text-sm text-muted-foreground">
           {previewUrl ? (
-            <Image alt="Product preview" className="object-cover" fill sizes="224px" src={previewUrl} unoptimized />
+            <Image alt="Xem trước sản phẩm" className="object-cover" fill sizes="224px" src={previewUrl} unoptimized />
           ) : (
-            <span>No image</span>
+            <span>Chưa có ảnh</span>
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <label className="text-sm font-medium" htmlFor="product-image">
-            Product image
+            Ảnh sản phẩm
           </label>
           <Input
             accept="image/jpeg,image/png,image/webp"
@@ -94,7 +96,7 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
         </div>
         <Button disabled={isUploading} type="button" variant="outline">
           <Upload className="size-4" />
-          {isUploading ? 'Uploading...' : 'Upload'}
+          {isUploading ? 'Đang tải...' : 'Tải ảnh'}
         </Button>
       </div>
     </div>

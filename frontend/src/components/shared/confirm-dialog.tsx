@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import type { ReactElement } from 'react';
 import {
@@ -18,7 +18,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  cancelLabel = 'Hủy',
   onConfirm,
 }: {
   trigger: ReactElement;

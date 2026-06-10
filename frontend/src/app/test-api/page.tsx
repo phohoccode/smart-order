@@ -23,24 +23,25 @@ export default async function TestApiPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-6 py-12">
       <div>
-        <h1 className="text-2xl font-semibold">API Health Check</h1>
+        <h1 className="text-2xl font-semibold">Kiểm tra API</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Backend URL: {API_BASE_URL}
+          URL Backend: {API_BASE_URL}
         </p>
       </div>
 
       <section className="rounded-lg border p-4">
-        <div className="text-sm font-medium">Status</div>
+        <div className="text-sm font-medium">Trạng thái</div>
         {health ? (
           <pre className="mt-3 overflow-auto rounded-md bg-muted p-3 text-sm">
             {JSON.stringify(health, null, 2)}
           </pre>
         ) : (
           <p className="mt-3 text-sm text-destructive">
-            Cannot connect to backend health endpoint.
+            Không thể kết nối tới API kiểm tra trạng thái backend.
           </p>
         )}
       </section>
     </main>
   );
 }
+

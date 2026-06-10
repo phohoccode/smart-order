@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { DeliveryZonesService } from './delivery-zones.service';
 import { CreateDeliveryZoneDto } from './dto/create-delivery-zone.dto';
 import { UpdateDeliveryZoneStatusDto } from './dto/update-delivery-zone-status.dto';
@@ -25,17 +26,7 @@ export declare class DeliveryZonesController {
         deliveryFee: import("@prisma/client-runtime-utils").Decimal;
         isActive: boolean;
     }>;
-    create(dto: CreateDeliveryZoneDto): import("@prisma/client").Prisma.Prisma__DeliveryZoneClient<{
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-        deletedAt: Date | null;
-        description: string | null;
-        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
-        isActive: boolean;
-    }, never, import("@prisma/client/runtime/client").DefaultArgs, import("@prisma/client").Prisma.PrismaClientOptions>;
-    update(id: string, dto: UpdateDeliveryZoneDto): Promise<{
+    create(user: AuthUser, dto: CreateDeliveryZoneDto): Promise<{
         id: string;
         name: string;
         createdAt: Date;
@@ -45,7 +36,7 @@ export declare class DeliveryZonesController {
         deliveryFee: import("@prisma/client-runtime-utils").Decimal;
         isActive: boolean;
     }>;
-    remove(id: string): Promise<{
+    update(user: AuthUser, id: string, dto: UpdateDeliveryZoneDto): Promise<{
         id: string;
         name: string;
         createdAt: Date;
@@ -55,7 +46,17 @@ export declare class DeliveryZonesController {
         deliveryFee: import("@prisma/client-runtime-utils").Decimal;
         isActive: boolean;
     }>;
-    updateStatus(id: string, dto: UpdateDeliveryZoneStatusDto): Promise<{
+    remove(user: AuthUser, id: string): Promise<{
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        description: string | null;
+        deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+        isActive: boolean;
+    }>;
+    updateStatus(user: AuthUser, id: string, dto: UpdateDeliveryZoneStatusDto): Promise<{
         id: string;
         name: string;
         createdAt: Date;

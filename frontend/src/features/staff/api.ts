@@ -36,7 +36,7 @@ export function getStaffMember(id: string) {
   return request<StaffUser>(`/staff/${id}`);
 }
 
-export function getPermissions() {
+export function getPermission() {
   return request<Permission[]>('/staff/permissions');
 }
 
@@ -65,7 +65,7 @@ export function updateStaffStatus(id: string, status: UserStatus) {
   });
 }
 
-export function updateStaffPermissions(id: string, permissionIds: string[]) {
+export function updateStaffPermission(id: string, permissionIds: string[]) {
   return request<StaffUser>(`/staff/${id}/permissions`, {
     method: 'PATCH',
     body: JSON.stringify({ permissionIds }),
@@ -88,3 +88,4 @@ export function checkIn() {
 export function checkOut() {
   return request<StaffAttendance>('/attendances/check-out', { method: 'POST' });
 }
+

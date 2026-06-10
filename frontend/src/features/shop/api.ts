@@ -1,7 +1,7 @@
-﻿import { cookies } from 'next/headers';
-import { API_BASE_URL } from '@/lib/api';
+import { cookies } from 'next/headers';
+import { API_BASE_URL, createApiRequestError } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Cart, Category, PaginatedProducts, Product } from './types';
+import type { Cart, Category, PaginatedProduct, Product } from './types';
 
 export const CART_SESSION_COOKIE = 'smartorder_cart_session';
 
@@ -39,8 +39,7 @@ async function request<T>(path: string, init?: RequestInit & { includeCartSessio
   });
 
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
+    throw await createApiRequestError(response);
   }
 
   return response.json() as Promise<T>;
@@ -58,7 +57,7 @@ export function getPublicProducts(searchParams?: Record<string, string | undefin
   }
 
   const query = params.toString();
-  return request<PaginatedProducts>(`/public/products${query ? `?${query}` : ''}`);
+  return request<PaginatedProduct>(`/public/products${query ? `?${query}` : ''}`);
 }
 
 export function getPublicProduct(slug: string) {
@@ -106,3 +105,5 @@ export function clearCart() {
     includeCartSession: true,
   });
 }
+
+

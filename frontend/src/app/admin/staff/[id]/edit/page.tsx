@@ -13,7 +13,7 @@ export default async function EditStaffPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Update staff contact and login details." title="Edit staff" />
+      <PageHeader description="Cập nhật thông tin liên hệ và đăng nhập của nhân viên." title="Sửa nhân viên" />
       <StaffForm staff={staff} action={updateStaffAction.bind(null, id)} />
     </div>
   );

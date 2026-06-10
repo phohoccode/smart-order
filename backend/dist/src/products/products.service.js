@@ -12,12 +12,15 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProductsService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+const audit_logs_service_1 = require("../audit-logs/audit-logs.service");
 const prisma_service_1 = require("../prisma/prisma.service");
 const slug_1 = require("../common/utils/slug");
 let ProductsService = class ProductsService {
     prisma;
-    constructor(prisma) {
+    auditLogs;
+    constructor(prisma, auditLogs) {
         this.prisma = prisma;
+        this.auditLogs = auditLogs;
     }
     async findAll(query) {
         const page = Number(query.page ?? 1);
@@ -65,11 +68,11 @@ let ProductsService = class ProductsService {
         }
         return product;
     }
-    async create(dto) {
+    async create(dto, actorId) {
         await this.ensureCategoryExists(dto.categoryId);
         const slug = dto.slug?.trim() || (0, slug_1.createSlug)(dto.name);
         await this.ensureSlugAvailable(slug);
-        return this.prisma.product.create({
+        const product = await this.prisma.product.create({
             data: {
                 name: dto.name,
                 slug,
@@ -85,9 +88,17 @@ let ProductsService = class ProductsService {
             },
             include: { category: true, images: true },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'PRODUCT_CREATED',
+            entity: 'Product',
+            entityId: product.id,
+            newValue: this.snapshot(product),
+        });
+        return product;
     }
-    async update(id, dto) {
-        await this.findOne(id);
+    async update(id, dto, actorId) {
+        const before = await this.findOne(id);
         if (dto.categoryId) {
             await this.ensureCategoryExists(dto.categoryId);
         }
@@ -117,24 +128,64 @@ let ProductsService = class ProductsService {
                 });
             }
         }
-        return this.findOne(product.id);
+        const after = await this.findOne(product.id);
+        await this.auditLogs.record({
+            actorId,
+            action: 'PRODUCT_UPDATED',
+            entity: 'Product',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(after),
+        });
+        return after;
     }
-    async updateStatus(id, dto) {
-        await this.findOne(id);
-        return this.prisma.product.update({
+    async updateStatus(id, dto, actorId) {
+        const before = await this.findOne(id);
+        const product = await this.prisma.product.update({
             where: { id },
             data: {
                 status: dto.status,
                 deletedAt: dto.status === client_1.ProductStatus.DELETED ? new Date() : null,
             },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'PRODUCT_STATUS_UPDATED',
+            entity: 'Product',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(product),
+        });
+        return product;
     }
-    async remove(id) {
-        await this.findOne(id);
-        return this.prisma.product.update({
+    async remove(id, actorId) {
+        const before = await this.findOne(id);
+        const product = await this.prisma.product.update({
             where: { id },
             data: { status: client_1.ProductStatus.DELETED, deletedAt: new Date() },
         });
+        await this.auditLogs.record({
+            actorId,
+            action: 'PRODUCT_DELETED',
+            entity: 'Product',
+            entityId: id,
+            oldValue: this.snapshot(before),
+            newValue: this.snapshot(product),
+        });
+        return product;
+    }
+    snapshot(product) {
+        return {
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            price: Number(product.price),
+            stock: product.stock,
+            status: product.status,
+            categoryId: product.categoryId,
+            isFeatured: product.isFeatured,
+            deletedAt: product.deletedAt?.toISOString() ?? null,
+        };
     }
     async ensureCategoryExists(categoryId) {
         const category = await this.prisma.category.findFirst({
@@ -154,6 +205,7 @@ let ProductsService = class ProductsService {
 exports.ProductsService = ProductsService;
 exports.ProductsService = ProductsService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        audit_logs_service_1.AuditLogsService])
 ], ProductsService);
 //# sourceMappingURL=products.service.js.map

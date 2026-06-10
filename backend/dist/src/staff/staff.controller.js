@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.StaffController = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
@@ -34,23 +35,23 @@ let StaffController = class StaffController {
     listPermissions() {
         return this.staffService.listPermissions();
     }
-    create(dto) {
-        return this.staffService.create(dto);
+    create(user, dto) {
+        return this.staffService.create(dto, user.id);
     }
     findOne(id) {
         return this.staffService.findOne(id);
     }
-    update(id, dto) {
-        return this.staffService.update(id, dto);
+    update(user, id, dto) {
+        return this.staffService.update(id, dto, user.id);
     }
-    remove(id) {
-        return this.staffService.remove(id);
+    remove(user, id) {
+        return this.staffService.remove(id, user.id);
     }
-    updateStatus(id, dto) {
-        return this.staffService.updateStatus(id, dto);
+    updateStatus(user, id, dto) {
+        return this.staffService.updateStatus(id, dto, user.id);
     }
-    updatePermissions(id, dto) {
-        return this.staffService.updatePermissions(id, dto);
+    updatePermissions(user, id, dto) {
+        return this.staffService.updatePermissions(id, dto, user.id);
     }
 };
 exports.StaffController = StaffController;
@@ -69,9 +70,10 @@ __decorate([
 ], StaffController.prototype, "listPermissions", null);
 __decorate([
     (0, common_1.Post)(),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [create_staff_dto_1.CreateStaffDto]),
+    __metadata("design:paramtypes", [Object, create_staff_dto_1.CreateStaffDto]),
     __metadata("design:returntype", void 0)
 ], StaffController.prototype, "create", null);
 __decorate([
@@ -83,33 +85,37 @@ __decorate([
 ], StaffController.prototype, "findOne", null);
 __decorate([
     (0, common_1.Patch)(':id'),
-    __param(0, (0, common_1.Param)('id')),
-    __param(1, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_staff_dto_1.UpdateStaffDto]),
+    __metadata("design:paramtypes", [Object, String, update_staff_dto_1.UpdateStaffDto]),
     __metadata("design:returntype", void 0)
 ], StaffController.prototype, "update", null);
 __decorate([
     (0, common_1.Delete)(':id'),
-    __param(0, (0, common_1.Param)('id')),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], StaffController.prototype, "remove", null);
 __decorate([
     (0, common_1.Patch)(':id/status'),
-    __param(0, (0, common_1.Param)('id')),
-    __param(1, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_staff_status_dto_1.UpdateStaffStatusDto]),
+    __metadata("design:paramtypes", [Object, String, update_staff_status_dto_1.UpdateStaffStatusDto]),
     __metadata("design:returntype", void 0)
 ], StaffController.prototype, "updateStatus", null);
 __decorate([
     (0, common_1.Patch)(':id/permissions'),
-    __param(0, (0, common_1.Param)('id')),
-    __param(1, (0, common_1.Body)()),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_staff_permissions_dto_1.UpdateStaffPermissionsDto]),
+    __metadata("design:paramtypes", [Object, String, update_staff_permissions_dto_1.UpdateStaffPermissionsDto]),
     __metadata("design:returntype", void 0)
 ], StaffController.prototype, "updatePermissions", null);
 exports.StaffController = StaffController = __decorate([

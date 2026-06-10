@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
 import { CashPaymentDto } from './dto/cash-payment.dto';
@@ -8,7 +9,8 @@ import { PayosWebhookDto } from './dto/payos-webhook.dto';
 export declare class PaymentsService {
     private readonly prisma;
     private readonly config;
-    constructor(prisma: PrismaService, config: ConfigService);
+    private readonly mail;
+    constructor(prisma: PrismaService, config: ConfigService, mail: MailService);
     createQrPayment(user: AuthUser, dto: CreateQrPaymentDto): Promise<{
         order: {
             id: string;
@@ -210,6 +212,7 @@ export declare class PaymentsService {
         paidAt: Date | null;
     }>;
     private findAccessibleOrder;
+    private notifyPaymentSuccess;
     private findPayment;
     private verifyChecksum;
 }

@@ -1,0 +1,363 @@
+﻿"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  CheckCircle,
+  CircleDollarSign,
+  CircleSlash,
+  Eye,
+  Filter,
+  Loader2,
+  Package,
+  Search,
+  ShoppingCart,
+  Tag,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
+import { AiChatWidget } from "@/components/customer/ai-chat-widget";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { API_BASE_URL } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { addToCartAction, removeCartItemAction } from "./actions";
+import type { Cart, Category, PaginatedProduct, Product } from "./types";
+
+type CartProductState = Record<string, { itemId: string; quantity: number }>;
+
+function mapCartProduct(cart: Cart): CartProductState {
+  return Object.fromEntries(
+    cart.items.map((item) => [
+      item.productId,
+      { itemId: item.id, quantity: item.quantity },
+    ]),
+  );
+}
+
+function emitCartUpdated(cart: Cart) {
+  window.dispatchEvent(
+    new CustomEvent("smartorder:cart-updated", {
+      detail: { itemCount: cart.itemCount },
+    }),
+  );
+}
+
+async function fetchProduct(params: Record<string, string>) {
+  const query = new URLSearchParams(params).toString();
+  const response = await fetch(
+    `${API_BASE_URL}/public/products${query ? `?${query}` : ""}`,
+  );
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || "Không thể tải danh sách sản phẩm.");
+  }
+
+  return response.json() as Promise<PaginatedProduct>;
+}
+
+export function ProductClient({
+  categories,
+  initialCart,
+  initialProduct,
+  initialSearch,
+  initialSort,
+  initialCategoryId,
+  initialLimit,
+  userName,
+}: {
+  categories: Category[];
+  initialCart: Cart;
+  initialProduct: PaginatedProduct;
+  initialSearch: string;
+  initialSort: string;
+  initialCategoryId: string;
+  initialLimit: string;
+  userName?: string;
+}) {
+  const router = useRouter();
+  const [search, setSearch] = useState(initialSearch);
+  const [categoryId, setCategoryId] = useState(initialCategoryId);
+  const [sort, setSort] = useState(initialSort);
+  const [products, setProduct] = useState(initialProduct);
+  const [cartProduct, setCartProduct] = useState<CartProductState>(() =>
+    mapCartProduct(initialCart),
+  );
+  const [busyProductIds, setBusyProductIds] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [isFiltering, startFilterTransition] = useTransition();
+
+  const cartProductIds = useMemo(
+    () => new Set(Object.keys(cartProduct)),
+    [cartProduct],
+  );
+
+  function applyFilter() {
+    startFilterTransition(async () => {
+      setError(null);
+      const params: Record<string, string> = {
+        page: "1",
+        limit: initialLimit,
+        sort,
+      };
+      if (search.trim()) params.search = search.trim();
+      if (categoryId) params.categoryId = categoryId;
+
+      try {
+        const nextProduct = await fetchProduct(params);
+        setProduct(nextProduct);
+        const query = new URLSearchParams(params).toString();
+        router.replace(`/products${query ? `?${query}` : ""}`, {
+          scroll: false,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Không thể lọc sản phẩm.";
+        setError(message);
+        toast.error(message);
+      }
+    });
+  }
+
+  async function toggleCart(product: Product) {
+    if (busyProductIds[product.id]) return;
+
+    const current = cartProduct[product.id];
+    setBusyProductIds((value) => ({ ...value, [product.id]: true }));
+    setError(null);
+
+    try {
+      if (current) {
+        const previous = cartProduct;
+        setCartProduct((value) => {
+          const next = { ...value };
+          delete next[product.id];
+          return next;
+        });
+
+        try {
+          const cart = await removeCartItemAction(current.itemId);
+          setCartProduct(mapCartProduct(cart));
+          emitCartUpdated(cart);
+          toast.success("Đã xoá sản phẩm khỏi giỏ hàng.");
+        } catch (err) {
+          setCartProduct(previous);
+          throw err;
+        }
+      } else {
+        const cart = await addToCartAction(product.id);
+        setCartProduct(mapCartProduct(cart));
+        emitCartUpdated(cart);
+        toast.success("Đã thêm sản phẩm vào giỏ hàng.");
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Không thể cập nhật giỏ hàng.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBusyProductIds((value) => {
+        const next = { ...value };
+        delete next[product.id];
+        return next;
+      });
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <PageHeader
+        description={
+          userName
+            ? `Đang đăng nhập với ${userName}`
+            : "Xem sản phẩm và thêm món vào giỏ hàng."
+        }
+        icon={Package}
+        title="Sản phẩm"
+      />
+      <form
+        className="grid gap-3 rounded-lg border bg-card p-4 shadow-sm shadow-stone-950/5 md:grid-cols-[1fr_220px_200px_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          applyFilter();
+        }}
+      >
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            name="search"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Tìm kiếm sản phẩm"
+            value={search}
+          />
+        </div>
+        <select
+          className="h-11 rounded-lg border border-input bg-card px-3 text-sm shadow-sm shadow-stone-950/5 outline-none transition-colors focus:border-primary focus:ring-3 focus:ring-primary/20"
+          name="categoryId"
+          onChange={(event) => setCategoryId(event.target.value)}
+          value={categoryId}
+        >
+          <option value="">Tất cả danh mục</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="h-11 rounded-lg border border-input bg-card px-3 text-sm shadow-sm shadow-stone-950/5 outline-none transition-colors focus:border-primary focus:ring-3 focus:ring-primary/20"
+          name="sort"
+          onChange={(event) => setSort(event.target.value)}
+          value={sort}
+        >
+          <option value="featured">Nổi bật</option>
+          <option value="newest">Mới nhất</option>
+          <option value="price_asc">Giá tăng dần</option>
+          <option value="price_desc">Giá giảm dần</option>
+          <option value="name_asc">Tên A-Z</option>
+        </select>
+        <Button disabled={isFiltering} type="submit">
+          {isFiltering ? <Loader2 className="size-4 animate-spin" /> : null}
+          {!isFiltering ? <Filter className="size-4" /> : null}
+          {isFiltering ? "Đang lọc..." : "Lọc"}
+        </Button>
+      </form>
+
+      {error ? (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          {error}
+        </div>
+      ) : null}
+
+      {isFiltering ? (
+        <div className="flex min-h-56 items-center justify-center rounded-lg border bg-card text-sm text-muted-foreground shadow-sm shadow-stone-950/5">
+          <Loader2 className="mr-2 size-4 animate-spin" />
+          Đang tải sản phẩm...
+        </div>
+      ) : products.items.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {products.items.map((product) => (
+            <ProductCard
+              inCart={cartProductIds.has(product.id)}
+              isBusy={Boolean(busyProductIds[product.id])}
+              key={product.id}
+              onToggleCart={toggleCart}
+              product={product}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed bg-card p-10 text-center text-sm text-muted-foreground shadow-sm shadow-stone-950/5">
+          Không tìm thấy sản phẩm phù hợp.
+        </div>
+      )}
+      <AiChatWidget />
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>
+          Trang {products.meta.page} / {Math.max(products.meta.totalPages, 1)} -{" "}
+          {products.meta.total} sản phẩm
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function ProductCard({
+  inCart,
+  isBusy,
+  onToggleCart,
+  product,
+}: {
+  inCart: boolean;
+  isBusy: boolean;
+  onToggleCart: (product: Product) => void;
+  product: Product;
+}) {
+  const imageUrl = product.images[0]?.imageUrl;
+  const isAvailable = product.stock > 0;
+
+  return (
+    <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
+      <Link
+        className="block aspect-[4/3] bg-muted/70"
+        href={`/products/${product.slug}`}
+      >
+        {imageUrl ? (
+          <img
+            alt={product.name}
+            className="h-full w-full object-cover"
+            src={imageUrl}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            Chưa có ảnh
+          </div>
+        )}
+      </Link>
+      <div className="space-y-3 p-4">
+        <div className="space-y-1">
+          <div className="flex items-start justify-between gap-3">
+            <Link
+              className="font-medium text-foreground line-clamp-1 transition-colors hover:text-primary hover:underline"
+              href={`/products/${product.slug}`}
+            >
+              {product.name}
+            </Link>
+            <StatusBadge tone={isAvailable ? "success" : "neutral"}>
+              {isAvailable ? (
+                <CheckCircle className="size-3.5" />
+              ) : (
+                <CircleSlash className="size-3.5" />
+              )}
+              {isAvailable ? "Còn hàng" : "Hết hàng"}
+            </StatusBadge>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Tag className="size-3.5" />
+            {product.category.name}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <CircleDollarSign className="size-4 text-primary" />
+            {Number(product.price).toLocaleString()} VND
+          </div>
+          <Button
+            className="min-w-24"
+            disabled={!isAvailable || isBusy}
+            onClick={() => onToggleCart(product)}
+            size="sm"
+            type="button"
+            variant={inCart ? "outline" : "default"}
+          >
+            {isBusy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : inCart ? (
+              <Trash2 className="size-4" />
+            ) : (
+              <ShoppingCart className="size-4" />
+            )}
+            {inCart ? "Xóa" : "Thêm"}
+          </Button>
+        </div>
+        <Link
+          className={cn(
+            buttonVariants({ size: "sm", variant: "outline" }),
+            "w-full",
+          )}
+          href={`/products/${product.slug}`}
+        >
+          <Eye className="size-4" />
+          Xem chi tiết
+        </Link>
+      </div>
+    </article>
+  );
+}

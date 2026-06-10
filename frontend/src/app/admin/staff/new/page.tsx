@@ -5,8 +5,9 @@ import { StaffForm } from '@/features/staff/staff-form';
 export default function NewStaffPage() {
   return (
     <div className="space-y-6">
-      <PageHeader description="Create a staff account for order handling and attendance." title="New staff" />
+      <PageHeader description="Tạo tài khoản nhân viên để xử lý đơn hàng và chấm công." title="Nhân viên mới" />
       <StaffForm action={createStaffAction} />
     </div>
   );
 }
+

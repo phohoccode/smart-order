@@ -28,7 +28,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function getPosProducts(searchParams?: Record<string, string | undefined>) {
+export function getPosProduct(searchParams?: Record<string, string | undefined>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(searchParams ?? {})) {
     if (value) params.set(key, value);

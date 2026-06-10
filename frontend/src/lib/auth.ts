@@ -1,4 +1,4 @@
-import { getServerSession, type NextAuthOptions } from 'next-auth';
+﻿import { getServerSession, type NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { LoginResponse } from '@/types/auth';
 import { API_BASE_URL } from './api';
@@ -15,8 +15,8 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
-        identifier: { label: 'Email or phone', type: 'text' },
-        password: { label: 'Password', type: 'password' },
+        identifier: { label: 'Email hoặc số điện thoại', type: 'text' },
+        password: { label: 'Mật khẩu', type: 'password' },
       },
       async authorize(credentials) {
         if (!credentials?.identifier || !credentials.password) {

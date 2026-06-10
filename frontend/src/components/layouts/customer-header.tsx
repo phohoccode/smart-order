@@ -1,51 +1,82 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bot, History, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { useEffect, useState } from 'react';
+import { Bot, ClipboardList, History, LogIn, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SignOutButton } from './sign-out-button';
+import { AccountMenu } from './account-menu';
 
-const customerNavItems = [
-  { label: 'Products', href: '/products', icon: ShoppingBag },
-  { label: 'Cart', href: '/cart', icon: ShoppingCart },
-  { label: 'Orders', href: '/orders', icon: ShoppingBag },
-  { label: 'History', href: '/history', icon: History },
-  { label: 'Profile', href: '/profile', icon: UserRound },
+const customerNavProduct = [
+  { label: 'Sản phẩm', href: '/products', icon: ShoppingBag },
+  { label: 'Giỏ hàng', href: '/cart', icon: ShoppingCart },
+  { label: 'Đơn hàng', href: '/orders', icon: ClipboardList },
+  { label: 'Lịch sử', href: '/history', icon: History },
+  { label: 'Hồ sơ', href: '/profile', icon: UserRound },
   { label: 'AI', href: '/ai', icon: Bot },
 ];
 
-export function CustomerHeader({ isSignedIn }: { isSignedIn: boolean }) {
+export function CustomerHeader({
+  initialCartCount,
+  isSignedIn,
+}: {
+  initialCartCount: number;
+  isSignedIn: boolean;
+}) {
   const pathname = usePathname();
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated' || (status === 'loading' && isSignedIn);
+  const [cartCount, setCartCount] = useState(initialCartCount);
+
+  useEffect(() => {
+    function handleCartUpdated(event: Event) {
+      const detail = (event as CustomEvent<{ itemCount?: number }>).detail;
+      if (typeof detail?.itemCount === 'number') {
+        setCartCount(detail.itemCount);
+      }
+    }
+
+    window.addEventListener('smartorder:cart-updated', handleCartUpdated);
+    return () => window.removeEventListener('smartorder:cart-updated', handleCartUpdated);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b bg-card/90 shadow-sm shadow-stone-950/5 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link className="shrink-0 text-lg font-semibold" href="/products">
+        <Link className="shrink-0 text-lg font-semibold text-foreground" href="/">
           SmartOrder
         </Link>
         <nav className="hidden items-center gap-1 md:flex">
-          {customerNavItems.map((item) => {
+          {customerNavProduct.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isCart = item.href === '/cart';
 
             return (
               <Link
                 className={cn(
-                  'flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
-                  isActive && 'bg-muted text-foreground',
+                  'flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+                  isActive && 'bg-accent text-accent-foreground shadow-sm shadow-primary/10 [&_svg]:text-primary',
                 )}
                 href={item.href}
                 key={item.href}
               >
                 <Icon className="size-4" />
                 <span>{item.label}</span>
+                {isCart && cartCount > 0 ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                    {cartCount}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
         </nav>
-        {isSignedIn ? <SignOutButton compact /> : <Link className="text-sm font-medium" href="/login">Sign in</Link>}
+        {isAuthenticated ? <AccountMenu /> : <Link className="flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground" href="/login"><LogIn className="size-4" />Đăng nhập</Link>}
       </div>
     </header>
   );
 }
+
+

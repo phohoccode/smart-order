@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/shared/page-header';
+﻿import { PageHeader } from '@/components/shared/page-header';
 import { ProductForm } from '@/features/catalog/product-form';
 import { createProductAction } from '@/features/catalog/actions';
 import { getCategories } from '@/features/catalog/api';
@@ -8,7 +8,7 @@ export default async function NewProductPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Create a new product for the menu." title="New product" />
+      <PageHeader description="Tạo sản phẩm mới cho thực đơn." title="Sản phẩm mới" />
       <ProductForm action={createProductAction} categories={categories} />
     </div>
   );
