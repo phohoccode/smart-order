@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
+import { SettingsService } from '../settings/settings.service';
 import { CashPaymentDto } from './dto/cash-payment.dto';
 import { CreateQrPaymentDto } from './dto/create-qr-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
@@ -10,7 +11,8 @@ export declare class PaymentsService {
     private readonly prisma;
     private readonly config;
     private readonly mail;
-    constructor(prisma: PrismaService, config: ConfigService, mail: MailService);
+    private readonly settingsService;
+    constructor(prisma: PrismaService, config: ConfigService, mail: MailService, settingsService: SettingsService);
     createQrPayment(user: AuthUser, dto: CreateQrPaymentDto): Promise<{
         order: {
             id: string;

@@ -1,18 +1,31 @@
-﻿import { PageHeader } from "@/components/shared/page-header";
+import { Bot } from "lucide-react";
+import { AiChatWidget } from "@/components/customer/ai-chat-widget";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
+import { getPublicSettings } from "@/features/settings/api";
 
-export default function Page() {
+export default async function Page() {
+  const settings = await getPublicSettings().catch(() => null);
+  const aiEnabled = settings?.aiRecommendationEnabled ?? true;
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
-        description="AI recommendation starts in Phase 14."
-        title="AI advisor"
+        description="Gợi ý món phù hợp theo khẩu vị, ngân sách và nhu cầu của bạn."
+        icon={Bot}
+        title="AI tư vấn món"
       />
-      <EmptyState
-        description="This section is prepared by Phase 4 and will be implemented in its planned feature phase."
-        title="No workflow implemented yet"
-      />
+      {aiEnabled ? (
+        <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
+          Nhấn nút <span className="font-medium text-foreground">Gợi ý AI</span> ở góc dưới để bắt đầu trò chuyện với trợ lý thực đơn.
+          <AiChatWidget />
+        </div>
+      ) : (
+        <EmptyState
+          title="Tính năng AI tư vấn hiện đang tạm tắt"
+          description="Vui lòng quay lại sau hoặc liên hệ cửa hàng để được hỗ trợ chọn món."
+        />
+      )}
     </div>
   );
 }
-

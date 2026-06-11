@@ -20,12 +20,40 @@ let DeliveryZonesService = class DeliveryZonesService {
         this.prisma = prisma;
         this.auditLogs = auditLogs;
     }
-    findAll(active) {
-        const isActive = active === undefined || active === '' ? undefined : active === 'true';
-        return this.prisma.deliveryZone.findMany({
-            where: { deletedAt: null, isActive },
+    async findAll(query = {}) {
+        const isActive = query.active === undefined || query.active === ''
+            ? undefined
+            : query.active === 'true';
+        const where = {
+            deletedAt: null,
+            isActive,
+        };
+        const hasPagination = query.page !== undefined || query.limit !== undefined;
+        if (!hasPagination) {
+            return this.prisma.deliveryZone.findMany({
+                where,
+                orderBy: { createdAt: 'desc' },
+            });
+        }
+        const requestedPage = Math.max(1, Number(query.page ?? 1) || 1);
+        const limit = Math.min(50, Math.max(1, Number(query.limit ?? 10) || 10));
+        const total = await this.prisma.deliveryZone.count({ where });
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        const page = Math.min(requestedPage, totalPages);
+        const skip = (page - 1) * limit;
+        const items = await this.prisma.deliveryZone.findMany({
+            where,
             orderBy: { createdAt: 'desc' },
+            skip,
+            take: limit,
         });
+        return {
+            items,
+            page,
+            limit,
+            total,
+            totalPages,
+        };
     }
     async findOne(id) {
         const zone = await this.prisma.deliveryZone.findFirst({

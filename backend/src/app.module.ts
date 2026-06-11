@@ -18,6 +18,7 @@ import { ProductsModule } from './products/products.module';
 import { PromotionsModule } from './promotions/promotions.module';
 import { PublicCatalogModule } from './public-catalog/public-catalog.module';
 import { RevenueModule } from './revenue/revenue.module';
+import { SettingsModule } from './settings/settings.module';
 import { StaffModule } from './staff/staff.module';
 import { StaffPosModule } from './staff-pos/staff-pos.module';
 import { UploadsModule } from './uploads/uploads.module';
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module';
     ProductsModule,
     PublicCatalogModule,
     RevenueModule,
+    SettingsModule,
     CartsModule,
     OrdersModule,
     PaymentsModule,

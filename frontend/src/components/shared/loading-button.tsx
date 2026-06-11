@@ -4,6 +4,7 @@ import type React from "react";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 
 type ButtonProps = React.ComponentProps<typeof Button>;
@@ -30,6 +31,7 @@ export function SubmitButton({
   children,
   disabled,
   loadingText = "Đang xử lý...",
+  type = "submit",
   ...props
 }: ButtonProps & {
   loadingText?: string;
@@ -37,7 +39,13 @@ export function SubmitButton({
   const { pending } = useFormStatus();
 
   return (
-    <LoadingButton disabled={disabled || pending} loading={pending} loadingText={loadingText} {...props}>
+    <LoadingButton
+      disabled={disabled || pending}
+      loading={pending}
+      loadingText={loadingText}
+      type={type}
+      {...props}
+    >
       {children}
     </LoadingButton>
   );
@@ -48,6 +56,7 @@ export function OneShotSubmitButton({
   disabled,
   loadingText = "Đang xử lý...",
   onClick,
+  type = "button",
   ...props
 }: ButtonProps & {
   loadingText?: string;
@@ -68,6 +77,7 @@ export function OneShotSubmitButton({
         setLoading(true);
         onClick?.(event);
       }}
+      type={type}
       {...props}
     >
       {children}

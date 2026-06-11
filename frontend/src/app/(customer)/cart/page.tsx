@@ -1,6 +1,7 @@
 ﻿import Link from 'next/link';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { ConfirmDeleteDialog } from '@/components/shared/confirm-delete-dialog';
 import { PageHeader } from '@/components/shared/page-header';
 import { SubmitButton } from '@/components/shared/loading-button';
 import {
@@ -18,7 +19,21 @@ export default async function CartPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
-        actions={cart.items.length ? <form action={clearCartFormAction}><SubmitButton loadingText="Đang xóa..." type="submit" variant="outline">Xóa giỏ hàng</SubmitButton></form> : null}
+        actions={
+          cart.items.length ? (
+            <ConfirmDeleteDialog
+              action={clearCartFormAction}
+              description="Bạn có chắc chắn muốn xoá toàn bộ giỏ hàng không?"
+              loadingText="Đang xoá..."
+              trigger={
+                <Button type="button" variant="outline">
+                  <Trash2 className="size-4" />
+                  Xoá giỏ hàng
+                </Button>
+              }
+            />
+          ) : null
+        }
         description="Kiểm tra món, cập nhật số lượng và tiếp tục thanh toán."
         title="Giỏ hàng"
       />
@@ -56,9 +71,17 @@ export default async function CartPage() {
                         <SubmitButton disabled={!canIncrease} loadingText="" size="icon-sm" type="submit" variant="outline"><Plus className="size-4" /></SubmitButton>
                       </form>
                     </div>
-                    <form action={removeCartItemFormAction.bind(null, item.id)}>
-                      <SubmitButton loadingText="Đang xóa..." size="sm" type="submit" variant="outline"><Trash2 className="size-4" />Xóa</SubmitButton>
-                    </form>
+                    <ConfirmDeleteDialog
+                      action={removeCartItemFormAction.bind(null, item.id)}
+                      description="Bạn có chắc chắn muốn xoá sản phẩm này khỏi giỏ hàng không?"
+                      loadingText="Đang xoá..."
+                      trigger={
+                        <Button size="sm" type="button" variant="outline">
+                          <Trash2 className="size-4" />
+                          Xoá
+                        </Button>
+                      }
+                    />
                   </div>
                 </div>
               );

@@ -75,8 +75,8 @@ function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AdminSidebar() {
   return (
-    <aside className="hidden min-h-screen w-64 shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
-      <div className="flex h-16 items-center border-b border-sidebar-border px-5">
+    <aside className="hidden h-screen w-64 shrink-0 overflow-hidden flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+      <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
         <Link
           className="text-lg font-semibold text-sidebar-foreground"
           href="/admin/dashboard"
@@ -84,7 +84,9 @@ export function AdminSidebar() {
           SmartOrder
         </Link>
       </div>
-      <AdminNavList />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <AdminNavList />
+      </div>
     </aside>
   );
 }

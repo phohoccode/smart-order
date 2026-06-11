@@ -10,6 +10,7 @@ import { PaymentMethod, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
+import { SettingsService } from '../settings/settings.service';
 import { CashPaymentDto } from './dto/cash-payment.dto';
 import { CreateQrPaymentDto } from './dto/create-qr-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
@@ -25,9 +26,16 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly mail: MailService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async createQrPayment(user: AuthUser, dto: CreateQrPaymentDto) {
+    const settings = await this.settingsService.findAll();
+    if (!settings.qrPaymentEnabled) {
+      throw new BadRequestException(
+        'Phương thức thanh toán QR hiện đang tạm tắt.',
+      );
+    }
     const order = await this.findAccessibleOrder(user, dto.orderId);
     if (order.paymentStatus === PaymentStatus.PAID)
       throw new BadRequestException('Order is already paid.');
@@ -90,6 +98,12 @@ export class PaymentsService {
   }
 
   async payCash(user: AuthUser, dto: CashPaymentDto) {
+    const settings = await this.settingsService.findAll();
+    if (!settings.cashPaymentEnabled) {
+      throw new BadRequestException(
+        'Phương thức thanh toán tiền mặt hiện đang tạm tắt.',
+      );
+    }
     if (user.role !== UserRole.ADMIN && user.role !== UserRole.STAFF)
       throw new ForbiddenException('Only staff can confirm cash payment.');
     const order = await this.findAccessibleOrder(user, dto.orderId);

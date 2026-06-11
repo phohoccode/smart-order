@@ -1,6 +1,12 @@
 import { API_BASE_URL, createApiRequestError } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Customer, CustomerAddress, CustomerOrder, DeliveryZone } from './types';
+import type {
+  Customer,
+  CustomerAddress,
+  CustomerOrder,
+  DeliveryZone,
+  PaginatedDeliveryZone,
+} from './types';
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -67,6 +73,25 @@ export function updateMyProfile(data: unknown) {
 export function getDeliveryZones(active?: string) {
   const query = active ? `?active=${encodeURIComponent(active)}` : '';
   return request<DeliveryZone[]>(`/delivery-zones${query}`);
+}
+
+export function getPaginatedDeliveryZones({
+  active,
+  limit = 10,
+  page = 1,
+}: {
+  active?: string;
+  limit?: number;
+  page?: number;
+}) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    page: String(page),
+  });
+
+  if (active) params.set('active', active);
+
+  return request<PaginatedDeliveryZone>(`/delivery-zones?${params.toString()}`);
 }
 
 export function getDeliveryZone(id: string) {

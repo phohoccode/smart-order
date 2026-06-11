@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ProductStatus } from '@prisma/client';
 import type { AuthUser } from '../common/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 import { RecommendProductsDto } from './dto/recommend-products.dto';
 import { AiRecommendationResponse, AiRecommendedProduct } from './ai.types';
 
@@ -25,12 +26,22 @@ const stopWords = new Set([
 
 @Injectable()
 export class AiService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settingsService: SettingsService,
+  ) {}
 
   async recommendProducts(
     dto: RecommendProductsDto,
     user?: AuthUser | null,
   ): Promise<AiRecommendationResponse> {
+    const settings = await this.settingsService.findAll();
+    if (!settings.aiRecommendationEnabled) {
+      throw new BadRequestException(
+        'Tính năng AI tư vấn hiện đang tạm tắt.',
+      );
+    }
+
     const products = await this.prisma.product.findMany({
       where: {
         deletedAt: null,

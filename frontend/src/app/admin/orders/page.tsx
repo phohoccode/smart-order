@@ -1,26 +1,41 @@
-﻿import { SubmitButton } from '@/components/shared/loading-button';
-import { PageHeader } from '@/components/shared/page-header';
-import { getOrders } from '@/features/orders/api';
-import { OrderTable } from '@/features/orders/order-ui';
+import { AdminOrderFilterForm } from "@/components/admin/admin-filter-forms";
+import { PageHeader } from "@/components/shared/page-header";
+import { getOrders } from "@/features/orders/api";
+import { OrderTable } from "@/features/orders/order-ui";
+import { ShoppingCart } from "lucide-react";
 
-const statuses = ['', 'PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'];
+const statuses = [
+  "",
+  "PENDING",
+  "CONFIRMED",
+  "PREPARING",
+  "READY",
+  "DELIVERING",
+  "COMPLETED",
+  "CANCELLED",
+];
 
-export default async function OrderPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default async function OrderPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const params = await searchParams;
   const orders = await getOrders(params.status);
-  const basePath = '/admin/orders';
+  const basePath = "/admin/orders";
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Xem, lọc và xử lý đơn hàng." title="Đơn hàng" />
-      <form className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
-        <select className="h-11 w-52 rounded-lg border border-input bg-card px-3 text-sm" defaultValue={params.status ?? ''} name="status">
-          {statuses.map((status) => <option key={status || 'ALL'} value={status}>{status || 'Tất cả trạng thái'}</option>)}
-        </select>
-        <SubmitButton loadingText="Đang lọc..." type="submit">Lọc</SubmitButton>
-      </form>
+      <PageHeader
+        icon={ShoppingCart}
+        description="Xem, lọc và xử lý đơn hàng."
+        title="Đơn hàng"
+      />
+      <AdminOrderFilterForm
+        initialStatus={params.status ?? ""}
+        statuses={statuses}
+      />
       <OrderTable orders={orders} basePath={basePath} showCustomer />
     </div>
   );
 }
-

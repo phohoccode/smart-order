@@ -15,6 +15,12 @@ type DeliveryZoneSnapshotInput = {
   deletedAt: Date | null;
 };
 
+type FindDeliveryZonesQuery = {
+  active?: string;
+  page?: string;
+  limit?: string;
+};
+
 @Injectable()
 export class DeliveryZonesService {
   constructor(
@@ -22,14 +28,47 @@ export class DeliveryZonesService {
     private readonly auditLogs: AuditLogsService,
   ) {}
 
-  findAll(active?: string) {
+  async findAll(query: FindDeliveryZonesQuery = {}) {
     const isActive =
-      active === undefined || active === '' ? undefined : active === 'true';
+      query.active === undefined || query.active === ''
+        ? undefined
+        : query.active === 'true';
 
-    return this.prisma.deliveryZone.findMany({
-      where: { deletedAt: null, isActive },
+    const where: Prisma.DeliveryZoneWhereInput = {
+      deletedAt: null,
+      isActive,
+    };
+
+    const hasPagination = query.page !== undefined || query.limit !== undefined;
+
+    if (!hasPagination) {
+      return this.prisma.deliveryZone.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+
+    const requestedPage = Math.max(1, Number(query.page ?? 1) || 1);
+    const limit = Math.min(50, Math.max(1, Number(query.limit ?? 10) || 10));
+    const total = await this.prisma.deliveryZone.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(requestedPage, totalPages);
+    const skip = (page - 1) * limit;
+
+    const items = await this.prisma.deliveryZone.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
     });
+
+    return {
+      items,
+      page,
+      limit,
+      total,
+      totalPages,
+    };
   }
 
   async findOne(id: string) {

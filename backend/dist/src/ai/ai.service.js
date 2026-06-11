@@ -13,6 +13,7 @@ exports.AiService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
 const prisma_service_1 = require("../prisma/prisma.service");
+const settings_service_1 = require("../settings/settings.service");
 const stopWords = new Set([
     'toi',
     'muon',
@@ -32,10 +33,16 @@ const stopWords = new Set([
 ]);
 let AiService = class AiService {
     prisma;
-    constructor(prisma) {
+    settingsService;
+    constructor(prisma, settingsService) {
         this.prisma = prisma;
+        this.settingsService = settingsService;
     }
     async recommendProducts(dto, user) {
+        const settings = await this.settingsService.findAll();
+        if (!settings.aiRecommendationEnabled) {
+            throw new common_1.BadRequestException('Tính năng AI tư vấn hiện đang tạm tắt.');
+        }
         const products = await this.prisma.product.findMany({
             where: {
                 deletedAt: null,
@@ -155,6 +162,7 @@ let AiService = class AiService {
 exports.AiService = AiService;
 exports.AiService = AiService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        settings_service_1.SettingsService])
 ], AiService);
 //# sourceMappingURL=ai.service.js.map

@@ -1,12 +1,16 @@
-﻿import { Suspense } from 'react';
+import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/login-form';
+import { getPublicSettings } from '@/features/settings/api';
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const settings = await getPublicSettings().catch(() => null);
+  const systemName = settings?.systemDisplayName || settings?.storeName || 'SmartOrder';
+
   return (
     <main className="min-h-screen bg-[linear-gradient(180deg,var(--accent)_0%,var(--background)_55%)] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center justify-center">
         <Suspense fallback={<LoginSkeleton />}>
-          <LoginForm />
+          <LoginForm systemName={systemName} />
         </Suspense>
       </div>
     </main>

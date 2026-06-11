@@ -25,8 +25,12 @@ export class DeliveryZonesController {
   constructor(private readonly deliveryZonesService: DeliveryZonesService) {}
 
   @Get()
-  findAll(@Query('active') active?: string) {
-    return this.deliveryZonesService.findAll(active);
+  findAll(
+    @Query('active') active?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.deliveryZonesService.findAll({ active, page, limit });
   }
 
   @Get(':id')

@@ -3,6 +3,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
+import { SettingsService } from '../settings/settings.service';
 import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -12,7 +13,8 @@ export declare class OrdersService {
     private readonly promotionsService;
     private readonly mail;
     private readonly auditLogs;
-    constructor(prisma: PrismaService, promotionsService: PromotionsService, mail: MailService, auditLogs: AuditLogsService);
+    private readonly settingsService;
+    constructor(prisma: PrismaService, promotionsService: PromotionsService, mail: MailService, auditLogs: AuditLogsService, settingsService: SettingsService);
     create(customerId: string, dto: CreateOrderDto): Promise<{
         customer: {
             id: string;

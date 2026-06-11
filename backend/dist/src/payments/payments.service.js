@@ -16,6 +16,7 @@ const node_crypto_1 = require("node:crypto");
 const client_1 = require("@prisma/client");
 const mail_service_1 = require("../mail/mail.service");
 const prisma_service_1 = require("../prisma/prisma.service");
+const settings_service_1 = require("../settings/settings.service");
 const paymentInclude = {
     order: true,
     logs: { orderBy: { createdAt: 'desc' } },
@@ -24,12 +25,18 @@ let PaymentsService = class PaymentsService {
     prisma;
     config;
     mail;
-    constructor(prisma, config, mail) {
+    settingsService;
+    constructor(prisma, config, mail, settingsService) {
         this.prisma = prisma;
         this.config = config;
         this.mail = mail;
+        this.settingsService = settingsService;
     }
     async createQrPayment(user, dto) {
+        const settings = await this.settingsService.findAll();
+        if (!settings.qrPaymentEnabled) {
+            throw new common_1.BadRequestException('Phương thức thanh toán QR hiện đang tạm tắt.');
+        }
         const order = await this.findAccessibleOrder(user, dto.orderId);
         if (order.paymentStatus === client_1.PaymentStatus.PAID)
             throw new common_1.BadRequestException('Order is already paid.');
@@ -82,6 +89,10 @@ let PaymentsService = class PaymentsService {
         });
     }
     async payCash(user, dto) {
+        const settings = await this.settingsService.findAll();
+        if (!settings.cashPaymentEnabled) {
+            throw new common_1.BadRequestException('Phương thức thanh toán tiền mặt hiện đang tạm tắt.');
+        }
         if (user.role !== client_1.UserRole.ADMIN && user.role !== client_1.UserRole.STAFF)
             throw new common_1.ForbiddenException('Only staff can confirm cash payment.');
         const order = await this.findAccessibleOrder(user, dto.orderId);
@@ -198,6 +209,7 @@ exports.PaymentsService = PaymentsService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         config_1.ConfigService,
-        mail_service_1.MailService])
+        mail_service_1.MailService,
+        settings_service_1.SettingsService])
 ], PaymentsService);
 //# sourceMappingURL=payments.service.js.map

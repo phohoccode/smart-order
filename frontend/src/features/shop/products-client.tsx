@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -61,6 +62,7 @@ async function fetchProduct(params: Record<string, string>) {
 }
 
 export function ProductClient({
+  aiEnabled = true,
   categories,
   initialCart,
   initialProduct,
@@ -70,6 +72,7 @@ export function ProductClient({
   initialLimit,
   userName,
 }: {
+  aiEnabled?: boolean;
   categories: Category[];
   initialCart: Cart;
   initialProduct: PaginatedProduct;
@@ -90,6 +93,8 @@ export function ProductClient({
   const [busyProductIds, setBusyProductIds] = useState<Record<string, boolean>>(
     {},
   );
+  const [pendingRemoveProduct, setPendingRemoveProduct] =
+    useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFiltering, startFilterTransition] = useTransition();
 
@@ -125,7 +130,10 @@ export function ProductClient({
     });
   }
 
-  async function toggleCart(product: Product) {
+  async function toggleCart(
+    product: Product,
+    options: { throwOnError?: boolean } = {},
+  ) {
     if (busyProductIds[product.id]) return;
 
     const current = cartProduct[product.id];
@@ -161,6 +169,7 @@ export function ProductClient({
         err instanceof Error ? err.message : "Không thể cập nhật giỏ hàng.";
       setError(message);
       toast.error(message);
+      if (options.throwOnError) throw err;
     } finally {
       setBusyProductIds((value) => {
         const next = { ...value };
@@ -248,6 +257,7 @@ export function ProductClient({
               inCart={cartProductIds.has(product.id)}
               isBusy={Boolean(busyProductIds[product.id])}
               key={product.id}
+              onRequestRemove={setPendingRemoveProduct}
               onToggleCart={toggleCart}
               product={product}
             />
@@ -258,7 +268,26 @@ export function ProductClient({
           Không tìm thấy sản phẩm phù hợp.
         </div>
       )}
-      <AiChatWidget />
+      <ConfirmDeleteDialog
+        description="Bạn có chắc chắn muốn xoá sản phẩm này khỏi giỏ hàng không?"
+        loading={
+          pendingRemoveProduct
+            ? Boolean(busyProductIds[pendingRemoveProduct.id])
+            : false
+        }
+        loadingText="Đang xoá..."
+        onConfirm={async () => {
+          if (!pendingRemoveProduct) return;
+          await toggleCart(pendingRemoveProduct, { throwOnError: true });
+          setPendingRemoveProduct(null);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoveProduct(null);
+        }}
+        open={Boolean(pendingRemoveProduct)}
+        successText={null}
+      />
+      {aiEnabled ? <AiChatWidget /> : null}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
           Trang {products.meta.page} / {Math.max(products.meta.totalPages, 1)} -{" "}
@@ -272,11 +301,13 @@ export function ProductClient({
 export function ProductCard({
   inCart,
   isBusy,
+  onRequestRemove,
   onToggleCart,
   product,
 }: {
   inCart: boolean;
   isBusy: boolean;
+  onRequestRemove: (product: Product) => void;
   onToggleCart: (product: Product) => void;
   product: Product;
 }) {
@@ -332,7 +363,13 @@ export function ProductCard({
           <Button
             className="min-w-24"
             disabled={!isAvailable || isBusy}
-            onClick={() => onToggleCart(product)}
+            onClick={() => {
+              if (inCart) {
+                onRequestRemove(product);
+                return;
+              }
+              onToggleCart(product);
+            }}
             size="sm"
             type="button"
             variant={inCart ? "outline" : "default"}
@@ -344,7 +381,7 @@ export function ProductCard({
             ) : (
               <ShoppingCart className="size-4" />
             )}
-            {inCart ? "Xóa" : "Thêm"}
+            {inCart ? "Xoá" : "Thêm"}
           </Button>
         </div>
         <Link

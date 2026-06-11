@@ -1,13 +1,39 @@
-﻿import { PageHeader } from '@/components/shared/page-header';
-import { EmptyState } from '@/components/shared/empty-state';
+import { Settings } from "lucide-react";
+import { PageHeader } from "@/components/shared/page-header";
+import { Badge } from "@/components/ui/badge";
+import { SettingsForm } from "@/features/settings/settings-form";
+import { getSettings } from "@/features/settings/api";
+import { getAuthSession } from "@/lib/auth";
 
-export default function Page() {
+export default async function Page() {
+  const session = await getAuthSession();
+  let initialSettings = undefined;
+  let initialError: string | null = null;
+
+  if (!session?.accessToken) {
+    initialError = "Bạn cần đăng nhập bằng tài khoản quản trị để xem cài đặt.";
+  } else {
+    try {
+      initialSettings = await getSettings(session.accessToken);
+    } catch (error) {
+      initialError =
+        error instanceof Error
+          ? error.message
+          : "Không thể tải cài đặt hệ thống.";
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <PageHeader description="Hệ thống settings placeholder." title="Cài đặt" />
-      <EmptyState
-        description="This section is prepared by Phase 4 and will be implemented in its planned feature phase."
-        title="No workflow implemented yet"
+      <PageHeader
+        actions={<Badge variant="secondary">Quản trị hệ thống</Badge>}
+        description="Quản lý thông tin cửa hàng, đơn hàng, giao hàng, thanh toán và cấu hình hệ thống."
+        icon={Settings}
+        title="Cài đặt"
+      />
+      <SettingsForm
+        initialError={initialError}
+        initialSettings={initialSettings}
       />
     </div>
   );

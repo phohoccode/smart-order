@@ -16,6 +16,7 @@ const audit_logs_service_1 = require("../audit-logs/audit-logs.service");
 const mail_service_1 = require("../mail/mail.service");
 const prisma_service_1 = require("../prisma/prisma.service");
 const promotions_service_1 = require("../promotions/promotions.service");
+const settings_service_1 = require("../settings/settings.service");
 const orderInclude = {
     customer: { select: { id: true, name: true, email: true, phone: true } },
     staff: { select: { id: true, name: true, email: true, phone: true } },
@@ -28,13 +29,35 @@ let OrdersService = class OrdersService {
     promotionsService;
     mail;
     auditLogs;
-    constructor(prisma, promotionsService, mail, auditLogs) {
+    settingsService;
+    constructor(prisma, promotionsService, mail, auditLogs, settingsService) {
         this.prisma = prisma;
         this.promotionsService = promotionsService;
         this.mail = mail;
         this.auditLogs = auditLogs;
+        this.settingsService = settingsService;
     }
     async create(customerId, dto) {
+        const settings = await this.settingsService.findAll();
+        if (settings.storeStatus !== 'OPEN') {
+            throw new common_1.BadRequestException('Cửa hàng hiện đang tạm ngừng nhận đơn.');
+        }
+        if (!settings.onlineOrderingEnabled) {
+            throw new common_1.BadRequestException('Hệ thống hiện đang tạm ngừng nhận đơn online.');
+        }
+        if (!settings.deliveryEnabled) {
+            throw new common_1.BadRequestException('Cửa hàng hiện đang tạm tắt giao hàng.');
+        }
+        const paymentMethod = dto.paymentMethod ?? client_1.PaymentMethod.CASH;
+        if (paymentMethod === client_1.PaymentMethod.CASH && !settings.cashPaymentEnabled) {
+            throw new common_1.BadRequestException('Phương thức thanh toán tiền mặt hiện đang tạm tắt.');
+        }
+        if (paymentMethod === client_1.PaymentMethod.QR && !settings.qrPaymentEnabled) {
+            throw new common_1.BadRequestException('Phương thức thanh toán QR hiện đang tạm tắt.');
+        }
+        if (paymentMethod === client_1.PaymentMethod.PAYOS && !settings.payosPaymentEnabled) {
+            throw new common_1.BadRequestException('PayOS hiện đang tạm tắt.');
+        }
         const [customer, address, cart] = await Promise.all([
             this.prisma.user.findFirst({
                 where: { id: customerId, role: client_1.UserRole.CUSTOMER, deletedAt: null },
@@ -67,7 +90,15 @@ let OrdersService = class OrdersService {
             }
         }
         const subtotal = cart.items.reduce((total, item) => total + Number(item.product.price) * item.quantity, 0);
-        const deliveryFee = Number(address.deliveryZone.deliveryFee);
+        if (subtotal < settings.minimumOrderValue) {
+            throw new common_1.BadRequestException(`Giá trị đơn hàng tối thiểu là ${settings.minimumOrderValue.toLocaleString('vi-VN')} VND.`);
+        }
+        const zoneDeliveryFee = Number(address.deliveryZone.deliveryFee);
+        const configuredDeliveryFee = zoneDeliveryFee > 0 ? zoneDeliveryFee : settings.defaultDeliveryFee;
+        const deliveryFee = settings.freeDeliveryThreshold > 0 &&
+            subtotal >= settings.freeDeliveryThreshold
+            ? 0
+            : configuredDeliveryFee;
         const baseTotal = subtotal + deliveryFee;
         const promotionResult = dto.promotionCode
             ? await this.promotionsService.validatePromotion(dto.promotionCode, baseTotal, customer.isVip)
@@ -88,7 +119,7 @@ let OrdersService = class OrdersService {
                     deliveryAddressText: address.addressLine,
                     deliveryZoneName: address.deliveryZone.name,
                     note: dto.note,
-                    paymentMethod: dto.paymentMethod ?? client_1.PaymentMethod.CASH,
+                    paymentMethod,
                     paymentStatus: client_1.PaymentStatus.UNPAID,
                     subtotalAmount: subtotal,
                     discountAmount,
@@ -204,6 +235,12 @@ let OrdersService = class OrdersService {
         return updatedOrder;
     }
     async cancel(id, actorId, dto, customerId) {
+        if (customerId) {
+            const settings = await this.settingsService.findAll();
+            if (!settings.customerCancelPendingEnabled) {
+                throw new common_1.BadRequestException('Cửa hàng hiện không cho phép khách hàng tự huỷ đơn.');
+            }
+        }
         const order = customerId
             ? await this.findMyOne(customerId, id)
             : await this.findOne(id);
@@ -323,6 +360,7 @@ exports.OrdersService = OrdersService = __decorate([
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         promotions_service_1.PromotionsService,
         mail_service_1.MailService,
-        audit_logs_service_1.AuditLogsService])
+        audit_logs_service_1.AuditLogsService,
+        settings_service_1.SettingsService])
 ], OrdersService);
 //# sourceMappingURL=orders.service.js.map

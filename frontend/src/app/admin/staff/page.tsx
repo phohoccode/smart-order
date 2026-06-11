@@ -1,6 +1,15 @@
 ﻿import Link from "next/link";
-import { Edit, KeyRound, Plus, Trash2 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import {
+  CalendarClock,
+  Edit,
+  KeyRound,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { AdminStatusFilterForm } from "@/components/admin/admin-filter-forms";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -35,13 +44,15 @@ export default async function StaffPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={Users}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
               className={buttonVariants({ variant: "outline" })}
               href="/admin/staff/attendances"
             >
-              History chấm công
+              <CalendarClock />
+              Lịch sử chấm công
             </Link>
             <Link className={buttonVariants()} href="/admin/staff/new">
               <Plus className="size-4" />
@@ -49,35 +60,23 @@ export default async function StaffPage({
             </Link>
           </div>
         }
-        description="Manage staff accounts, account status, and permissions. Xóad staff are soft-deleted."
+        description="Quản lý tài khoản nhân viên, trạng thái tài khoản và quyền hạn."
         title="Nhân viên"
       />
-      <form className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
-        <select
-          className="h-11 w-48 rounded-lg border border-input bg-card px-3 text-sm"
-          defaultValue={params.status ?? ""}
-          name="status"
-        >
-          {statuses.map((status) => (
-            <option key={status} value={status === "ALL" ? "" : status}>
-              {status}
-            </option>
-          ))}
-        </select>
-        <SubmitButton loadingText="Đang lọc..." type="submit">
-          Lọc
-        </SubmitButton>
-      </form>
+      <AdminStatusFilterForm
+        initialStatus={params.status ?? ""}
+        statuses={statuses}
+      />
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
               <th className="px-4 py-3 font-medium">Nhân viên</th>
               <th className="px-4 py-3 font-medium">Liên hệ</th>
-              <th className="px-4 py-3 font-medium">Permission</th>
-              <th className="px-4 py-3 font-medium">Attendance gần nhất</th>
+              <th className="px-4 py-3 font-medium">Quyền hạn</th>
+              <th className="px-4 py-3 font-medium">Điểm danh gần nhất</th>
               <th className="px-4 py-3 font-medium">Trạng thái</th>
-              <th className="px-4 py-3 text-right font-medium">Actions</th>
+              <th className="px-4 py-3 text-right font-medium">Hành động</th>
             </tr>
           </thead>
           <tbody>
@@ -133,7 +132,7 @@ export default async function StaffPage({
                         href={`/admin/staff/${member.id}/permissions`}
                       >
                         <KeyRound className="size-4" />
-                        Permission
+                        Quyền hạn
                       </Link>
                       <form
                         action={updateStaffStatusAction.bind(
@@ -151,17 +150,17 @@ export default async function StaffPage({
                           {member.status === "ACTIVE" ? "Khóa" : "Kích hoạt"}
                         </SubmitButton>
                       </form>
-                      <form action={deleteStaffAction.bind(null, member.id)}>
-                        <SubmitButton
-                          loadingText="Đang xóa..."
-                          size="sm"
-                          type="submit"
-                          variant="outline"
-                        >
-                          <Trash2 className="size-4" />
-                          Xóa
-                        </SubmitButton>
-                      </form>
+                      <ConfirmDeleteDialog
+                        action={deleteStaffAction.bind(null, member.id)}
+                        description="Bạn có chắc chắn muốn xoá nhân viên này không? Dữ liệu sẽ được ẩn khỏi hệ thống nhưng vẫn được lưu trong lịch sử."
+                        loadingText="Đang xoá..."
+                        trigger={
+                          <Button size="sm" type="button" variant="outline">
+                            <Trash2 className="size-4" />
+                            Xoá
+                          </Button>
+                        }
+                      />
                     </div>
                   </td>
                 </tr>

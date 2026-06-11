@@ -2,6 +2,7 @@
 import { getCurrentCart } from '@/services/cart.service';
 import { getCategories } from '@/services/category.service';
 import { getProducts } from '@/services/product.service';
+import { getPublicSettings } from '@/features/settings/api';
 import { getAuthSession } from '@/lib/auth';
 
 export default async function ProductPage({
@@ -11,14 +12,16 @@ export default async function ProductPage({
 }) {
   const params = await searchParams;
   const session = await getAuthSession();
-  const [categories, products, cart] = await Promise.all([
+  const [categories, products, cart, settings] = await Promise.all([
     getCategories(),
     getProducts(params),
     getCurrentCart(),
+    getPublicSettings().catch(() => null),
   ]);
 
   return (
     <ProductClient
+      aiEnabled={settings?.aiRecommendationEnabled ?? true}
       categories={categories}
       initialCart={cart}
       initialCategoryId={params.categoryId ?? ''}

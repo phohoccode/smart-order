@@ -1,4 +1,5 @@
-﻿import { PageHeader } from '@/components/shared/page-header';
+import { AdminAttendanceFilterForm } from '@/components/admin/admin-filter-forms';
+import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { getAttendances, getStaff } from '@/features/staff/api';
 
@@ -19,16 +20,11 @@ export default async function AdminAttendancesPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Review check-in and check-out records for staff." title="History chấm công" />
-      <form className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
-        <select className="h-11 w-64 rounded-lg border border-input bg-card px-3 text-sm" defaultValue={params.staffId ?? ''} name="staffId">
-          <option value="">Tất cả nhân viên</option>
-          {staff.map((member) => (
-            <option key={member.id} value={member.id}>{member.name}</option>
-          ))}
-        </select>
-        <button className="h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" type="submit">Lọc</button>
-      </form>
+      <PageHeader description="Review check-in and check-out records for staff." title="Lịch sử chấm công" />
+      <AdminAttendanceFilterForm
+        initialStaffId={params.staffId ?? ''}
+        staff={staff}
+      />
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">

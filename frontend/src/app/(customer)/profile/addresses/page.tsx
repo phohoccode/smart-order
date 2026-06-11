@@ -1,6 +1,10 @@
-﻿import { SubmitButton } from "@/components/shared/loading-button";
+import { Trash2 } from "lucide-react";
+
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { SubmitButton } from "@/components/shared/loading-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
 import {
   createAddressAction,
   deleteAddressAction,
@@ -69,11 +73,17 @@ export default async function ProfileAddressesPage() {
                       Đặt mặc định
                     </SubmitButton>
                   </form>
-                  <form action={deleteAddressAction.bind(null, address.id)}>
-                    <SubmitButton loadingText="Đang xóa..." size="sm" type="submit" variant="outline">
-                      Xóa
-                    </SubmitButton>
-                  </form>
+                  <ConfirmDeleteDialog
+                    action={deleteAddressAction.bind(null, address.id)}
+                    description="Bạn có chắc chắn muốn xoá địa chỉ giao hàng này không?"
+                    loadingText="Đang xoá..."
+                    trigger={
+                      <Button size="sm" type="button" variant="outline">
+                        <Trash2 className="size-4" />
+                        Xoá
+                      </Button>
+                    }
+                  />
                 </div>
               </div>
               <AddressForm
@@ -93,7 +103,3 @@ export default async function ProfileAddressesPage() {
     </div>
   );
 }
-
-
-
-

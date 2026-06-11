@@ -18,12 +18,55 @@ let CategoriesService = class CategoriesService {
     constructor(prisma) {
         this.prisma = prisma;
     }
-    findAll() {
-        return this.prisma.category.findMany({
-            where: { deletedAt: null },
+    async findAll(query = {}) {
+        const isActive = query.isActive === undefined || query.isActive === ''
+            ? undefined
+            : query.isActive === 'true';
+        const search = query.search?.trim();
+        const where = {
+            deletedAt: null,
+            isActive,
+            OR: search
+                ? [
+                    { name: { contains: search } },
+                    { slug: { contains: search } },
+                    { description: { contains: search } },
+                ]
+                : undefined,
+        };
+        const hasPagination = query.page !== undefined ||
+            query.limit !== undefined ||
+            query.search !== undefined ||
+            query.isActive !== undefined;
+        if (!hasPagination) {
+            return this.prisma.category.findMany({
+                where,
+                orderBy: { createdAt: 'desc' },
+                include: { _count: { select: { products: true } } },
+            });
+        }
+        const requestedPage = Math.max(1, Number(query.page ?? 1) || 1);
+        const limit = Math.min(50, Math.max(1, Number(query.limit ?? 10) || 10));
+        const total = await this.prisma.category.count({ where });
+        const totalPages = Math.ceil(total / limit);
+        const page = totalPages === 0 ? 1 : Math.min(requestedPage, totalPages);
+        const skip = (page - 1) * limit;
+        const items = await this.prisma.category.findMany({
+            where,
             orderBy: { createdAt: 'desc' },
+            skip,
+            take: limit,
             include: { _count: { select: { products: true } } },
         });
+        return {
+            items,
+            meta: {
+                page,
+                limit,
+                total,
+                totalPages,
+            },
+        };
     }
     async findOne(id) {
         const category = await this.prisma.category.findFirst({

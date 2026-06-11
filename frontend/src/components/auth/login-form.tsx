@@ -1,8 +1,8 @@
-﻿'use client';
+﻿"use client";
 
-import { FormEvent, useMemo, useState } from 'react';
-import { getSession, signIn } from 'next-auth/react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, useMemo, useState } from "react";
+import { getSession, signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Eye,
@@ -14,40 +14,47 @@ import {
   ShieldCheck,
   ShoppingBag,
   Smartphone,
-} from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+} from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { roleHomePath } from '@/lib/routes';
-import { cn } from '@/lib/utils';
-import type { UserRole } from '@/types/auth';
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { roleHomePath } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import type { UserRole } from "@/types/auth";
 
 function getRoleFromCallback(callbackUrl: string | null): UserRole | null {
   if (!callbackUrl) return null;
-  if (callbackUrl.startsWith('/admin')) return 'ADMIN';
-  if (callbackUrl.startsWith('/staff')) return 'STAFF';
+  if (callbackUrl.startsWith("/admin")) return "ADMIN";
+  if (callbackUrl.startsWith("/staff")) return "STAFF";
   return null;
 }
 
-export function LoginForm() {
+export function LoginForm({
+  systemName = "SmartOrder",
+}: {
+  systemName?: string;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl');
-  const [identifier, setIdentifier] = useState('admin@example.com');
-  const [password, setPassword] = useState('123456');
+  const callbackUrl = searchParams.get("callbackUrl");
+  const [identifier, setIdentifier] = useState("admin@example.com");
+  const [password, setPassword] = useState("123456");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const canSubmit = useMemo(
-    () => identifier.trim().length > 0 && password.trim().length > 0 && !isSubmitting,
+    () =>
+      identifier.trim().length > 0 &&
+      password.trim().length > 0 &&
+      !isSubmitting,
     [identifier, password, isSubmitting],
   );
 
@@ -56,26 +63,26 @@ export function LoginForm() {
     if (isSubmitting || !canSubmit) return;
 
     try {
-      setError('');
+      setError("");
       setIsSubmitting(true);
 
-      const result = await signIn('credentials', {
+      const result = await signIn("credentials", {
         identifier,
         password,
         redirect: false,
       });
 
       if (!result?.ok) {
-        setError('Email, số điện thoại hoặc mật khẩu không đúng.');
+        setError("Email, số điện thoại hoặc mật khẩu không đúng.");
         return;
       }
 
       const session = await getSession();
       const role = getRoleFromCallback(callbackUrl) ?? session?.user.role;
-      router.push(callbackUrl ?? (role ? roleHomePath[role] : '/products'));
+      router.push(callbackUrl ?? (role ? roleHomePath[role] : "/products"));
       router.refresh();
     } catch {
-      setError('Có lỗi xảy ra khi đăng nhập. Vui lòng thử lại.');
+      setError("Có lỗi xảy ra khi đăng nhập. Vui lòng thử lại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -91,7 +98,7 @@ export function LoginForm() {
           <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
             <ShoppingBag className="size-5" />
           </span>
-          SmartOrder
+          {systemName}
         </div>
 
         <div className="mt-20 max-w-md space-y-4">
@@ -103,19 +110,25 @@ export function LoginForm() {
             Quản lý đặt món, thanh toán QR và theo dõi đơn hàng dễ dàng.
           </h1>
           <p className="text-sm leading-6 text-muted-foreground">
-            Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và hỗ trợ khách hàng trong cùng một hệ thống.
+            Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và
+            hỗ trợ khách hàng trong cùng một hệ thống.
           </p>
         </div>
 
         <div className="mt-10 grid gap-3 text-sm">
           {[
-            ['Đặt món trực tuyến', 'Theo dõi sản phẩm và giỏ hàng'],
-            ['Thanh toán QR', 'Kiểm tra trạng thái thanh toán nhanh'],
-            ['Vận hành cửa hàng', 'Admin và nhân viên dùng đúng quyền'],
+            ["Đặt món trực tuyến", "Theo dõi sản phẩm và giỏ hàng"],
+            ["Thanh toán QR", "Kiểm tra trạng thái thanh toán nhanh"],
+            ["Vận hành cửa hàng", "Admin và nhân viên dùng đúng quyền"],
           ].map(([title, description]) => (
-            <div className="rounded-xl border bg-card/70 p-4 shadow-sm shadow-stone-950/5" key={title}>
+            <div
+              className="rounded-xl border bg-card/70 p-4 shadow-sm shadow-stone-950/5"
+              key={title}
+            >
               <div className="font-medium text-foreground">{title}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{description}</div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {description}
+              </div>
             </div>
           ))}
         </div>
@@ -127,11 +140,15 @@ export function LoginForm() {
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
               <ShoppingBag className="size-5" />
             </span>
-            <span className="text-lg font-semibold">SmartOrder</span>
+            <span className="text-lg font-semibold">{systemName}</span>
           </div>
           <div className="space-y-2">
-            <CardTitle className="text-2xl font-semibold tracking-normal">Đăng nhập</CardTitle>
-            <CardDescription>Truy cập hệ thống quản lý và đặt món</CardDescription>
+            <CardTitle className="text-2xl font-semibold tracking-normal">
+              Đăng nhập
+            </CardTitle>
+            <CardDescription>
+              Truy cập hệ thống quản lý và đặt món
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="p-6 pt-4 sm:p-8 sm:pt-5">
@@ -168,30 +185,39 @@ export function LoginForm() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Nhập mật khẩu"
                   required
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   value={password}
                 />
                 <button
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   onClick={() => setShowPassword((value) => !value)}
                   type="button"
                 >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
                 </button>
               </div>
             </div>
 
             {error ? (
-              <Alert className="border-destructive/30 bg-destructive/10" variant="destructive">
+              <Alert
+                className="border-destructive/30 bg-destructive/10"
+                variant="destructive"
+              >
                 <AlertCircle className="size-4" />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : null}
 
             <Button className="h-11 w-full" disabled={!canSubmit} type="submit">
-              {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
-              {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : null}
+              {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
             </Button>
           </form>
 
@@ -201,13 +227,46 @@ export function LoginForm() {
               Tài khoản demo
             </div>
             <div className="grid gap-1 sm:grid-cols-2">
-              <div>Admin: <span className="font-medium text-foreground">admin@example.com</span></div>
-              <div>Mật khẩu: <span className="font-medium text-foreground">123456</span></div>
+              <div>
+                Admin:{" "}
+                <span className="font-medium text-foreground">
+                  admin@example.com
+                </span>
+              </div>
+              <div>
+                Mật khẩu:{" "}
+                <span className="font-medium text-foreground">123456</span>
+              </div>
+            </div>
+            <div className="grid gap-1 sm:grid-cols-2">
+              <div>
+                Khách hàng:{" "}
+                <span className="font-medium text-foreground">
+                  customer@example.com
+                </span>
+              </div>
+              <div>
+                Mật khẩu:{" "}
+                <span className="font-medium text-foreground">123456</span>
+              </div>
+            </div>
+            <div className="grid gap-1 sm:grid-cols-2">
+              <div>
+                Nhân viên:{" "}
+                <span className="font-medium text-foreground">
+                  staff@example.com
+                </span>
+              </div>
+              <div>
+                Mật khẩu:{" "}
+                <span className="font-medium text-foreground">123456</span>
+              </div>
             </div>
           </div>
 
-          <p className={cn('mt-5 text-center text-xs text-muted-foreground')}>
-            Bằng việc đăng nhập, bạn tiếp tục sử dụng SmartOrder theo quyền được cấp.
+          <p className={cn("mt-5 text-center text-xs text-muted-foreground")}>
+            Bằng việc đăng nhập, bạn tiếp tục sử dụng {systemName} theo quyền
+            được cấp.
           </p>
         </CardContent>
       </Card>

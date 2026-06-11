@@ -10,6 +10,14 @@ export type DeliveryZone = {
   updatedAt: string;
 };
 
+export type PaginatedDeliveryZone = {
+  items: DeliveryZone[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
 export type CustomerAddress = {
   id: string;
   customerId: string;

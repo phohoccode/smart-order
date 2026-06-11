@@ -2,6 +2,7 @@
 
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -140,12 +141,16 @@ export function PosScreen({
                     {Number(item.product.price).toLocaleString()} VND
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeProduct(item.product.id)}
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                <ConfirmDeleteDialog
+                  description="Bạn có chắc chắn muốn xoá sản phẩm này khỏi đơn tại quầy không?"
+                  onConfirm={() => removeProduct(item.product.id)}
+                  trigger={
+                    <Button size="icon-sm" type="button" variant="ghost">
+                      <Trash2 className="size-4" />
+                      <span className="sr-only">Xoá</span>
+                    </Button>
+                  }
+                />
               </div>
               <div className="mt-3 flex items-center gap-2">
                 <Button

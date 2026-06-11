@@ -11,6 +11,7 @@ const common_1 = require("@nestjs/common");
 const mail_module_1 = require("../mail/mail.module");
 const config_1 = require("@nestjs/config");
 const prisma_module_1 = require("../prisma/prisma.module");
+const settings_module_1 = require("../settings/settings.module");
 const payments_controller_1 = require("./payments.controller");
 const payments_service_1 = require("./payments.service");
 let PaymentsModule = class PaymentsModule {
@@ -18,7 +19,7 @@ let PaymentsModule = class PaymentsModule {
 exports.PaymentsModule = PaymentsModule;
 exports.PaymentsModule = PaymentsModule = __decorate([
     (0, common_1.Module)({
-        imports: [config_1.ConfigModule, prisma_module_1.PrismaModule, mail_module_1.MailModule],
+        imports: [config_1.ConfigModule, prisma_module_1.PrismaModule, mail_module_1.MailModule, settings_module_1.SettingsModule],
         controllers: [payments_controller_1.PaymentsController],
         providers: [payments_service_1.PaymentsService],
     })

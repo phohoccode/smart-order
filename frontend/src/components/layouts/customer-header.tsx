@@ -18,11 +18,15 @@ const customerNavProduct = [
 ];
 
 export function CustomerHeader({
+  aiEnabled = true,
   initialCartCount,
   isSignedIn,
+  systemName = 'SmartOrder',
 }: {
+  aiEnabled?: boolean;
   initialCartCount: number;
   isSignedIn: boolean;
+  systemName?: string;
 }) {
   const pathname = usePathname();
   const { status } = useSession();
@@ -41,14 +45,18 @@ export function CustomerHeader({
     return () => window.removeEventListener('smartorder:cart-updated', handleCartUpdated);
   }, []);
 
+  const navItems = aiEnabled
+    ? customerNavProduct
+    : customerNavProduct.filter((item) => item.href !== '/ai');
+
   return (
     <header className="sticky top-0 z-20 border-b bg-card/90 shadow-sm shadow-stone-950/5 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link className="shrink-0 text-lg font-semibold text-foreground" href="/">
-          SmartOrder
+          {systemName}
         </Link>
         <nav className="hidden items-center gap-1 md:flex">
-          {customerNavProduct.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const isCart = item.href === '/cart';

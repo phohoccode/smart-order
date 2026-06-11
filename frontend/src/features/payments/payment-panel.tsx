@@ -5,13 +5,26 @@ import { Input } from '@/components/ui/input';
 import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
 import type { Order } from '@/features/orders/types';
+import type { SystemSettings } from '@/features/settings/types';
 import { createQrPaymentAction, payCashAction } from './actions';
 import type { Payment } from './types';
 
-export function PaymentPanel({ order, payments, allowCash = false }: { order: Order; payments: Payment[]; allowCash?: boolean }) {
+export function PaymentPanel({
+  order,
+  payments,
+  allowCash = false,
+  settings,
+}: {
+  order: Order;
+  payments: Payment[];
+  allowCash?: boolean;
+  settings?: SystemSettings | null;
+}) {
   const latestQr = payments.find((payment) => payment.method === 'QR' || payment.method === 'PAYOS');
   const paidPayment = payments.find((payment) => payment.status === 'PAID');
   const total = Number(order.totalAmount);
+  const qrEnabled = settings?.qrPaymentEnabled ?? true;
+  const cashEnabled = settings?.cashPaymentEnabled ?? true;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -25,7 +38,9 @@ export function PaymentPanel({ order, payments, allowCash = false }: { order: Or
         </div>
         <div className="flex items-center gap-2 text-2xl font-semibold"><CreditCard className="size-6 text-primary" />{total.toLocaleString()} VND</div>
         {paidPayment ? <div className="rounded-lg border p-4 text-sm text-emerald-700">Thanh toán hoàn tất lúc {paidPayment.paidAt ? new Date(paidPayment.paidAt).toLocaleString() : 'không rõ thời gian'}.</div> : null}
-        {!latestQr ? (
+        {!qrEnabled ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Thanh toán QR hiện đang tạm tắt.</div>
+        ) : !latestQr ? (
           <form action={createQrPaymentAction.bind(null, order.id)}>
             <SubmitButton loadingText="Đang tạo QR..." type="submit"><QrCode className="size-4" />Tạo thanh toán QR</SubmitButton>
           </form>
@@ -43,7 +58,9 @@ export function PaymentPanel({ order, payments, allowCash = false }: { order: Or
       </section>
       <aside className="h-fit space-y-4 rounded-lg border p-5">
         <div className="flex items-center gap-2 font-semibold"><Banknote className="size-4 text-primary" />Thanh toán tiền mặt</div>
-        {allowCash ? (
+        {!cashEnabled ? (
+          <div className="text-sm text-muted-foreground">Thanh toán tiền mặt hiện đang tạm tắt.</div>
+        ) : allowCash ? (
           <form action={payCashAction.bind(null, order.id)} className="space-y-3">
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="cashReceived">Tiền khách đưa</label>

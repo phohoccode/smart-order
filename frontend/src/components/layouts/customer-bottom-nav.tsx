@@ -18,9 +18,18 @@ function isItemActive(pathname: string, prefixes: string[]) {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export function CustomerBottomNav({ initialCartCount }: { initialCartCount: number }) {
+export function CustomerBottomNav({
+  aiEnabled = true,
+  initialCartCount,
+}: {
+  aiEnabled?: boolean;
+  initialCartCount: number;
+}) {
   const pathname = usePathname();
   const [cartCount, setCartCount] = useState(initialCartCount);
+  const navItems = aiEnabled
+    ? bottomNavItems
+    : bottomNavItems.filter((item) => item.href !== "/ai");
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
@@ -37,8 +46,8 @@ export function CustomerBottomNav({ initialCartCount }: { initialCartCount: numb
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 shadow-[0_-8px_24px_rgba(28,25,23,0.08)] backdrop-blur md:hidden">
-      <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
-        {bottomNavItems.map((item) => {
+      <div className={cn("mx-auto grid max-w-lg gap-1", aiEnabled ? "grid-cols-5" : "grid-cols-4")}>
+        {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = isItemActive(pathname, item.activePrefixes);
           const isCart = item.href === "/cart";

@@ -3,21 +3,78 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { createSlug } from '../common/utils/slug';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
+type FindCategoriesQuery = {
+  isActive?: string;
+  limit?: string;
+  page?: string;
+  search?: string;
+};
+
 @Injectable()
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
-    return this.prisma.category.findMany({
-      where: { deletedAt: null },
+  async findAll(query: FindCategoriesQuery = {}) {
+    const isActive =
+      query.isActive === undefined || query.isActive === ''
+        ? undefined
+        : query.isActive === 'true';
+    const search = query.search?.trim();
+    const where: Prisma.CategoryWhereInput = {
+      deletedAt: null,
+      isActive,
+      OR: search
+        ? [
+            { name: { contains: search } },
+            { slug: { contains: search } },
+            { description: { contains: search } },
+          ]
+        : undefined,
+    };
+    const hasPagination =
+      query.page !== undefined ||
+      query.limit !== undefined ||
+      query.search !== undefined ||
+      query.isActive !== undefined;
+
+    if (!hasPagination) {
+      return this.prisma.category.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { products: true } } },
+      });
+    }
+
+    const requestedPage = Math.max(1, Number(query.page ?? 1) || 1);
+    const limit = Math.min(50, Math.max(1, Number(query.limit ?? 10) || 10));
+    const total = await this.prisma.category.count({ where });
+    const totalPages = Math.ceil(total / limit);
+    const page = totalPages === 0 ? 1 : Math.min(requestedPage, totalPages);
+    const skip = (page - 1) * limit;
+
+    const items = await this.prisma.category.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
       include: { _count: { select: { products: true } } },
     });
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    };
   }
 
   async findOne(id: string) {

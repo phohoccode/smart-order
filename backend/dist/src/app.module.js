@@ -27,6 +27,7 @@ const products_module_1 = require("./products/products.module");
 const promotions_module_1 = require("./promotions/promotions.module");
 const public_catalog_module_1 = require("./public-catalog/public-catalog.module");
 const revenue_module_1 = require("./revenue/revenue.module");
+const settings_module_1 = require("./settings/settings.module");
 const staff_module_1 = require("./staff/staff.module");
 const staff_pos_module_1 = require("./staff-pos/staff-pos.module");
 const uploads_module_1 = require("./uploads/uploads.module");
@@ -46,6 +47,7 @@ exports.AppModule = AppModule = __decorate([
             products_module_1.ProductsModule,
             public_catalog_module_1.PublicCatalogModule,
             revenue_module_1.RevenueModule,
+            settings_module_1.SettingsModule,
             carts_module_1.CartsModule,
             orders_module_1.OrdersModule,
             payments_module_1.PaymentsModule,

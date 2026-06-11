@@ -77,6 +77,31 @@ const deliveryZones = [
         deliveryFee: '25000',
     },
 ];
+const defaultSettings = {
+    storeName: 'SmartOrder',
+    storePhone: '',
+    storeEmail: '',
+    storeAddress: '',
+    storeDescription: '',
+    onlineOrderingEnabled: true,
+    minimumOrderValue: 0,
+    defaultPreparationMinutes: 20,
+    customerCancelPendingEnabled: true,
+    deliveryEnabled: true,
+    defaultDeliveryFee: 0,
+    freeDeliveryThreshold: 0,
+    deliveryNote: '',
+    cashPaymentEnabled: true,
+    qrPaymentEnabled: true,
+    payosPaymentEnabled: false,
+    defaultTransferContent: 'SMARTORDER {orderCode}',
+    systemDisplayName: 'SmartOrder',
+    primaryAccentColor: '#F97316',
+    showStoreStatusBadge: true,
+    storeStatus: 'OPEN',
+    customerAnnouncement: '',
+    aiRecommendationEnabled: true,
+};
 const products = [
     {
         name: 'Classic Milk Tea',
@@ -303,6 +328,15 @@ async function seedPromotions() {
         },
     });
 }
+async function seedSettings() {
+    for (const [key, value] of Object.entries(defaultSettings)) {
+        await prisma.setting.upsert({
+            where: { key },
+            update: {},
+            create: { key, value },
+        });
+    }
+}
 async function main() {
     const passwordHash = await bcrypt.hash('123456', 10);
     await seedUsers(passwordHash);
@@ -310,6 +344,7 @@ async function main() {
     await seedDeliveryZones();
     await seedCatalog();
     await seedPromotions();
+    await seedSettings();
 }
 main()
     .then(async () => {

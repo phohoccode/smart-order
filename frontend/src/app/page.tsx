@@ -23,6 +23,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { getPublicSettings } from "@/features/settings/api";
 import { getCategories } from "@/services/category.service";
 import { getDeliveryZones } from "@/services/delivery-zone.service";
 import { getProducts } from "@/services/product.service";
@@ -63,11 +64,12 @@ function resultValue<T>(result: PromiseSettledResult<T>, fallback: T) {
 }
 
 export default async function Home() {
-  const [categoriesResult, productsResult, zonesResult] =
+  const [categoriesResult, productsResult, zonesResult, settingsResult] =
     await Promise.allSettled([
       getCategories(),
       getProducts({ page: "1", limit: "3", sort: "featured" }),
       getDeliveryZones("true"),
+      getPublicSettings(),
     ]);
 
   const categories = resultValue<Category[]>(categoriesResult, []);
@@ -76,14 +78,19 @@ export default async function Home() {
     meta: { page: 1, limit: 3, total: 0, totalPages: 0 },
   }).items;
   const deliveryZones = resultValue<DeliveryZone[]>(zonesResult, []);
+  const settings = resultValue(settingsResult, null);
+  const systemName = settings?.systemDisplayName || settings?.storeName || "SmartOrder";
+  const aiEnabled = settings?.aiRecommendationEnabled ?? true;
+  const announcement = settings?.customerAnnouncement?.trim();
+  const storePaused = settings?.storeStatus && settings.storeStatus !== "OPEN";
 
-  const hasApiError = [categoriesResult, productsResult, zonesResult].some(
+  const hasApiError = [categoriesResult, productsResult, zonesResult, settingsResult].some(
     (result) => result.status === "rejected",
   );
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <PublicHeader />
+      <PublicHeader systemName={systemName} />
 
       <main>
         <section className="border-b bg-[linear-gradient(180deg,var(--accent)_0%,var(--background)_72%)]">
@@ -95,7 +102,7 @@ export default async function Home() {
               </Badge>
               <div className="space-y-4">
                 <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
-                  Hệ thống bán hàng và đặt món trực tuyến cho SmartOrder
+                  Hệ thống bán hàng và đặt món trực tuyến cho {systemName}
                 </h1>
                 <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
                   Khách hàng có thể xem sản phẩm, nhận tư vấn món ăn bằng AI,
@@ -110,14 +117,26 @@ export default async function Home() {
                   <ShoppingBag className="size-4" />
                   Xem sản phẩm
                 </Link>
-                <Link
-                  className={buttonVariants({ size: "lg", variant: "outline" })}
-                  href="/ai"
-                >
-                  <Bot className="size-4" />
-                  AI tư vấn chọn món
-                </Link>
+                {aiEnabled ? (
+                  <Link
+                    className={buttonVariants({ size: "lg", variant: "outline" })}
+                    href="/ai"
+                  >
+                    <Bot className="size-4" />
+                    AI tư vấn chọn món
+                  </Link>
+                ) : null}
               </div>
+              {announcement ? (
+                <div className="rounded-lg border border-primary/20 bg-accent p-3 text-sm text-accent-foreground">
+                  {announcement}
+                </div>
+              ) : null}
+              {storePaused ? (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  Cửa hàng hiện đang tạm ngừng nhận đơn.
+                </div>
+              ) : null}
               {hasApiError ? (
                 <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                   Một số dữ liệu chưa tải được từ API. Vui lòng kiểm tra
@@ -321,7 +340,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-2 font-medium text-foreground">
             <Truck className="size-4" />
-            SmartOrder
+            {systemName}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link className="hover:text-primary" href="/products">

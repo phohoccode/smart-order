@@ -13,7 +13,7 @@ const navItems = [
   { label: "Giao hàng", href: "#delivery" },
 ];
 
-export function PublicHeader() {
+export function PublicHeader({ systemName = "SmartOrder" }: { systemName?: string }) {
   const { status } = useSession();
   const isAuthenticated = status === "authenticated";
 
@@ -24,7 +24,7 @@ export function PublicHeader() {
           <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <ShoppingBag className="size-4" />
           </span>
-          SmartOrder
+          {systemName}
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">

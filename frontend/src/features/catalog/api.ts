@@ -1,6 +1,6 @@
 ﻿import { API_BASE_URL } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Category, PaginatedProduct, Product } from './types';
+import type { Category, PaginatedCategory, PaginatedProduct, Product } from './types';
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -29,6 +29,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getCategories() {
   return request<Category[]>('/categories');
+}
+
+export function getPaginatedCategories(searchParams?: Record<string, string | undefined>) {
+  const params = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(searchParams ?? {})) {
+    if (value) params.set(key, value);
+  }
+
+  if (!params.has('page')) params.set('page', '1');
+  if (!params.has('limit')) params.set('limit', '10');
+
+  return request<PaginatedCategory>(`/categories?${params.toString()}`);
 }
 
 export function getCategory(id: string) {

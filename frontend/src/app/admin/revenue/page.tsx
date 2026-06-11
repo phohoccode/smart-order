@@ -1,12 +1,12 @@
-﻿import { PageHeader } from '@/components/shared/page-header';
+﻿import { PageHeader } from "@/components/shared/page-header";
 import {
   OrderStatusBars,
   PaymentMethodChart,
   RevenueLineChart,
   TopProductChart,
-} from '@/features/revenue/revenue-charts';
-import { RevenueLọcs } from '@/features/revenue/revenue-filters';
-import { RevenueSummaryCards } from '@/features/revenue/summary-cards';
+} from "@/features/revenue/revenue-charts";
+import { RevenueFilters } from "@/features/revenue/revenue-filters";
+import { RevenueSummaryCards } from "@/features/revenue/summary-cards";
 import {
   getOrderStats,
   getRevenueDaily,
@@ -15,10 +15,11 @@ import {
   getRevenueWeekly,
   getRevenueYearly,
   getTopProduct,
-} from '@/features/revenue/api';
-import type { RevenueRange } from '@/features/revenue/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+} from "@/features/revenue/api";
+import type { RevenueRange } from "@/features/revenue/types";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChartColumn } from "lucide-react";
 
 export default async function AdminRevenuePage({
   searchParams,
@@ -41,8 +42,9 @@ export default async function AdminRevenuePage({
   return (
     <div className="space-y-6">
       <PageHeader
-        actions={<RevenueLọcs range={range} />}
-        description="Track revenue by day, week, month, and year from completed or đơn đã thanh toán."
+        icon={ChartColumn}
+        actions={<RevenueFilters range={range} />}
+        description="Theo dõi doanh thu theo ngày, tuần, tháng và năm kể từ khi hoàn thành hoặc đơn đã thanh toán."
         title="Doanh thu"
       />
       <RevenueSummaryCards summary={summary} />
@@ -76,9 +78,14 @@ export default async function AdminRevenuePage({
           </CardHeader>
           <CardContent className="space-y-3">
             {orderStats.byPaymentStatus.map((item) => (
-              <div key={item.key} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
+              <div
+                key={item.key}
+                className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+              >
                 <span className="font-medium">{item.label}</span>
-                <span className="text-muted-foreground">{item.count.toLocaleString('vi-VN')}</span>
+                <span className="text-muted-foreground">
+                  {item.count.toLocaleString("vi-VN")}
+                </span>
               </div>
             ))}
           </CardContent>
@@ -87,4 +94,3 @@ export default async function AdminRevenuePage({
     </div>
   );
 }
-

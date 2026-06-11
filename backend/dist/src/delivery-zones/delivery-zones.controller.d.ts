@@ -6,7 +6,7 @@ import { UpdateDeliveryZoneDto } from './dto/update-delivery-zone.dto';
 export declare class DeliveryZonesController {
     private readonly deliveryZonesService;
     constructor(deliveryZonesService: DeliveryZonesService);
-    findAll(active?: string): import("@prisma/client").Prisma.PrismaPromise<{
+    findAll(active?: string, page?: string, limit?: string): Promise<{
         id: string;
         name: string;
         createdAt: Date;
@@ -15,7 +15,22 @@ export declare class DeliveryZonesController {
         description: string | null;
         deliveryFee: import("@prisma/client-runtime-utils").Decimal;
         isActive: boolean;
-    }[]>;
+    }[] | {
+        items: {
+            id: string;
+            name: string;
+            createdAt: Date;
+            updatedAt: Date;
+            deletedAt: Date | null;
+            description: string | null;
+            deliveryFee: import("@prisma/client-runtime-utils").Decimal;
+            isActive: boolean;
+        }[];
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    }>;
     findOne(id: string): Promise<{
         id: string;
         name: string;

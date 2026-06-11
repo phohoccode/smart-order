@@ -10,6 +10,16 @@ export type Category = {
   _count?: { products: number };
 };
 
+export type PaginatedCategory = {
+  items: Category[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type ProductImage = {
   id: string;
   imageUrl: string;

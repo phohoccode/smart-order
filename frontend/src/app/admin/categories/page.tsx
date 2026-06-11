@@ -9,6 +9,9 @@ import {
   Plus,
   Save,
 } from "lucide-react";
+import { AdminCategoryFilterForm } from "@/components/admin/admin-filter-forms";
+import { AdminMainScrollGuard } from "@/components/admin/admin-main-scroll-guard";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -28,8 +31,8 @@ import {
   deleteCategoryAction,
   updateCategoryAction,
 } from "@/features/catalog/actions";
-import { getCategories } from "@/features/catalog/api";
-import type { Category } from "@/features/catalog/types";
+import { getPaginatedCategories } from "@/features/catalog/api";
+import type { Category, PaginatedCategory } from "@/features/catalog/types";
 
 function FieldLabel({
   children,
@@ -41,7 +44,10 @@ function FieldLabel({
   icon?: typeof Folder;
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm font-medium text-foreground" htmlFor={htmlFor}>
+    <label
+      className="flex items-center gap-2 text-sm font-medium text-foreground"
+      htmlFor={htmlFor}
+    >
       {Icon ? <Icon className="size-4 text-muted-foreground" /> : null}
       {children}
     </label>
@@ -65,7 +71,9 @@ function CategoryCreateForm() {
       <CardContent>
         <form action={createCategoryAction} className="space-y-5">
           <div className="space-y-2">
-            <FieldLabel htmlFor="new-category-name" icon={Folder}>Tên danh mục</FieldLabel>
+            <FieldLabel htmlFor="new-category-name" icon={Folder}>
+              Tên danh mục
+            </FieldLabel>
             <Input
               id="new-category-name"
               name="name"
@@ -75,7 +83,9 @@ function CategoryCreateForm() {
           </div>
 
           <div className="space-y-2">
-            <FieldLabel htmlFor="new-category-slug" icon={FileText}>Slug</FieldLabel>
+            <FieldLabel htmlFor="new-category-slug" icon={FileText}>
+              Slug
+            </FieldLabel>
             <Input
               id="new-category-slug"
               name="slug"
@@ -84,7 +94,9 @@ function CategoryCreateForm() {
           </div>
 
           <div className="space-y-2">
-            <FieldLabel htmlFor="new-category-description" icon={FileText}>Mô tả</FieldLabel>
+            <FieldLabel htmlFor="new-category-description" icon={FileText}>
+              Mô tả
+            </FieldLabel>
             <Textarea
               className="min-h-24"
               id="new-category-description"
@@ -96,14 +108,21 @@ function CategoryCreateForm() {
           <label className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
             <Checkbox className="mt-0.5" name="isActive" defaultChecked />
             <span className="space-y-1">
-              <span className="flex items-center gap-2 font-medium"><CheckCircle className="size-4 text-primary" />Trạng thái hoạt động</span>
+              <span className="flex items-center gap-2 font-medium">
+                <CheckCircle className="size-4 text-primary" />
+                Trạng thái hoạt động
+              </span>
               <span className="block text-xs text-muted-foreground">
                 Danh mục sẽ được hiển thị cho khách hàng khi đang hoạt động.
               </span>
             </span>
           </label>
 
-          <SubmitButton className="w-full" loadingText="Đang tạo..." type="submit">
+          <SubmitButton
+            className="w-full"
+            loadingText="Đang tạo..."
+            type="submit"
+          >
             <Plus className="size-4" />
             Tạo danh mục
           </SubmitButton>
@@ -125,7 +144,9 @@ function CategoryEditCard({ category }: { category: Category }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-base font-semibold">{category.name}</h3>
+              <h3 className="truncate text-base font-semibold">
+                {category.name}
+              </h3>
               <StatusBadge tone={category.isActive ? "success" : "neutral"}>
                 {category.isActive ? "Đang hoạt động" : "Tạm ẩn"}
               </StatusBadge>
@@ -142,7 +163,9 @@ function CategoryEditCard({ category }: { category: Category }) {
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px] lg:items-end">
             <div className="space-y-2">
-              <FieldLabel htmlFor={nameId} icon={Folder}>Tên danh mục</FieldLabel>
+              <FieldLabel htmlFor={nameId} icon={Folder}>
+                Tên danh mục
+              </FieldLabel>
               <Input
                 defaultValue={category.name}
                 id={nameId}
@@ -153,7 +176,9 @@ function CategoryEditCard({ category }: { category: Category }) {
             </div>
 
             <div className="space-y-2">
-              <FieldLabel htmlFor={slugId} icon={FileText}>Slug</FieldLabel>
+              <FieldLabel htmlFor={slugId} icon={FileText}>
+                Slug
+              </FieldLabel>
               <Input
                 defaultValue={category.slug}
                 id={slugId}
@@ -176,7 +201,9 @@ function CategoryEditCard({ category }: { category: Category }) {
           </div>
 
           <div className="space-y-2">
-            <FieldLabel htmlFor={descriptionId} icon={FileText}>Mô tả</FieldLabel>
+            <FieldLabel htmlFor={descriptionId} icon={FileText}>
+              Mô tả
+            </FieldLabel>
             <Textarea
               className="min-h-24"
               defaultValue={category.description ?? ""}
@@ -201,7 +228,18 @@ function CategoryEditCard({ category }: { category: Category }) {
   );
 }
 
-function CategoryList({ categories }: { categories: Category[] }) {
+function CategoryList({
+  categories,
+  initialIsActive,
+  initialSearch,
+}: {
+  categories: PaginatedCategory;
+  initialIsActive: string;
+  initialSearch: string;
+}) {
+  const items = categories.items;
+  const meta = categories.meta;
+
   return (
     <section className="space-y-4">
       <Card>
@@ -216,14 +254,20 @@ function CategoryList({ categories }: { categories: Category[] }) {
             </CardDescription>
           </div>
           <div className="inline-flex h-9 items-center rounded-full border bg-muted/40 px-3 text-sm font-medium text-muted-foreground">
-            {categories.length} danh mục
+            {meta.total} danh mục
           </div>
         </CardHeader>
+        <CardContent>
+          <AdminCategoryFilterForm
+            initialIsActive={initialIsActive}
+            initialSearch={initialSearch}
+          />
+        </CardContent>
       </Card>
 
-      {categories.length ? (
+      {items.length ? (
         <div className="space-y-3">
-          {categories.map((category) => (
+          {items.map((category) => (
             <CategoryEditCard category={category} key={category.id} />
           ))}
         </div>
@@ -236,12 +280,21 @@ function CategoryList({ categories }: { categories: Category[] }) {
             <div className="space-y-1">
               <div className="font-semibold">Chưa có danh mục</div>
               <p className="max-w-md text-sm text-muted-foreground">
-                Tạo danh mục đầu tiên để nhóm sản phẩm và quản lý thực đơn dễ hơn.
+                Tạo danh mục mới hoặc thử thay đổi điều kiện tìm kiếm.
               </p>
             </div>
           </CardContent>
         </Card>
       )}
+
+      <AdminPagination
+        itemLabel="danh mục"
+        limit={meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={meta.page}
+        total={meta.total}
+        totalPages={meta.totalPages}
+      />
     </section>
   );
 }
@@ -264,18 +317,32 @@ function CategoryErrorState() {
   );
 }
 
-export default async function CategoryPage() {
-  let categories: Category[] = [];
+export default async function CategoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const params = await searchParams;
+  let categories: PaginatedCategory = {
+    items: [],
+    meta: {
+      limit: Number(params.limit ?? 10) || 10,
+      page: Number(params.page ?? 1) || 1,
+      total: 0,
+      totalPages: 0,
+    },
+  };
   let hasError = false;
 
   try {
-    categories = await getCategories();
+    categories = await getPaginatedCategories(params);
   } catch {
     hasError = true;
   }
 
   return (
     <div className="space-y-6">
+      <AdminMainScrollGuard />
       <PageHeader
         description="Quản lý các danh mục sản phẩm trong thực đơn."
         icon={Folders}
@@ -287,7 +354,11 @@ export default async function CategoryPage() {
       ) : (
         <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
           <CategoryCreateForm />
-          <CategoryList categories={categories} />
+          <CategoryList
+            categories={categories}
+            initialIsActive={params.isActive ?? ""}
+            initialSearch={params.search ?? ""}
+          />
         </div>
       )}
     </div>

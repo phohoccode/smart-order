@@ -1,19 +1,30 @@
 import type { ReactNode } from 'react';
 import { CustomerBottomNav } from '@/components/layouts/customer-bottom-nav';
 import { CustomerHeader } from '@/components/layouts/customer-header';
+import { getPublicSettings } from '@/features/settings/api';
 import { emptyCart, getCart } from '@/features/shop/api';
 import { getAuthSession } from '@/lib/auth';
 
 export default async function CustomerLayout({ children }: { children: ReactNode }) {
   const session = await getAuthSession();
   const canUseCustomerCart = !session || session.user.role === 'CUSTOMER';
-  const cart = canUseCustomerCart ? await getCart() : emptyCart;
+  const [cart, settings] = await Promise.all([
+    canUseCustomerCart ? getCart() : Promise.resolve(emptyCart),
+    getPublicSettings().catch(() => null),
+  ]);
+  const systemName = settings?.systemDisplayName || settings?.storeName || 'SmartOrder';
+  const aiEnabled = settings?.aiRecommendationEnabled ?? true;
 
   return (
     <div className="min-h-screen bg-background">
-      <CustomerHeader initialCartCount={cart.itemCount} isSignedIn={Boolean(session)} />
+      <CustomerHeader
+        aiEnabled={aiEnabled}
+        initialCartCount={cart.itemCount}
+        isSignedIn={Boolean(session)}
+        systemName={systemName}
+      />
       <main className="pb-24 md:pb-0">{children}</main>
-      <CustomerBottomNav initialCartCount={cart.itemCount} />
+      <CustomerBottomNav aiEnabled={aiEnabled} initialCartCount={cart.itemCount} />
     </div>
   );
 }
