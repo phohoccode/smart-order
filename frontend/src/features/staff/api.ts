@@ -1,6 +1,12 @@
 ﻿import { API_BASE_URL } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Permission, StaffAttendance, StaffUser, UserStatus } from './types';
+import type {
+  PaginatedStaffAttendance,
+  Permission,
+  StaffAttendance,
+  StaffUser,
+  UserStatus,
+} from './types';
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -77,8 +83,24 @@ export function getAttendances(staffId?: string) {
   return request<StaffAttendance[]>(`/attendances${query}`);
 }
 
-export function getMyAttendances() {
-  return request<StaffAttendance[]>('/attendances/my');
+export function getPaginatedMyAttendances({
+  limit = 10,
+  page = 1,
+}: {
+  limit?: number;
+  page?: number;
+} = {}) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    page: String(page),
+  });
+
+  return request<PaginatedStaffAttendance>(`/attendances/my?${params.toString()}`);
+}
+
+export async function getMyAttendances() {
+  const data = await getPaginatedMyAttendances({ limit: 100, page: 1 });
+  return data.items;
 }
 
 export function checkIn() {

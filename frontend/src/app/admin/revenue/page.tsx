@@ -19,6 +19,7 @@ import {
 import type { RevenueRange } from "@/features/revenue/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getLabel, paymentStatusLabel } from "@/constants/labels";
 import { ChartColumn } from "lucide-react";
 
 export default async function AdminRevenuePage({
@@ -74,7 +75,7 @@ export default async function AdminRevenuePage({
         <OrderStatusBars data={orderStats.byStatus} />
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Status thanh toán</CardTitle>
+            <CardTitle className="text-base">Trạng thái thanh toán</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {orderStats.byPaymentStatus.map((item) => (
@@ -82,7 +83,9 @@ export default async function AdminRevenuePage({
                 key={item.key}
                 className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
               >
-                <span className="font-medium">{item.label}</span>
+                <span className="font-medium">
+                  {getLabel(paymentStatusLabel, item.key, item.label)}
+                </span>
                 <span className="text-muted-foreground">
                   {item.count.toLocaleString("vi-VN")}
                 </span>

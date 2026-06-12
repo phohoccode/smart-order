@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import type { ActionResult } from '@/lib/api-error';
+import { toActionError } from '@/lib/api-error';
 import {
   checkIn,
   checkOut,
@@ -59,13 +61,23 @@ export async function updateStaffPermissionAction(id: string, formData: FormData
   redirect('/admin/staff');
 }
 
-export async function checkInAction() {
-  await checkIn();
-  revalidatePath('/staff/attendance');
+export async function checkInAction(): Promise<ActionResult> {
+  try {
+    await checkIn();
+    revalidatePath('/staff/attendance');
+    return { success: true, message: 'Đã vào ca.' };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
-export async function checkOutAction() {
-  await checkOut();
-  revalidatePath('/staff/attendance');
+export async function checkOutAction(): Promise<ActionResult> {
+  try {
+    await checkOut();
+    revalidatePath('/staff/attendance');
+    return { success: true, message: 'Đã ra ca.' };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 

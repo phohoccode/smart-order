@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getLabel, orderStatusLabel, paymentMethodLabel } from '@/constants/labels';
 import { formatCurrency } from './summary-cards';
 import type { CountPoint, RevenuePoint, TopProduct } from './types';
 
@@ -99,7 +100,12 @@ export function TopProductChart({ data }: { data: TopProduct[] }) {
 }
 
 export function PaymentMethodChart({ data }: { data: CountPoint[] }) {
-  const visible = data.filter((item) => item.count > 0);
+  const visible = data
+    .filter((item) => item.count > 0)
+    .map((item) => ({
+      ...item,
+      label: getLabel(paymentMethodLabel, item.key, item.label),
+    }));
 
   return (
     <Card>
@@ -133,12 +139,17 @@ export function PaymentMethodChart({ data }: { data: CountPoint[] }) {
 }
 
 export function OrderStatusBars({ data }: { data: CountPoint[] }) {
-  const visible = data.filter((item) => item.count > 0);
+  const visible = data
+    .filter((item) => item.count > 0)
+    .map((item) => ({
+      ...item,
+      label: getLabel(orderStatusLabel, item.key, item.label),
+    }));
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Status đơn hàng</CardTitle>
+        <CardTitle className="text-base">Trạng thái đơn hàng</CardTitle>
       </CardHeader>
       <CardContent>
         {visible.length ? (

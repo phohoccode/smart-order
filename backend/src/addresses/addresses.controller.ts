@@ -6,6 +6,7 @@
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
@@ -25,8 +26,12 @@ export class AddressesController {
   constructor(private readonly addressesService: AddressesService) {}
 
   @Get('my')
-  findMy(@CurrentUser() user: AuthUser) {
-    return this.addressesService.findMy(user.id);
+  findMy(
+    @CurrentUser() user: AuthUser,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.addressesService.findMy(user.id, { page, limit });
   }
 
   @Post()

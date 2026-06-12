@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { getLabel, userStatusLabel } from "@/constants/labels";
 import { updateCustomerVipAction } from "@/features/customers/actions";
 import { getCustomers } from "@/features/customers/api";
 
@@ -33,6 +34,7 @@ export default async function AdminCustomerPage({
               <th className="px-4 py-3 font-medium">Liên hệ</th>
               <th className="px-4 py-3 font-medium">Đơn hàng</th>
               <th className="px-4 py-3 font-medium">Đã tiêu</th>
+              <th className="px-4 py-3 font-medium">Trạng thái</th>
               <th className="px-4 py-3 font-medium">VIP</th>
               <th className="px-4 py-3 text-right font-medium">Hành động</th>
             </tr>
@@ -62,8 +64,15 @@ export default async function AdminCustomerPage({
                   VND
                 </td>
                 <td className="px-4 py-3">
+                  <StatusBadge
+                    tone={customer.status === "ACTIVE" ? "success" : "neutral"}
+                  >
+                    {getLabel(userStatusLabel, customer.status)}
+                  </StatusBadge>
+                </td>
+                <td className="px-4 py-3">
                   <StatusBadge tone={customer.isVip ? "warning" : "neutral"}>
-                    {customer.isVip ? "VIP" : "Standard"}
+                    {customer.isVip ? "VIP" : "Thường"}
                   </StatusBadge>
                 </td>
                 <td className="px-4 py-3">
@@ -102,7 +111,7 @@ export default async function AdminCustomerPage({
               <tr>
                 <td
                   className="px-4 py-10 text-center text-muted-foreground"
-                  colSpan={6}
+                  colSpan={7}
                 >
                   Chưa có khách hàng.
                 </td>

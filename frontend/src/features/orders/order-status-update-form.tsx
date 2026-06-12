@@ -1,0 +1,70 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { toast } from "sonner";
+
+import { LoadingButton } from "@/components/shared/loading-button";
+import { Input } from "@/components/ui/input";
+import { getLabel, orderStatusLabel } from "@/constants/labels";
+import { updateOrderStatusAction } from "./actions";
+import type { OrderStatus } from "./types";
+
+const statuses: OrderStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "PREPARING",
+  "READY",
+  "DELIVERING",
+  "COMPLETED",
+  "CANCELLED",
+];
+
+export function OrderStatusUpdateForm({
+  defaultStatus,
+  orderId,
+}: {
+  defaultStatus: OrderStatus;
+  orderId: string;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  function handleSubmit(formData: FormData) {
+    startTransition(async () => {
+      const result = await updateOrderStatusAction(orderId, formData);
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success(result.message ?? "Đã cập nhật trạng thái đơn hàng.");
+      router.refresh();
+    });
+  }
+
+  return (
+    <form
+      action={handleSubmit}
+      className="grid gap-3 rounded-lg border p-4 md:grid-cols-[220px_1fr_auto]"
+    >
+      <select
+        className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
+        defaultValue={defaultStatus}
+        disabled={isPending}
+        name="status"
+      >
+        {statuses.map((status) => (
+          <option key={status} value={status}>
+            {getLabel(orderStatusLabel, status)}
+          </option>
+        ))}
+      </select>
+      <Input disabled={isPending} name="note" placeholder="Ghi chú trạng thái" />
+      <LoadingButton loading={isPending} loadingText="Đang cập nhật..." type="submit">
+        Cập nhật trạng thái
+      </LoadingButton>
+    </form>
+  );
+}

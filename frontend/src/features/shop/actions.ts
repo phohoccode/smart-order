@@ -7,6 +7,7 @@ import {
   addProductToCart,
   CART_SESSION_COOKIE,
   clearCurrentCart,
+  getCurrentCart,
   removeProductFromCart,
   updateCartQuantity,
 } from '@/services/cart.service';
@@ -35,6 +36,10 @@ export async function addToCartAction(productId: string, formData?: FormData) {
   revalidatePath('/products');
   revalidatePath('/cart');
   return cart;
+}
+
+export async function getCartAction() {
+  return getCurrentCart();
 }
 
 export async function updateCartItemQuantityAction(itemId: string, quantity: number) {

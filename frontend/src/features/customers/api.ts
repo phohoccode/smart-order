@@ -5,6 +5,7 @@ import type {
   CustomerAddress,
   CustomerOrder,
   DeliveryZone,
+  PaginatedCustomerAddress,
   PaginatedDeliveryZone,
 } from './types';
 
@@ -123,8 +124,24 @@ export function deleteDeliveryZone(id: string) {
   return request<DeliveryZone>(`/delivery-zones/${id}`, { method: 'DELETE' });
 }
 
-export function getMyAddresses() {
-  return request<CustomerAddress[]>('/addresses/my');
+export function getPaginatedMyAddresses({
+  limit = 5,
+  page = 1,
+}: {
+  limit?: number;
+  page?: number;
+} = {}) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    page: String(page),
+  });
+
+  return request<PaginatedCustomerAddress>(`/addresses/my?${params.toString()}`);
+}
+
+export async function getMyAddresses() {
+  const data = await getPaginatedMyAddresses({ limit: 50, page: 1 });
+  return data.items;
 }
 
 export function createAddress(data: unknown) {

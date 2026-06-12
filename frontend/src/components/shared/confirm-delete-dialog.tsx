@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/shared/loading-button";
+import type { ActionResult } from "@/lib/api-error";
 
 type ConfirmDeleteDialogProps = {
-  action?: (formData: FormData) => Promise<void> | void;
+  action?: (formData: FormData) => Promise<ActionResult | void> | ActionResult | void;
   cancelText?: string;
   confirmText?: string;
   description?: ReactNode;
@@ -91,8 +92,16 @@ export function ConfirmDeleteDialog({
           <form
             action={async (formData) => {
               try {
-                await action(formData);
-                if (successText) toast.success(successText);
+                const result = await action(formData);
+                if (result && !result.success) {
+                  toast.error(result.error);
+                  return;
+                }
+                if (result?.success && result.message) {
+                  toast.success(result.message);
+                } else if (successText) {
+                  toast.success(successText);
+                }
                 setDialogOpen(false);
               } catch (error) {
                 const message =

@@ -1,0 +1,100 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTransition } from "react";
+
+import { Button } from "@/components/ui/button";
+
+export function CustomerPagination({
+  itemLabel,
+  limit,
+  limitOptions,
+  page,
+  total,
+  totalPages,
+}: {
+  itemLabel: string;
+  limit: number;
+  limitOptions?: number[];
+  page: number;
+  total: number;
+  totalPages: number;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
+  const safeTotalPages = Math.max(totalPages, 1);
+  const safePage = Math.min(Math.max(page, 1), safeTotalPages);
+  const from = total === 0 ? 0 : (safePage - 1) * limit + 1;
+  const to = Math.min(safePage * limit, total);
+  const canGoPrevious = safePage > 1;
+  const canGoNext = safePage < safeTotalPages;
+
+  function updateParams(values: Record<string, string>) {
+    startTransition(() => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      Object.entries(values).forEach(([key, value]) => {
+        params.set(key, value);
+      });
+
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground shadow-sm shadow-stone-950/5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        Hiển thị {from}-{to} trong tổng {total} {itemLabel}
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        {limitOptions?.length ? (
+          <label className="flex items-center gap-2">
+            <span>Số dòng</span>
+            <select
+              className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+              disabled={isPending}
+              onChange={(event) =>
+                updateParams({ limit: event.target.value, page: "1" })
+              }
+              value={String(limit)}
+            >
+              {limitOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            disabled={!canGoPrevious || isPending}
+            onClick={() => updateParams({ page: String(safePage - 1) })}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <ChevronLeft className="size-4" />
+            Trước
+          </Button>
+          <span className="whitespace-nowrap font-medium text-foreground">
+            Trang {safePage} / {safeTotalPages}
+          </span>
+          <Button
+            disabled={!canGoNext || isPending}
+            onClick={() => updateParams({ page: String(safePage + 1) })}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Sau
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

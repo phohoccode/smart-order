@@ -1,6 +1,7 @@
 import { AdminAttendanceFilterForm } from '@/components/admin/admin-filter-forms';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { attendanceStatusLabel, getLabel } from '@/constants/labels';
 import { getAttendances, getStaff } from '@/features/staff/api';
 
 function formatDateTime(value: string | null) {
@@ -48,7 +49,7 @@ export default async function AdminAttendancesPage({
                 <td className="px-4 py-3">{formatDateTime(attendance.checkInAt)}</td>
                 <td className="px-4 py-3">{formatDateTime(attendance.checkOutAt)}</td>
                 <td className="px-4 py-3">{attendance.workingMinutes ?? '-'}</td>
-                <td className="px-4 py-3"><StatusBadge tone={attendance.status === 'CHECKED_OUT' ? 'success' : 'info'}>{attendance.status}</StatusBadge></td>
+                <td className="px-4 py-3"><StatusBadge tone={attendance.status === 'CHECKED_OUT' ? 'success' : 'info'}>{getLabel(attendanceStatusLabel, attendance.status)}</StatusBadge></td>
               </tr>
             ))}
             {!attendances.length ? (

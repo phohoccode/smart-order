@@ -12,6 +12,7 @@ import {
 } from "@/features/catalog/actions";
 import { getCategories, getProducts } from "@/features/catalog/api";
 import type { ProductStatus } from "@/features/catalog/types";
+import { getLabel, productStatusLabel } from "@/constants/labels";
 
 const statuses: Array<ProductStatus | "ALL"> = [
   "ALL",
@@ -58,6 +59,7 @@ export default async function ProductPage({
         initialCategoryId={params.categoryId ?? ""}
         initialSearch={params.search ?? ""}
         initialStatus={params.status ?? ""}
+        statusLabels={productStatusLabel}
         statuses={statuses}
       />
       <div className="overflow-hidden rounded-lg border">
@@ -88,7 +90,7 @@ export default async function ProductPage({
                 <td className="px-4 py-3">{product.stock}</td>
                 <td className="px-4 py-3">
                   <StatusBadge tone={statusTone(product.status)}>
-                    {product.status}
+                    {getLabel(productStatusLabel, product.status)}
                   </StatusBadge>
                 </td>
                 <td className="px-4 py-3">

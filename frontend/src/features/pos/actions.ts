@@ -1,23 +1,36 @@
-﻿'use server';
+"use server";
 
-import { redirect } from 'next/navigation';
-import { createPosOrder } from './api';
+import { revalidatePath } from "next/cache";
 
-export async function createPosOrderAction(formData: FormData) {
-  const paymentMethod = formData.get('paymentMethod')?.toString() ?? 'CASH';
-  const order = await createPosOrder({
-    items: JSON.parse(formData.get('itemsJson')?.toString() || '[]') as Array<{ productId: string; quantity: number }>,
-    orderType: formData.get('orderType')?.toString() || 'DINE_IN',
-    paymentMethod,
-    cashReceived: formData.get('cashReceived') ? Number(formData.get('cashReceived')) : undefined,
-    customerName: formData.get('customerName')?.toString() || undefined,
-    customerPhone: formData.get('customerPhone')?.toString() || undefined,
-    note: formData.get('note')?.toString() || undefined,
-  });
+import type { Order } from "@/features/orders/types";
+import type { ActionResult } from "@/lib/api-error";
+import { toActionError } from "@/lib/api-error";
+import { createPosOrder } from "./api";
 
-  if (paymentMethod === 'QR' || paymentMethod === 'PAYOS') {
-    redirect(`/staff/orders/${order.id}/payment`);
+export async function createPosOrderAction(
+  formData: FormData,
+): Promise<ActionResult<Order>> {
+  try {
+    const paymentMethod = formData.get("paymentMethod")?.toString() ?? "CASH";
+    const order = await createPosOrder({
+      cashReceived: formData.get("cashReceived")
+        ? Number(formData.get("cashReceived"))
+        : undefined,
+      customerName: formData.get("customerName")?.toString() || undefined,
+      customerPhone: formData.get("customerPhone")?.toString() || undefined,
+      items: JSON.parse(formData.get("itemsJson")?.toString() || "[]") as Array<{
+        productId: string;
+        quantity: number;
+      }>,
+      note: formData.get("note")?.toString() || undefined,
+      orderType: formData.get("orderType")?.toString() || "DINE_IN",
+      paymentMethod,
+    });
+
+    revalidatePath("/staff/orders");
+    revalidatePath("/staff/pos");
+    return { success: true, data: order, message: "Đã tạo đơn tại quầy." };
+  } catch (error) {
+    return toActionError(error);
   }
-
-  redirect(`/staff/orders/${order.id}`);
 }

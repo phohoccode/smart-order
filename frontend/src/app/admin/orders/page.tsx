@@ -1,5 +1,6 @@
 import { AdminOrderFilterForm } from "@/components/admin/admin-filter-forms";
 import { PageHeader } from "@/components/shared/page-header";
+import { orderStatusLabel } from "@/constants/labels";
 import { getOrders } from "@/features/orders/api";
 import { OrderTable } from "@/features/orders/order-ui";
 import { ShoppingCart } from "lucide-react";
@@ -33,6 +34,7 @@ export default async function OrderPage({
       />
       <AdminOrderFilterForm
         initialStatus={params.status ?? ""}
+        statusLabels={orderStatusLabel}
         statuses={statuses}
       />
       <OrderTable orders={orders} basePath={basePath} showCustomer />

@@ -8,7 +8,7 @@ import { AccountMenu } from "./account-menu";
 
 const navItems = [
   { label: "Danh mục", href: "#categories" },
-  { label: "Sản phẩm", href: "#products" },
+  { label: "Sản phẩm", href: "/products" },
   { label: "Quy trình", href: "#process" },
   { label: "Giao hàng", href: "#delivery" },
 ];

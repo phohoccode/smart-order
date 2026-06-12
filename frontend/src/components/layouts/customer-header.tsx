@@ -14,30 +14,29 @@ const customerNavProduct = [
   { label: 'Đơn hàng', href: '/orders', icon: ClipboardList },
   { label: 'Lịch sử', href: '/history', icon: History },
   { label: 'Hồ sơ', href: '/profile', icon: UserRound },
-  { label: 'AI', href: '/ai', icon: Bot },
 ];
 
 export function CustomerHeader({
   aiEnabled = true,
-  initialCartCount,
+  initialCartItemCount,
   isSignedIn,
   systemName = 'SmartOrder',
 }: {
   aiEnabled?: boolean;
-  initialCartCount: number;
+  initialCartItemCount: number;
   isSignedIn: boolean;
   systemName?: string;
 }) {
   const pathname = usePathname();
   const { status } = useSession();
   const isAuthenticated = status === 'authenticated' || (status === 'loading' && isSignedIn);
-  const [cartCount, setCartCount] = useState(initialCartCount);
+  const [cartItemCount, setCartItemCount] = useState(initialCartItemCount);
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
-      const detail = (event as CustomEvent<{ itemCount?: number }>).detail;
-      if (typeof detail?.itemCount === 'number') {
-        setCartCount(detail.itemCount);
+      const detail = (event as CustomEvent<{ cartItemCount?: number }>).detail;
+      if (typeof detail?.cartItemCount === 'number') {
+        setCartItemCount(detail.cartItemCount);
       }
     }
 
@@ -72,9 +71,9 @@ export function CustomerHeader({
               >
                 <Icon className="size-4" />
                 <span>{item.label}</span>
-                {isCart && cartCount > 0 ? (
+                {isCart && cartItemCount > 0 ? (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
-                    {cartCount}
+                    {cartItemCount}
                   </span>
                 ) : null}
               </Link>

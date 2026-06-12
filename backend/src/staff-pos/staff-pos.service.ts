@@ -15,7 +15,16 @@ import { CreatePosOrderDto } from './dto/create-pos-order.dto';
 export class StaffPosService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findProducts(query: { search?: string; categoryId?: string }) {
+  async findProducts(query: {
+    categoryId?: string;
+    limit?: string;
+    page?: string;
+    search?: string;
+  }) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const requestedLimit = Math.max(1, Number(query.limit) || 12);
+    const limit = Math.min(requestedLimit, 50);
+    const skip = (page - 1) * limit;
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
       status: ProductStatus.ACTIVE,
@@ -30,7 +39,7 @@ export class StaffPosService {
         : undefined,
     };
 
-    const [categories, products] = await this.prisma.$transaction([
+    const [categories, products, total] = await this.prisma.$transaction([
       this.prisma.category.findMany({
         where: { isActive: true, deletedAt: null },
         orderBy: { name: 'asc' },
@@ -39,11 +48,24 @@ export class StaffPosService {
         where,
         include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
         orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-        take: 200,
+        skip,
+        take: limit,
       }),
+      this.prisma.product.count({ where }),
     ]);
 
-    return { categories, products };
+    return {
+      categories,
+      products: {
+        items: products,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      },
+    };
   }
 
   async createOrder(staffId: string, dto: CreatePosOrderDto) {
@@ -138,10 +160,21 @@ export class StaffPosService {
       });
 
       for (const item of dto.items) {
-        await tx.product.update({
-          where: { id: item.productId },
+        const updated = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            deletedAt: null,
+            status: ProductStatus.ACTIVE,
+            stock: { gte: item.quantity },
+          },
           data: { stock: { decrement: item.quantity } },
         });
+        if (updated.count !== 1) {
+          const product = productById.get(item.productId);
+          throw new BadRequestException(
+            `${product?.name ?? 'Product'} is no longer available in the requested quantity.`,
+          );
+        }
       }
 
       if (dto.paymentMethod === PaymentMethod.CASH) {
@@ -209,6 +242,7 @@ export class StaffPosService {
         },
       },
     });
-    return `SO-${stamp}-${String(count + 1).padStart(4, '0')}`;
+    const entropy = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return `SO-${stamp}-${String(count + 1).padStart(4, '0')}-${entropy}`;
   }
 }

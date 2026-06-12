@@ -30,6 +30,27 @@ const orderInclude = {
   payments: true,
 } satisfies Prisma.OrderInclude;
 
+type PaginationQuery = {
+  limit?: string;
+  page?: string;
+};
+
+type OrderListQuery = PaginationQuery & {
+  search?: string;
+  status?: OrderStatus;
+};
+
+function parsePagination(query?: PaginationQuery, defaultLimit = 10) {
+  const page = Math.max(1, Number(query?.page) || 1);
+  const requestedLimit = Math.max(1, Number(query?.limit) || defaultLimit);
+  const limit = Math.min(requestedLimit, 50);
+  return {
+    limit,
+    page,
+    skip: (page - 1) * limit,
+  };
+}
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -64,7 +85,10 @@ export class OrdersService {
         'Phương thức thanh toán QR hiện đang tạm tắt.',
       );
     }
-    if (paymentMethod === PaymentMethod.PAYOS && !settings.payosPaymentEnabled) {
+    if (
+      paymentMethod === PaymentMethod.PAYOS &&
+      !settings.payosPaymentEnabled
+    ) {
       throw new BadRequestException('PayOS hiện đang tạm tắt.');
     }
 
@@ -184,10 +208,20 @@ export class OrdersService {
       }
 
       for (const item of cart.items) {
-        await tx.product.update({
-          where: { id: item.productId },
+        const updated = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            deletedAt: null,
+            status: ProductStatus.ACTIVE,
+            stock: { gte: item.quantity },
+          },
           data: { stock: { decrement: item.quantity } },
         });
+        if (updated.count !== 1) {
+          throw new BadRequestException(
+            `${item.product.name} is no longer available in the requested quantity.`,
+          );
+        }
       }
 
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
@@ -209,12 +243,29 @@ export class OrdersService {
     return createdOrder;
   }
 
-  findMy(customerId: string) {
-    return this.prisma.order.findMany({
-      where: { customerId },
-      include: orderInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+  async findMy(customerId: string, query?: PaginationQuery) {
+    const { limit, page, skip } = parsePagination(query, 10);
+    const where = { customerId };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.order.findMany({
+        where,
+        include: orderInclude,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findMyOne(customerId: string, id: string) {
@@ -226,13 +277,41 @@ export class OrdersService {
     return order;
   }
 
-  findAll(status?: OrderStatus) {
-    return this.prisma.order.findMany({
-      where: { status },
-      include: orderInclude,
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-    });
+  async findAll(query?: OrderListQuery) {
+    const { limit, page, skip } = parsePagination(query, 10);
+    const search = query?.search?.trim();
+    const where: Prisma.OrderWhereInput = {
+      status: query?.status || undefined,
+      OR: search
+        ? [
+            { orderCode: { contains: search } },
+            { customerName: { contains: search } },
+            { customerPhone: { contains: search } },
+            { receiverName: { contains: search } },
+            { receiverPhone: { contains: search } },
+          ]
+        : undefined,
+    };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.order.findMany({
+        where,
+        include: orderInclude,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -425,6 +504,7 @@ export class OrdersService {
         },
       },
     });
-    return `SO-${stamp}-${String(count + 1).padStart(4, '0')}`;
+    const entropy = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return `SO-${stamp}-${String(count + 1).padStart(4, '0')}-${entropy}`;
   }
 }

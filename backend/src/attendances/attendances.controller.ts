@@ -20,8 +20,12 @@ export class AttendancesController {
 
   @Get('my')
   @Roles(UserRole.STAFF)
-  findMy(@CurrentUser() user: AuthUser) {
-    return this.attendancesService.findMy(user.id);
+  findMy(
+    @CurrentUser() user: AuthUser,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.attendancesService.findMy(user.id, { limit, page });
   }
 
   @Post('check-in')

@@ -1,4 +1,8 @@
-﻿import { ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 
 @Injectable()
@@ -16,8 +20,11 @@ export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
   }
 
   handleRequest<TUser>(err: unknown, user: TUser) {
+    if (err instanceof Error) {
+      throw err;
+    }
     if (err || !user) {
-      return null;
+      throw new UnauthorizedException('Invalid authentication token.');
     }
 
     return user;

@@ -1,6 +1,7 @@
-﻿import Link from 'next/link';
-import { buttonVariants } from '@/components/ui/button';
+import Link from 'next/link';
+import { AppBreadcrumb } from '@/components/shared/app-breadcrumb';
 import { PageHeader } from '@/components/shared/page-header';
+import { buttonVariants } from '@/components/ui/button';
 import { getMyOrders } from '@/features/orders/api';
 import { getPaymentsByOrder } from '@/features/payments/api';
 import { PaymentPanel } from '@/features/payments/payment-panel';
@@ -18,10 +19,28 @@ export default async function CheckoutPaymentPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <PageHeader description="Tiếp tục thanh toán cho đơn hàng gần nhất." title="Thanh toán đơn hàng" />
-      {latest ? <PaymentPanel order={latest} payments={payments} settings={settings} /> : <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">Không tìm thấy đơn hàng. <Link className={buttonVariants({ className: 'ml-2' })} href="/products">Xem sản phẩm</Link></div>}
+      <AppBreadcrumb
+        items={[
+          { label: 'Trang chủ', href: '/' },
+          { label: 'Giỏ hàng', href: '/cart' },
+          { label: 'Thanh toán', href: '/checkout' },
+          { label: 'Thanh toán đơn hàng' },
+        ]}
+      />
+      <PageHeader
+        description="Tiếp tục thanh toán cho đơn hàng gần nhất."
+        title="Thanh toán đơn hàng"
+      />
+      {latest ? (
+        <PaymentPanel order={latest} payments={payments} settings={settings} />
+      ) : (
+        <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+          Không tìm thấy đơn hàng.{' '}
+          <Link className={buttonVariants({ className: 'ml-2' })} href="/products">
+            Xem sản phẩm
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
-
-

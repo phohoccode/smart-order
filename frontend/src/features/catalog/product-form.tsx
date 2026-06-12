@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { buttonVariants } from '@/components/ui/button';
+import { getLabel, productStatusLabel } from '@/constants/labels';
 import { ProductImageUpload } from './product-image-upload';
 import type { Category, Product } from './types';
 
@@ -100,7 +101,7 @@ export function ProductForm({
                 >
                   {productStatuses.map((status) => (
                     <option key={status} value={status}>
-                      {status}
+                      {getLabel(productStatusLabel, status)}
                     </option>
                   ))}
                 </select>

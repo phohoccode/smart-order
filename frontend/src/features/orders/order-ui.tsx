@@ -2,25 +2,19 @@
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
-  cancelOrderAction,
-  cancelOrderItemAction,
-  updateOrderStatusAction,
-} from "./actions";
+  getLabel,
+  orderItemStatusLabel,
+  orderStatusLabel,
+  paymentMethodLabel,
+  paymentStatusLabel,
+} from "@/constants/labels";
+import { cancelOrderAction, cancelOrderItemAction } from "./actions";
+import { OrderStatusUpdateForm } from "./order-status-update-form";
 import type { Order, OrderStatus } from "./types";
-import { Eye } from "lucide-react";
-
-const statuses: OrderStatus[] = [
-  "PENDING",
-  "CONFIRMED",
-  "PREPARING",
-  "READY",
-  "DELIVERING",
-  "COMPLETED",
-  "CANCELLED",
-];
+import { CreditCard, Eye } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function orderTone(status: OrderStatus) {
   if (status === "COMPLETED") return "success";
@@ -30,17 +24,19 @@ export function orderTone(status: OrderStatus) {
 }
 
 export function OrderTable({
+  emptyText = "Chưa có đơn hàng.",
   orders,
   basePath,
   showCustomer = false,
 }: {
+  emptyText?: string;
   orders: Order[];
   basePath: string;
   showCustomer?: boolean;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto overflow-y-hidden w-full max-w-full min-w-0 rounded-lg border">
+      <table className="w-full min-w-225 text-sm">
         <thead className="bg-muted/60 text-left">
           <tr>
             <th className="px-4 py-3 font-medium">Code</th>
@@ -65,10 +61,12 @@ export function OrderTable({
               ) : null}
               <td className="px-4 py-3">
                 <StatusBadge tone={orderTone(order.status)}>
-                  {order.status}
+                  {getLabel(orderStatusLabel, order.status)}
                 </StatusBadge>
               </td>
-              <td className="px-4 py-3">{order.paymentStatus}</td>
+              <td className="px-4 py-3">
+                {getLabel(paymentStatusLabel, order.paymentStatus)}
+              </td>
               <td className="px-4 py-3">
                 {Number(order.totalAmount).toLocaleString()} VND
               </td>
@@ -92,7 +90,7 @@ export function OrderTable({
                 className="px-4 py-10 text-center text-muted-foreground"
                 colSpan={showCustomer ? 7 : 6}
               >
-                Chưa có đơn hàng.
+                {emptyText}
               </td>
             </tr>
           ) : null}
@@ -125,14 +123,17 @@ export function OrderDetail({
           <div className="text-sm text-muted-foreground">Trạng thái</div>
           <div className="mt-2">
             <StatusBadge tone={orderTone(order.status)}>
-              {order.status}
+              {getLabel(orderStatusLabel, order.status)}
             </StatusBadge>
           </div>
         </div>
         <div className="rounded-lg border p-4">
           <div className="text-sm text-muted-foreground">Thanh toán</div>
           <div className="mt-2 font-medium">
-            {order.paymentMethod ?? "-"} / {order.paymentStatus}
+            {order.paymentMethod
+              ? getLabel(paymentMethodLabel, order.paymentMethod)
+              : "-"}{" "}
+            / {getLabel(paymentStatusLabel, order.paymentStatus)}
           </div>
         </div>
         <div className="rounded-lg border p-4">
@@ -147,37 +148,22 @@ export function OrderDetail({
           </div>
           <Link
             className={buttonVariants({
-              className: "mt-2",
+              className: "mt-2 w-full",
               size: "sm",
-              variant: "outline",
+              variant: "default",
             })}
             href={paymentHref}
           >
+            <CreditCard />
             Mở thanh toán
           </Link>
         </div>
       </section>
       {staffMode ? (
-        <form
-          action={updateOrderStatusAction.bind(null, order.id)}
-          className="grid gap-3 rounded-lg border p-4 md:grid-cols-[220px_1fr_auto]"
-        >
-          <select
-            className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
-            defaultValue={order.status}
-            name="status"
-          >
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          <Input name="note" placeholder="Status note" />
-          <SubmitButton loadingText="Đang cập nhật..." type="submit">
-            Cập nhật trạng thái
-          </SubmitButton>
-        </form>
+        <OrderStatusUpdateForm
+          defaultStatus={order.status}
+          orderId={order.id}
+        />
       ) : null}
       <section className="rounded-lg border p-4 text-sm">
         <h2 className="font-semibold">Giao hàng</h2>
@@ -195,11 +181,11 @@ export function OrderDetail({
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              <th className="px-4 py-3">Item</th>
-              <th className="px-4 py-3">SL</th>
+              <th className="px-4 py-3">Sản phẩm</th>
+              <th className="px-4 py-3">Số lượng</th>
               <th className="px-4 py-3">Giá</th>
               <th className="px-4 py-3">Trạng thái</th>
-              {staffMode ? <th className="px-4 py-3">Hủy</th> : null}
+              {staffMode ? <th className="px-4 py-3">Hành động</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -211,7 +197,7 @@ export function OrderDetail({
                   {Number(item.price).toLocaleString()} VND
                 </td>
                 <td className="px-4 py-3">
-                  {item.status}
+                  {getLabel(orderItemStatusLabel, item.status)}
                   {item.cancelReason ? ` - ${item.cancelReason}` : ""}
                 </td>
                 {staffMode ? (
@@ -236,7 +222,12 @@ export function OrderDetail({
                         successText="Huỷ món thành công"
                         title="Huỷ sản phẩm trong đơn?"
                         trigger={
-                          <Button size="sm" type="button" variant="outline">
+                          <Button
+                            disabled={order.status === "CANCELLED"}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                          >
                             Huỷ món
                           </Button>
                         }
@@ -250,24 +241,30 @@ export function OrderDetail({
         </table>
       </section>
       <section className="space-y-3">
-        <h2 className="text-base font-semibold">Timeline</h2>
+        <h2 className="text-base font-semibold">Tiến trình đơn hàng</h2>
         <div className="space-y-2">
           {order.histories.map((history) => (
             <div className="rounded-lg border p-3 text-sm" key={history.id}>
-              <div className="font-medium">{history.action}</div>
+              <div className="font-medium">
+                {getLabel(orderStatusLabel, history.action ?? "")}
+              </div>
               <div className="text-muted-foreground">
                 {new Date(history.createdAt).toLocaleString()}{" "}
-                {history.newStatus ? `- ${history.newStatus}` : ""}
+                {history.newStatus
+                  ? `- ${getLabel(orderStatusLabel, history.newStatus)}`
+                  : ""}
               </div>
               {history.note ? (
-                <div className="text-muted-foreground">{history.note}</div>
+                <div className="text-muted-foreground">
+                  Ghi chú: {history.note}
+                </div>
               ) : null}
             </div>
           ))}
         </div>
       </section>
       {canCancel ? (
-        <div className="rounded-lg border p-4">
+        <div className="flex items-center justify-end">
           <ConfirmDeleteDialog
             action={cancelOrderAction.bind(null, order.id)}
             confirmText="Huỷ đơn"
@@ -277,7 +274,11 @@ export function OrderDetail({
             successText="Huỷ đơn thành công"
             title="Huỷ đơn hàng?"
             trigger={
-              <Button type="button" variant="outline">
+              <Button
+                type="button"
+                variant="destructive"
+                className={cn("lg:min-w-30 lg:w-auto w-full")}
+              >
                 Huỷ đơn
               </Button>
             }

@@ -47,7 +47,7 @@ export class PromotionsService {
     const promotion = await this.prisma.promotion.findFirst({
       where: { id, deletedAt: null },
     });
-    if (!promotion) throw new NotFoundException('Promotion not found.');
+    if (!promotion) throw new NotFoundException('Mã khuyến mãi không tồn tại.');
     return promotion;
   }
 
@@ -140,7 +140,7 @@ export class PromotionsService {
     const customer = await this.prisma.user.findUnique({
       where: { id: customerId },
     });
-    if (!customer) throw new NotFoundException('Customer not found.');
+    if (!customer) throw new NotFoundException('Khách hàng không tồn tại.');
     const result = await this.validatePromotion(
       dto.code,
       dto.orderAmount,
@@ -157,27 +157,31 @@ export class PromotionsService {
     const promotion = await this.prisma.promotion.findFirst({
       where: { code: code.trim().toUpperCase(), deletedAt: null },
     });
-    if (!promotion) throw new NotFoundException('Promotion not found.');
+    if (!promotion) throw new NotFoundException('Mã khuyến mãi không tồn tại.');
 
     const now = new Date();
     if (!promotion.isActive)
-      throw new BadRequestException('Promotion is not active.');
+      throw new BadRequestException('Mã khuyến mãi không còn hiệu lực.');
     if (promotion.startDate > now || promotion.endDate < now)
-      throw new BadRequestException('Promotion is not in valid date range.');
+      throw new BadRequestException(
+        'Mã khuyến mãi chưa đến hạn sử dụng hoặc đã hết hạn.',
+      );
     if (
       promotion.usageLimit !== null &&
       promotion.usedCount >= promotion.usageLimit
     )
-      throw new BadRequestException('Promotion usage limit reached.');
+      throw new BadRequestException('Mã khuyến mãi đã hết lượt sử dụng.');
     if (promotion.vipOnly && !isVip)
       throw new BadRequestException(
-        'Promotion is only available for VIP customers.',
+        'Mã khuyến mãi chỉ áp dụng cho khách hàng VIP.',
       );
     if (
       promotion.minOrderValue !== null &&
       orderAmount < Number(promotion.minOrderValue)
     )
-      throw new BadRequestException('Order does not meet minimum value.');
+      throw new BadRequestException(
+        'Giá trị đơn hàng không đủ để áp dụng mã khuyến mãi.',
+      );
 
     const discountAmount =
       promotion.discountType === DiscountType.PERCENT
@@ -216,11 +220,11 @@ export class PromotionsService {
       where: { code: code.trim().toUpperCase() },
     });
     if (existing && existing.id !== currentId)
-      throw new ConflictException('Promotion code already exists.');
+      throw new ConflictException('Mã khuyến mãi đã tồn tại.');
   }
 
   private ensureDateRange(startDate: string, endDate: string) {
     if (new Date(startDate) > new Date(endDate))
-      throw new BadRequestException('Start date must be before end date.');
+      throw new BadRequestException('Ngày bắt đầu phải trước ngày kết thúc.');
   }
 }

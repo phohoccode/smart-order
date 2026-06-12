@@ -1,6 +1,8 @@
-import { Trash2 } from "lucide-react";
+import { MapPinned, Trash2 } from "lucide-react";
 
+import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -11,21 +13,44 @@ import {
   setDefaultAddressAction,
   updateAddressAction,
 } from "@/features/customers/actions";
-import { getDeliveryZones, getMyAddresses } from "@/features/customers/api";
+import {
+  getDeliveryZones,
+  getPaginatedMyAddresses,
+} from "@/features/customers/api";
 import { AddressForm } from "@/features/customers/address-form";
-import { requireCustomerSession } from '@/lib/server-route-guards';
+import { requireCustomerSession } from "@/lib/server-route-guards";
 
-export default async function ProfileAddressesPage() {
-  await requireCustomerSession('/profile/addresses');
+function parsePositiveInt(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
+}
+
+export default async function ProfileAddressesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  await requireCustomerSession("/profile/addresses");
+  const params = await searchParams;
+  const page = parsePositiveInt(params.page, 1);
+  const limit = parsePositiveInt(params.limit, 5);
   const [addresses, zones] = await Promise.all([
-    getMyAddresses(),
+    getPaginatedMyAddresses({ limit, page }),
     getDeliveryZones("true"),
   ]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <AppBreadcrumb
+        items={[
+          { label: "Trang chủ", href: "/" },
+          { label: "Hồ sơ", href: "/profile" },
+          { label: "Địa chỉ" },
+        ]}
+      />
       <PageHeader
         description="Thêm địa chỉ giao hàng và chọn một địa chỉ mặc định để đặt hàng."
+        icon={MapPinned}
         title="Địa chỉ"
       />
       <section className="space-y-3">
@@ -41,7 +66,7 @@ export default async function ProfileAddressesPage() {
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Địa chỉ đã lưu</h2>
         <div className="space-y-3">
-          {addresses.map((address) => (
+          {addresses.items.map((address) => (
             <div className="space-y-3 rounded-lg border p-4" key={address.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1 text-sm">
@@ -93,12 +118,20 @@ export default async function ProfileAddressesPage() {
               />
             </div>
           ))}
-          {!addresses.length ? (
+          {!addresses.items.length ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-              Chưa có địa chỉ.
+              Chưa có địa chỉ giao hàng.
             </div>
           ) : null}
         </div>
+        <CustomerPagination
+          itemLabel="địa chỉ"
+          limit={addresses.meta.limit}
+          limitOptions={[5, 10, 20]}
+          page={addresses.meta.page}
+          total={addresses.meta.total}
+          totalPages={addresses.meta.totalPages}
+        />
       </section>
     </div>
   );

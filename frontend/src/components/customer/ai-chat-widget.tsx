@@ -1,14 +1,16 @@
 ﻿'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Bot, Loader2, MessageCircle, Minus, Plus, ShoppingCart, X } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { addToCartAction } from '@/features/shop/actions';
+import { addToCartAction, getCartAction } from '@/features/shop/actions';
+import { getCartUpdatedEventDetail } from '@/features/shop/cart-count';
 import { recommendProductAction } from '@/features/ai/actions';
 import type { AiRecommendationResponse } from '@/features/ai/types';
+import { getErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
 export function AiChatWidget() {
@@ -16,19 +18,43 @@ export function AiChatWidget() {
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<AiRecommendationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [addedProductId, setAddedProductId] = useState<string | null>(null);
+  const [cartProductIds, setCartProductIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [addingProductIds, setAddingProductIds] = useState<Record<string, boolean>>({});
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!open) return;
+
+    let ignore = false;
+    void getCartAction()
+      .then((cart) => {
+        if (ignore) return;
+        setCartProductIds(new Set(cart.items.map((item) => item.productId)));
+        window.dispatchEvent(
+          new CustomEvent('smartorder:cart-updated', {
+            detail: getCartUpdatedEventDetail(cart),
+          }),
+        );
+      })
+      .catch(() => {
+        if (!ignore) setCartProductIds(new Set());
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [open]);
 
   function submitRecommendation() {
     startTransition(async () => {
       setError(null);
-      setAddedProductId(null);
       try {
         const data = await recommendProductAction(message);
         setResult(data);
       } catch (err) {
-        const text = err instanceof Error ? err.message : 'Không thể gợi ý sản phẩm.';
+        const text = getErrorMessage(err) || 'Không thể gợi ý sản phẩm.';
         setError(text);
         toast.error(text);
       }
@@ -36,7 +62,7 @@ export function AiChatWidget() {
   }
 
   function addProduct(productId: string) {
-    if (addingProductIds[productId] || addedProductId === productId) return;
+    if (addingProductIds[productId] || cartProductIds.has(productId)) return;
 
     setError(null);
     setAddingProductIds((value) => ({ ...value, [productId]: true }));
@@ -46,13 +72,14 @@ export function AiChatWidget() {
         const cart = await addToCartAction(productId);
         window.dispatchEvent(
           new CustomEvent('smartorder:cart-updated', {
-            detail: { itemCount: cart.itemCount },
+            detail: getCartUpdatedEventDetail(cart),
           }),
         );
-        setAddedProductId(productId);
+        setCartProductIds(new Set(cart.items.map((item) => item.productId)));
         toast.success('Đã thêm sản phẩm vào giỏ hàng.');
       } catch (err) {
-        const text = err instanceof Error ? err.message : 'Không thể thêm sản phẩm vào giỏ hàng.';
+        const text =
+          getErrorMessage(err) || 'Không thể thêm sản phẩm vào giỏ hàng.';
         setError(text);
         toast.error(text);
       } finally {
@@ -119,13 +146,18 @@ export function AiChatWidget() {
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-semibold">{product.price.toLocaleString('vi-VN')} VND</span>
                             <Button
-                              disabled={Boolean(addingProductIds[product.id]) || addedProductId === product.id}
+                              disabled={Boolean(addingProductIds[product.id]) || cartProductIds.has(product.id)}
                               size="sm"
                               type="button"
+                              variant={cartProductIds.has(product.id) ? 'outline' : 'default'}
                               onClick={() => addProduct(product.id)}
                             >
                               {addingProductIds[product.id] ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCart className="size-4" />}
-                              {addingProductIds[product.id] ? 'Đang thêm...' : addedProductId === product.id ? 'Đã thêm' : 'Thêm'}
+                              {addingProductIds[product.id]
+                                ? 'Đang thêm...'
+                                : cartProductIds.has(product.id)
+                                  ? 'Đã thêm'
+                                  : 'Thêm'}
                             </Button>
                           </div>
                           <p className="text-xs text-muted-foreground">{product.reason}</p>

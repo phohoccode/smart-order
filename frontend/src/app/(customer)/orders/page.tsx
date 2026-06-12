@@ -1,21 +1,51 @@
-﻿import { PageHeader } from "@/components/shared/page-header";
-import { getMyOrders } from "@/features/orders/api";
-import { OrderTable } from "@/features/orders/order-ui";
-import { requireCustomerSession } from '@/lib/server-route-guards';
+import { ClipboardList } from "lucide-react";
 
-export default async function OrderPage() {
-  await requireCustomerSession('/orders');
-  const orders = await getMyOrders();
+import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
+import { CustomerPagination } from "@/components/shared/customer-pagination";
+import { PageHeader } from "@/components/shared/page-header";
+import { getPaginatedMyOrders } from "@/features/orders/api";
+import { OrderTable } from "@/features/orders/order-ui";
+import { requireCustomerSession } from "@/lib/server-route-guards";
+
+function parsePositiveInt(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
+}
+
+export default async function OrderPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  await requireCustomerSession("/orders");
+  const params = await searchParams;
+  const page = parsePositiveInt(params.page, 1);
+  const limit = parsePositiveInt(params.limit, 10);
+  const orders = await getPaginatedMyOrders({ limit, page });
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <AppBreadcrumb
+        items={[{ label: "Trang chủ", href: "/" }, { label: "Đơn hàng" }]}
+      />
       <PageHeader
         description="Theo dõi các đơn hàng đang xử lý và gần đây."
+        icon={ClipboardList}
         title="Đơn hàng"
       />
-      <OrderTable orders={orders} basePath="/orders" />
+      <OrderTable
+        emptyText="Chưa có đơn hàng."
+        orders={orders.items}
+        basePath="/orders"
+      />
+      <CustomerPagination
+        itemLabel="đơn hàng"
+        limit={orders.meta.limit}
+        limitOptions={[10, 20, 50]}
+        page={orders.meta.page}
+        total={orders.meta.total}
+        totalPages={orders.meta.totalPages}
+      />
     </div>
   );
 }
-
-
-

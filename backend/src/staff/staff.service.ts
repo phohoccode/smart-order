@@ -6,6 +6,10 @@ import {
 import { Prisma, UserRole, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  omitPasswordHash,
+  omitPasswordHashFromList,
+} from '../common/utils/sanitize-user';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
@@ -36,12 +40,14 @@ export class StaffService {
     private readonly mail: MailService,
   ) {}
 
-  findAll(status?: UserStatus) {
-    return this.prisma.user.findMany({
+  async findAll(status?: UserStatus) {
+    const staff = await this.prisma.user.findMany({
       where: { role: UserRole.STAFF, deletedAt: null, status },
       include: staffInclude,
       orderBy: { createdAt: 'desc' },
     });
+
+    return omitPasswordHashFromList(staff);
   }
 
   async findOne(id: string) {
@@ -54,7 +60,7 @@ export class StaffService {
       throw new NotFoundException('Staff not found.');
     }
 
-    return staff;
+    return omitPasswordHash(staff);
   }
 
   async create(dto: CreateStaffDto, actorId?: string) {
@@ -86,7 +92,7 @@ export class StaffService {
       dto.password,
     );
 
-    return staff;
+    return omitPasswordHash(staff);
   }
 
   async update(id: string, dto: UpdateStaffDto, actorId?: string) {
@@ -115,7 +121,7 @@ export class StaffService {
       newValue: this.snapshot(staff),
     });
 
-    return staff;
+    return omitPasswordHash(staff);
   }
 
   async remove(id: string, actorId?: string) {
@@ -135,7 +141,7 @@ export class StaffService {
       newValue: this.snapshot(staff),
     });
 
-    return staff;
+    return omitPasswordHash(staff);
   }
 
   async updateStatus(id: string, dto: UpdateStaffStatusDto, actorId?: string) {

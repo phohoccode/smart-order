@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getLabel } from "@/constants/labels";
 
 type FilterValue = string | undefined;
 
@@ -48,12 +49,14 @@ export function AdminProductFilterForm({
   initialCategoryId,
   initialSearch,
   initialStatus,
+  statusLabels,
   statuses,
 }: {
   categories: Array<{ id: string; name: string }>;
   initialCategoryId: string;
   initialSearch: string;
   initialStatus: string;
+  statusLabels?: Record<string, string>;
   statuses: string[];
 }) {
   const { applyFilter, isPending } = useFilterNavigation();
@@ -96,7 +99,7 @@ export function AdminProductFilterForm({
       >
         {statuses.map((item) => (
           <option key={item} value={item === "ALL" ? "" : item}>
-            {item}
+            {getLabel(statusLabels ?? {}, item, item)}
           </option>
         ))}
       </select>
@@ -151,9 +154,11 @@ export function AdminCategoryFilterForm({
 
 export function AdminStatusFilterForm({
   initialStatus,
+  statusLabels,
   statuses,
 }: {
   initialStatus: string;
+  statusLabels?: Record<string, string>;
   statuses: string[];
 }) {
   const { applyFilter, isPending } = useFilterNavigation();
@@ -175,7 +180,9 @@ export function AdminStatusFilterForm({
       >
         {statuses.map((item) => (
           <option key={item || "ALL"} value={item === "ALL" ? "" : item}>
-            {item || "Tất cả trạng thái"}
+            {item
+              ? getLabel(statusLabels ?? {}, item, item)
+              : "Tất cả trạng thái"}
           </option>
         ))}
       </select>
@@ -220,32 +227,45 @@ export function AdminCustomerFilterForm({
 }
 
 export function AdminOrderFilterForm({
+  initialSearch = "",
   initialStatus,
+  statusLabels,
   statuses,
 }: {
+  initialSearch?: string;
   initialStatus: string;
+  statusLabels?: Record<string, string>;
   statuses: string[];
 }) {
   const { applyFilter, isPending } = useFilterNavigation();
+  const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState(initialStatus);
 
   return (
     <form
-      className="flex flex-wrap items-center gap-3 rounded-lg border p-4"
+      className="grid gap-3 rounded-lg border p-4 md:grid-cols-[minmax(0,1fr)_220px_auto]"
       onSubmit={(event) => {
         event.preventDefault();
-        applyFilter({ status });
+        applyFilter({ search, status });
       }}
     >
+      <Input
+        name="search"
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Tìm theo mã đơn, tên hoặc số điện thoại"
+        value={search}
+      />
       <select
-        className="h-11 w-52 rounded-lg border border-input bg-card px-3 text-sm"
+        className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
         name="status"
         onChange={(event) => setStatus(event.target.value)}
         value={status}
       >
         {statuses.map((item) => (
           <option key={item || "ALL"} value={item}>
-            {item || "Tất cả trạng thái"}
+            {item
+              ? getLabel(statusLabels ?? {}, item, item)
+              : "Tất cả trạng thái"}
           </option>
         ))}
       </select>

@@ -1,11 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
-import {
-  defaultSystemSettings,
-  SystemSettings,
-} from './settings.types';
+import { defaultSystemSettings, SystemSettings } from './settings.types';
 
 const settingKeys = Object.keys(defaultSystemSettings) as Array<
   keyof SystemSettings
@@ -13,7 +10,10 @@ const settingKeys = Object.keys(defaultSystemSettings) as Array<
 
 @Injectable()
 export class SettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditLogs: AuditLogsService,
+  ) {}
 
   async findAll(): Promise<SystemSettings> {
     const rows = await this.prisma.setting.findMany({
@@ -29,24 +29,37 @@ export class SettingsService {
     );
   }
 
-  async update(dto: UpdateSettingsDto): Promise<SystemSettings> {
+  async update(
+    dto: UpdateSettingsDto,
+    actorId?: string,
+  ): Promise<SystemSettings> {
     const payload = this.normalize(dto);
 
     if (Object.keys(payload).length === 0) {
       return this.findAll();
     }
 
+    const before = await this.findAll();
     await this.prisma.$transaction(
       Object.entries(payload).map(([key, value]) =>
         this.prisma.setting.upsert({
           where: { key },
-          update: { value: value as Prisma.InputJsonValue },
-          create: { key, value: value as Prisma.InputJsonValue },
+          update: { value: value },
+          create: { key, value: value },
         }),
       ),
     );
 
-    return this.findAll();
+    const after = await this.findAll();
+    await this.auditLogs.record({
+      actorId,
+      action: 'SETTINGS_UPDATED',
+      entity: 'Setting',
+      oldValue: before,
+      newValue: after,
+    });
+
+    return after;
   }
 
   private normalize(dto: UpdateSettingsDto): Partial<SystemSettings> {
@@ -67,7 +80,9 @@ export class SettingsService {
       next.systemDisplayName !== undefined &&
       next.systemDisplayName.trim().length === 0
     ) {
-      throw new BadRequestException('Tên hiển thị hệ thống không được để trống.');
+      throw new BadRequestException(
+        'Tên hiển thị hệ thống không được để trống.',
+      );
     }
 
     return next;

@@ -3,6 +3,7 @@ import { CustomerBottomNav } from '@/components/layouts/customer-bottom-nav';
 import { CustomerHeader } from '@/components/layouts/customer-header';
 import { getPublicSettings } from '@/features/settings/api';
 import { emptyCart, getCart } from '@/features/shop/api';
+import { getCartDistinctItemCount } from '@/features/shop/cart-count';
 import { getAuthSession } from '@/lib/auth';
 
 export default async function CustomerLayout({ children }: { children: ReactNode }) {
@@ -14,17 +15,18 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   ]);
   const systemName = settings?.systemDisplayName || settings?.storeName || 'SmartOrder';
   const aiEnabled = settings?.aiRecommendationEnabled ?? true;
+  const cartItemCount = getCartDistinctItemCount(cart);
 
   return (
     <div className="min-h-screen bg-background">
       <CustomerHeader
         aiEnabled={aiEnabled}
-        initialCartCount={cart.itemCount}
+        initialCartItemCount={cartItemCount}
         isSignedIn={Boolean(session)}
         systemName={systemName}
       />
       <main className="pb-24 md:pb-0">{children}</main>
-      <CustomerBottomNav aiEnabled={aiEnabled} initialCartCount={cart.itemCount} />
+      <CustomerBottomNav aiEnabled={aiEnabled} initialCartItemCount={cartItemCount} />
     </div>
   );
 }

@@ -8,7 +8,13 @@ import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 
 @Module({
-  imports: [PrismaModule, PromotionsModule, MailModule, AuditLogsModule, SettingsModule],
+  imports: [
+    PrismaModule,
+    PromotionsModule,
+    MailModule,
+    AuditLogsModule,
+    SettingsModule,
+  ],
   controllers: [OrdersController],
   providers: [OrdersService],
 })

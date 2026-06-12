@@ -5,33 +5,56 @@ import { Loader2, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { addToCartAction } from './actions';
+import { getCartUpdatedEventDetail } from './cart-count';
 import type { Product } from './types';
 
-function clampQuantity(value: number, stock: number) {
-  if (stock <= 0) return 0;
+function clampQuantity(value: number, maxQuantity: number) {
+  if (maxQuantity <= 0) return 0;
   if (!Number.isFinite(value)) return 1;
-  return Math.min(Math.max(1, Math.trunc(value)), stock);
+  return Math.min(Math.max(1, Math.trunc(value)), maxQuantity);
 }
 
-export function ProductPurchaseCard({ product }: { product: Product }) {
+export function ProductPurchaseCard({
+  cartQuantity = 0,
+  product,
+}: {
+  cartQuantity?: number;
+  product: Product;
+}) {
   const stock = Number(product.stock ?? 0);
   const isAvailable = stock > 0;
-  const [quantity, setQuantity] = useState(() => clampQuantity(1, stock));
+  const [localCartQuantity, setLocalCartQuantity] = useState(() =>
+    Math.max(0, Number(cartQuantity) || 0),
+  );
+  const existingCartQuantity = localCartQuantity;
+  const maxAddableQuantity = Math.max(0, stock - existingCartQuantity);
+  const canAddMore = isAvailable && maxAddableQuantity > 0;
+  const [quantity, setQuantity] = useState(() =>
+    clampQuantity(1, maxAddableQuantity),
+  );
   const [isAdded, setIsAdded] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const helperText = useMemo(() => {
     if (!isAvailable) return 'Sản phẩm hiện đã hết hàng';
-    return `Có thể đặt tối đa ${stock.toLocaleString('vi-VN')} sản phẩm`;
-  }, [isAvailable, stock]);
+    if (!canAddMore) return 'Đã đạt số lượng tối đa trong giỏ hàng';
+    return `Có thể đặt tối đa ${maxAddableQuantity.toLocaleString('vi-VN')} sản phẩm`;
+  }, [canAddMore, isAvailable, maxAddableQuantity]);
 
   function updateQuantity(nextValue: number) {
     setIsAdded(false);
-    setQuantity(clampQuantity(nextValue, stock));
+    if (nextValue > maxAddableQuantity) {
+      toast.error('Số lượng vượt quá tồn kho.');
+    }
+    setQuantity(clampQuantity(nextValue, maxAddableQuantity));
   }
 
   function addToCart() {
-    if (!isAvailable || isPending) return;
+    if (!canAddMore || isPending) return;
+    if (quantity > maxAddableQuantity) {
+      toast.error('Số lượng vượt quá tồn kho.');
+      return;
+    }
 
     startTransition(async () => {
       try {
@@ -40,13 +63,20 @@ export function ProductPurchaseCard({ product }: { product: Product }) {
         const cart = await addToCartAction(product.id, formData);
         window.dispatchEvent(
           new CustomEvent('smartorder:cart-updated', {
-            detail: { itemCount: cart.itemCount },
+            detail: getCartUpdatedEventDetail(cart),
           }),
         );
         setIsAdded(true);
+        const nextCartQuantity = existingCartQuantity + quantity;
+        const nextMaxAddableQuantity = Math.max(0, stock - nextCartQuantity);
+        setLocalCartQuantity(nextCartQuantity);
+        setQuantity(clampQuantity(1, nextMaxAddableQuantity));
         toast.success('Đã thêm sản phẩm vào giỏ hàng.');
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Không thể thêm sản phẩm vào giỏ hàng.';
+        const rawMessage = error instanceof Error ? error.message : '';
+        const message = rawMessage.includes('Requested quantity exceeds stock')
+          ? 'Số lượng yêu cầu vượt quá tồn kho.'
+          : rawMessage || 'Không thể thêm sản phẩm vào giỏ hàng.';
         toast.error(message);
       }
     });
@@ -61,7 +91,7 @@ export function ProductPurchaseCard({ product }: { product: Product }) {
         <div className="flex items-center gap-2">
           <Button
             aria-label="Giảm số lượng"
-            disabled={!isAvailable || quantity <= 1 || isPending}
+            disabled={!canAddMore || quantity <= 1 || isPending}
             onClick={() => updateQuantity(quantity - 1)}
             size="icon"
             type="button"
@@ -71,10 +101,10 @@ export function ProductPurchaseCard({ product }: { product: Product }) {
           </Button>
           <input
             className="h-11 w-24 rounded-lg border border-input bg-card px-3 text-center text-sm font-medium outline-none transition-colors focus:border-primary focus:ring-3 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-            disabled={!isAvailable || isPending}
+            disabled={!canAddMore || isPending}
             id="quantity"
-            max={stock || undefined}
-            min={isAvailable ? 1 : 0}
+            max={maxAddableQuantity || undefined}
+            min={canAddMore ? 1 : 0}
             name="quantity"
             onChange={(event) => updateQuantity(Number(event.target.value))}
             type="number"
@@ -82,7 +112,7 @@ export function ProductPurchaseCard({ product }: { product: Product }) {
           />
           <Button
             aria-label="Tăng số lượng"
-            disabled={!isAvailable || quantity >= stock || isPending}
+            disabled={!canAddMore || quantity >= maxAddableQuantity || isPending}
             onClick={() => updateQuantity(quantity + 1)}
             size="icon"
             type="button"
@@ -91,19 +121,30 @@ export function ProductPurchaseCard({ product }: { product: Product }) {
             <Plus className="size-4" />
           </Button>
         </div>
-        <p className={isAvailable ? 'text-xs text-muted-foreground' : 'text-sm font-medium text-destructive'}>
+        {existingCartQuantity > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Trong giỏ đã có {existingCartQuantity.toLocaleString('vi-VN')} sản phẩm
+          </p>
+        ) : null}
+        <p className={canAddMore ? 'text-xs text-muted-foreground' : 'text-sm font-medium text-destructive'}>
           {helperText}
         </p>
       </div>
 
       <Button
         className="h-11 w-full"
-        disabled={!isAvailable || isPending}
+        disabled={!canAddMore || isPending}
         onClick={addToCart}
         type="button"
       >
         {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCart className="size-4" />}
-        {isPending ? 'Đang thêm...' : isAdded ? 'Trong giỏ' : 'Thêm vào giỏ'}
+        {isPending
+          ? 'Đang thêm...'
+          : !canAddMore
+            ? 'Đã đạt số lượng tối đa'
+            : isAdded
+              ? 'Trong giỏ'
+              : 'Thêm vào giỏ'}
       </Button>
     </div>
   );

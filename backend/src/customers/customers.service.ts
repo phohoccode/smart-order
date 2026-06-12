@@ -5,6 +5,10 @@
 } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  omitPasswordHash,
+  omitPasswordHashFromList,
+} from '../common/utils/sanitize-user';
 import { UpdateCustomerVipDto } from './dto/update-customer-vip.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
@@ -22,14 +26,16 @@ const customerInclude = {
 export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(vip?: string) {
+  async findAll(vip?: string) {
     const isVip = vip === undefined || vip === '' ? undefined : vip === 'true';
 
-    return this.prisma.user.findMany({
+    const customers = await this.prisma.user.findMany({
       where: { role: UserRole.CUSTOMER, deletedAt: null, isVip },
       include: customerInclude,
       orderBy: { createdAt: 'desc' },
     });
+
+    return omitPasswordHashFromList(customers);
   }
 
   async findOne(id: string) {
@@ -42,7 +48,7 @@ export class CustomersService {
       throw new NotFoundException('Customer not found.');
     }
 
-    return customer;
+    return omitPasswordHash(customer);
   }
 
   async findMe(customerId: string) {
@@ -72,7 +78,7 @@ export class CustomersService {
       include: customerInclude,
     });
 
-    return user;
+    return omitPasswordHash(user);
   }
 
   updateMe(customerId: string, dto: UpdateCustomerDto) {
@@ -82,11 +88,13 @@ export class CustomersService {
   async updateVip(id: string, dto: UpdateCustomerVipDto) {
     await this.findOne(id);
 
-    return this.prisma.user.update({
+    const user = await this.prisma.user.update({
       where: { id },
       data: { isVip: dto.isVip },
       include: customerInclude,
     });
+
+    return omitPasswordHash(user);
   }
 
   async findOrders(id: string) {

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
+import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -26,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { API_BASE_URL } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { addToCartAction, removeCartItemAction } from "./actions";
+import { getCartUpdatedEventDetail } from "./cart-count";
 import type { Cart, Category, PaginatedProduct, Product } from "./types";
 
 type CartProductState = Record<string, { itemId: string; quantity: number }>;
@@ -42,7 +44,7 @@ function mapCartProduct(cart: Cart): CartProductState {
 function emitCartUpdated(cart: Cart) {
   window.dispatchEvent(
     new CustomEvent("smartorder:cart-updated", {
-      detail: { itemCount: cart.itemCount },
+      detail: getCartUpdatedEventDetail(cart),
     }),
   );
 }
@@ -181,6 +183,12 @@ export function ProductClient({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <AppBreadcrumb
+        items={[
+          { label: "Trang chủ", href: "/" },
+          { label: "Sản phẩm" },
+        ]}
+      />
       <PageHeader
         description={
           userName

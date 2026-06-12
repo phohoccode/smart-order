@@ -4,6 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { getLabel, paymentStatusLabel } from '@/constants/labels';
 import type { Order } from '@/features/orders/types';
 import type { SystemSettings } from '@/features/settings/types';
 import { createQrPaymentAction, payCashAction } from './actions';
@@ -34,7 +35,7 @@ export function PaymentPanel({
             <div className="flex items-center gap-2 text-sm text-muted-foreground"><ReceiptText className="size-4" />Đơn hàng</div>
             <div className="text-lg font-semibold">{order.orderCode}</div>
           </div>
-          <StatusBadge tone={order.paymentStatus === 'PAID' ? 'success' : 'warning'}>{order.paymentStatus}</StatusBadge>
+          <StatusBadge tone={order.paymentStatus === 'PAID' ? 'success' : 'warning'}>{getLabel(paymentStatusLabel, order.paymentStatus)}</StatusBadge>
         </div>
         <div className="flex items-center gap-2 text-2xl font-semibold"><CreditCard className="size-6 text-primary" />{total.toLocaleString()} VND</div>
         {paidPayment ? <div className="rounded-lg border p-4 text-sm text-emerald-700">Thanh toán hoàn tất lúc {paidPayment.paidAt ? new Date(paidPayment.paidAt).toLocaleString() : 'không rõ thời gian'}.</div> : null}
@@ -50,7 +51,7 @@ export function PaymentPanel({
             <div className="space-y-1 text-sm text-muted-foreground">
               <div>Provider ref: {latestQr.providerRef}</div>
               <div>Transaction: {latestQr.transactionId}</div>
-              <div>Status: {latestQr.status}</div>
+              <div>Trạng thái: {getLabel(paymentStatusLabel, latestQr.status)}</div>
             </div>
             {latestQr.checkoutUrl ? <Link className={buttonVariants({ variant: 'outline' })} href={latestQr.checkoutUrl}><ExternalLink className="size-4" />Mở liên kết thanh toán</Link> : null}
           </div>

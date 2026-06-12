@@ -1,4 +1,5 @@
-﻿import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import type { AuthUser } from '../common/types/auth-user';
@@ -12,6 +13,7 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('create-qr')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   createQr(@CurrentUser() user: AuthUser, @Body() dto: CreateQrPaymentDto) {
     return this.paymentsService.createQrPayment(user, dto);
@@ -27,12 +29,14 @@ export class PaymentsController {
   }
 
   @Post('cash')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   payCash(@CurrentUser() user: AuthUser, @Body() dto: CashPaymentDto) {
     return this.paymentsService.payCash(user, dto);
   }
 
   @Post('payos/webhook')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   handlePayosWebhook(@Body() dto: PayosWebhookDto) {
     return this.paymentsService.handlePayosWebhook(dto);
   }

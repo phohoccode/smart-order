@@ -49,7 +49,9 @@ export class PublicCatalogService {
     };
   }
 
-  private buildProductOrderBy(sort?: string): Prisma.ProductOrderByWithRelationInput[] {
+  private buildProductOrderBy(
+    sort?: string,
+  ): Prisma.ProductOrderByWithRelationInput[] {
     switch (sort) {
       case 'price_asc':
         return [{ price: 'asc' }, { createdAt: 'desc' }];

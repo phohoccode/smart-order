@@ -9,16 +9,49 @@ import { UpdateAddressDto } from './dto/update-address.dto';
 
 const addressInclude = { deliveryZone: true };
 
+type PaginationQuery = {
+  limit?: string;
+  page?: string;
+};
+
+function parsePagination(query?: PaginationQuery, defaultLimit = 5) {
+  const page = Math.max(1, Number(query?.page) || 1);
+  const requestedLimit = Math.max(1, Number(query?.limit) || defaultLimit);
+  const limit = Math.min(requestedLimit, 50);
+  return {
+    limit,
+    page,
+    skip: (page - 1) * limit,
+  };
+}
+
 @Injectable()
 export class AddressesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findMy(customerId: string) {
-    return this.prisma.customerAddress.findMany({
-      where: { customerId, deletedAt: null },
-      include: addressInclude,
-      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
-    });
+  async findMy(customerId: string, query?: PaginationQuery) {
+    const { limit, page, skip } = parsePagination(query, 5);
+    const where = { customerId, deletedAt: null };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.customerAddress.findMany({
+        where,
+        include: addressInclude,
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+        skip,
+        take: limit,
+      }),
+      this.prisma.customerAddress.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async create(customerId: string, dto: CreateAddressDto) {

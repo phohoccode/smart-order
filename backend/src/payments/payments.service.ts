@@ -107,6 +107,9 @@ export class PaymentsService {
     if (user.role !== UserRole.ADMIN && user.role !== UserRole.STAFF)
       throw new ForbiddenException('Only staff can confirm cash payment.');
     const order = await this.findAccessibleOrder(user, dto.orderId);
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      throw new BadRequestException('Order is already paid.');
+    }
     const total = Number(order.totalAmount);
     if (dto.cashReceived < total)
       throw new BadRequestException('Cash received is less than order total.');
@@ -154,6 +157,21 @@ export class PaymentsService {
       include: { order: true },
     });
     if (!payment) throw new NotFoundException('Payment not found.');
+    if (payment.provider !== 'PAYOS') {
+      throw new BadRequestException('Payment provider does not match webhook.');
+    }
+    if (
+      dto.amount !== undefined &&
+      Number(payment.amount) !== Number(dto.amount)
+    ) {
+      throw new BadRequestException('Payment amount does not match.');
+    }
+    if (payment.status === PaymentStatus.PAID) {
+      if (dto.status !== 'PAID') {
+        throw new BadRequestException('Paid payment cannot be reverted.');
+      }
+      return this.findPayment(payment.id);
+    }
 
     const nextStatus =
       dto.status === 'PAID'
@@ -163,6 +181,14 @@ export class PaymentsService {
           : PaymentStatus.CANCELLED;
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      const currentPayment = await tx.payment.findUnique({
+        where: { id: payment.id },
+      });
+      if (!currentPayment) throw new NotFoundException('Payment not found.');
+      if (currentPayment.status === PaymentStatus.PAID) {
+        return currentPayment;
+      }
+
       const result = await tx.payment.update({
         where: { id: payment.id },
         data: {
@@ -179,18 +205,17 @@ export class PaymentsService {
         },
       });
 
-      await tx.order.update({
-        where: { id: payment.orderId },
-        data: { paymentStatus: nextStatus },
-      });
+      if (payment.order.paymentStatus !== PaymentStatus.PAID) {
+        await tx.order.update({
+          where: { id: payment.orderId },
+          data: { paymentStatus: nextStatus },
+        });
+      }
 
       return result;
     });
 
-    if (
-      nextStatus === PaymentStatus.PAID &&
-      payment.status !== PaymentStatus.PAID
-    ) {
+    if (nextStatus === PaymentStatus.PAID) {
       await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
     }
 
@@ -227,7 +252,9 @@ export class PaymentsService {
 
   private verifyChecksum(dto: PayosWebhookDto) {
     const key = this.config.get<string>('PAYOS_CHECKSUM_KEY');
-    if (!key || key === '""') return;
+    if (!key || key === '""') {
+      throw new ForbiddenException('PayOS checksum key is not configured.');
+    }
     const payload = `${dto.providerRef}|${dto.transactionId ?? ''}|${dto.status}|${dto.amount ?? ''}`;
     const expected = createHmac('sha256', key).update(payload).digest('hex');
     if (dto.checksum !== expected)

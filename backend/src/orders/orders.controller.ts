@@ -10,8 +10,10 @@
 } from '@nestjs/common';
 import { OrderStatus, UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
@@ -33,8 +35,12 @@ export class OrdersController {
 
   @Get('my')
   @Roles(UserRole.CUSTOMER)
-  findMy(@CurrentUser() user: AuthUser) {
-    return this.ordersService.findMy(user.id);
+  findMy(
+    @CurrentUser() user: AuthUser,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.ordersService.findMy(user.id, { page, limit });
   }
 
   @Get('my/:id')
@@ -55,19 +61,30 @@ export class OrdersController {
   }
 
   @Get()
+  @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  findAll(@Query('status') status?: OrderStatus) {
-    return this.ordersService.findAll(status);
+  @Permissions('orders:manage')
+  findAll(
+    @Query('status') status?: OrderStatus,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.ordersService.findAll({ limit, page, search, status });
   }
 
   @Get(':id')
+  @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('orders:manage')
   findOne(@Param('id') id: string) {
     return this.ordersService.findOne(id);
   }
 
   @Patch(':id/status')
+  @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('orders:manage')
   updateStatus(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
@@ -77,7 +94,9 @@ export class OrdersController {
   }
 
   @Post(':id/items/:itemId/cancel')
+  @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('orders:manage')
   cancelItem(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,

@@ -18,6 +18,22 @@ const attendanceInclude = {
   },
 };
 
+type PaginationQuery = {
+  limit?: string;
+  page?: string;
+};
+
+function parsePagination(query?: PaginationQuery, defaultLimit = 10) {
+  const page = Math.max(1, Number(query?.page) || 1);
+  const requestedLimit = Math.max(1, Number(query?.limit) || defaultLimit);
+  const limit = Math.min(requestedLimit, 50);
+  return {
+    limit,
+    page,
+    skip: (page - 1) * limit,
+  };
+}
+
 @Injectable()
 export class AttendancesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -34,12 +50,28 @@ export class AttendancesService {
     });
   }
 
-  findMy(staffId: string) {
-    return this.prisma.staffAttendance.findMany({
-      where: { staffId },
-      orderBy: [{ workDate: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
-    });
+  async findMy(staffId: string, query?: PaginationQuery) {
+    const { limit, page, skip } = parsePagination(query, 10);
+    const where = { staffId };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.staffAttendance.findMany({
+        where,
+        orderBy: [{ workDate: 'desc' }, { createdAt: 'desc' }],
+        skip,
+        take: limit,
+      }),
+      this.prisma.staffAttendance.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async checkIn(staffId: string) {

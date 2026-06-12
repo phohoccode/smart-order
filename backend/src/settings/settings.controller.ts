@@ -1,8 +1,10 @@
 import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import type { AuthUser } from '../common/types/auth-user';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { SettingsService } from './settings.service';
 
@@ -25,7 +27,7 @@ export class SettingsController {
   @Patch()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
-  update(@Body() dto: UpdateSettingsDto) {
-    return this.settingsService.update(dto);
+  update(@CurrentUser() user: AuthUser, @Body() dto: UpdateSettingsDto) {
+    return this.settingsService.update(dto, user.id);
   }
 }

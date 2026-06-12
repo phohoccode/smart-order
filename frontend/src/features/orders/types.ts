@@ -43,3 +43,13 @@ export type Order = {
   histories: OrderHistory[];
   customer?: { id: string; name: string; email: string | null; phone: string | null } | null;
 };
+
+export type PaginatedOrders = {
+  items: Order[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};

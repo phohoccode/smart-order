@@ -61,7 +61,6 @@ const orderSteps = [
   },
 ];
 
-
 function formatPrice(value: string) {
   return `${Number(value).toLocaleString("vi-VN")} VND`;
 }
@@ -102,7 +101,8 @@ export default async function Home() {
   );
   const allDeliveryZones = resultValue<DeliveryZone[]>(zonesAllResult, []);
   const settings = resultValue(settingsResult, null);
-  const systemName = settings?.systemDisplayName || settings?.storeName || "SmartOrder";
+  const systemName =
+    settings?.systemDisplayName || settings?.storeName || "SmartOrder";
   const aiEnabled = settings?.aiRecommendationEnabled ?? true;
   const announcement = settings?.customerAnnouncement?.trim();
   const storePaused = settings?.storeStatus && settings.storeStatus !== "OPEN";
@@ -145,7 +145,10 @@ export default async function Home() {
                 </Link>
                 {aiEnabled ? (
                   <Link
-                    className={buttonVariants({ size: "lg", variant: "outline" })}
+                    className={buttonVariants({
+                      size: "lg",
+                      variant: "outline",
+                    })}
                     href="/ai"
                   >
                     <Bot className="size-4" />
@@ -165,8 +168,8 @@ export default async function Home() {
               ) : null}
               {hasApiError ? (
                 <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                  Một số dữ liệu chưa tải được từ API. Vui lòng kiểm tra
-                  backend.
+                  Máy chủ đang gặp sự cố khi lấy dữ liệu. Một số thông tin có
+                  thể không hiển thị đầy đủ. Vui lòng thử lại sau.
                 </div>
               ) : null}
             </div>
@@ -176,9 +179,6 @@ export default async function Home() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="text-sm font-medium">Sản phẩm nổi bật</div>
-                    <div className="text-xs text-muted-foreground">
-                      Dữ liệu lấy trực tiếp từ API sản phẩm
-                    </div>
                   </div>
                   <Badge variant="outline">Live</Badge>
                 </div>
@@ -220,7 +220,7 @@ export default async function Home() {
                     </div>
                   ))}
                   {!products.length ? (
-                    <EmptyApiBlock text="Chưa có sản phẩm nổi bật từ API." />
+                    <EmptyApiBlock text="Không có sản phẩm nào." />
                   ) : null}
                 </div>
               </div>
@@ -232,10 +232,7 @@ export default async function Home() {
           className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6"
           id="categories"
         >
-          <SectionHeader
-            description="Các nhóm sản phẩm đang hoạt động được lấy từ API danh mục."
-            title="Danh mục nổi bật"
-          />
+          <SectionHeader description="" title="Danh mục nổi bật" />
           {categories.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {categories.slice(0, 4).map((category, index) => {
@@ -257,16 +254,13 @@ export default async function Home() {
               })}
             </div>
           ) : (
-            <EmptyApiBlock text="Chưa có danh mục từ API." />
+            <EmptyApiBlock text="Không có danh mục nào." />
           )}
         </section>
 
         <section className="border-y bg-muted/60" id="products">
           <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6">
-            <SectionHeader
-              description="Sản phẩm nổi bật được lấy từ API public products."
-              title="Sản phẩm nổi bật"
-            />
+            <SectionHeader description="" title="Sản phẩm nổi bật" />
             {products.length ? (
               <div className="grid gap-4 md:grid-cols-3">
                 {products.map((product: Product) => (
@@ -300,7 +294,7 @@ export default async function Home() {
                 ))}
               </div>
             ) : (
-              <EmptyApiBlock text="Chưa có sản phẩm từ API." />
+              <EmptyApiBlock text="Không có sản phẩm nào." />
             )}
           </div>
         </section>
@@ -338,7 +332,7 @@ export default async function Home() {
         <section className="border-t bg-card" id="delivery">
           <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
             <SectionHeader
-              description="Khu vực giao hàng đang bật được lấy từ API delivery zones."
+              description="Danh sách khu vực giao hàng đang hoạt động"
               title="Khu vực giao hàng"
             />
             <HomeDeliveryZones

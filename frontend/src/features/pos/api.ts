@@ -1,6 +1,6 @@
 ﻿import { API_BASE_URL } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Category, Product } from '@/features/shop/types';
+import type { Category, PaginatedProduct } from '@/features/shop/types';
 import type { Order } from '@/features/orders/types';
 
 async function getAccessToken() {
@@ -34,7 +34,7 @@ export function getPosProduct(searchParams?: Record<string, string | undefined>)
     if (value) params.set(key, value);
   }
   const query = params.toString();
-  return request<{ categories: Category[]; products: Product[] }>(`/staff/pos/products${query ? `?${query}` : ''}`);
+  return request<{ categories: Category[]; products: PaginatedProduct }>(`/staff/pos/products${query ? `?${query}` : ''}`);
 }
 
 export function createPosOrder(data: unknown) {

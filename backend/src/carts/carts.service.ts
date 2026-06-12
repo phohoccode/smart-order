@@ -205,7 +205,7 @@ export class CartsService {
 
   private ensureStock(stock: number, quantity: number) {
     if (quantity > stock) {
-      throw new BadRequestException('Requested quantity exceeds stock.');
+      throw new BadRequestException('Số lượng yêu cầu vượt quá tồn kho.');
     }
   }
 

@@ -1,9 +1,15 @@
-﻿import { PageHeader } from '@/components/shared/page-header';
+import { SubmitButton } from '@/components/shared/loading-button';
+import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
+import {
+  getLabel,
+  orderStatusLabel,
+  paymentStatusLabel,
+  userStatusLabel,
+} from '@/constants/labels';
 import { updateCustomerAction, updateCustomerVipAction } from '@/features/customers/actions';
 import { getCustomer, getCustomerOrder } from '@/features/customers/api';
 import { CustomerProfileForm } from '@/features/customers/customer-profile-form';
-import { SubmitButton } from '@/components/shared/loading-button';
 
 export default async function AdminCustomerDetailPage({
   params,
@@ -11,24 +17,34 @@ export default async function AdminCustomerDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [customer, orders] = await Promise.all([getCustomer(id), getCustomerOrder(id)]);
+  const [customer, orders] = await Promise.all([
+    getCustomer(id),
+    getCustomerOrder(id),
+  ]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         actions={
           <form action={updateCustomerVipAction.bind(null, customer.id, !customer.isVip)}>
-            <SubmitButton loadingText="Đang cập nhật..." type="submit" variant="outline">{customer.isVip ? 'Bỏ VIP' : 'Đánh dấu VIP'}</SubmitButton>
+            <SubmitButton loadingText="Đang cập nhật..." type="submit" variant="outline">
+              {customer.isVip ? 'Bỏ VIP' : 'Đánh dấu VIP'}
+            </SubmitButton>
           </form>
         }
         description="Review profile, addresses, and order history."
         title={customer.name}
       />
       <div className="flex flex-wrap gap-2 text-sm">
-        <StatusBadge tone={customer.isVip ? 'warning' : 'neutral'}>{customer.isVip ? 'VIP' : 'Standard'}</StatusBadge>
-        <StatusBadge>{customer.status}</StatusBadge>
+        <StatusBadge tone={customer.isVip ? 'warning' : 'neutral'}>
+          {customer.isVip ? 'VIP' : 'Thường'}
+        </StatusBadge>
+        <StatusBadge>{getLabel(userStatusLabel, customer.status)}</StatusBadge>
       </div>
-      <CustomerProfileForm customer={customer} action={updateCustomerAction.bind(null, customer.id)} />
+      <CustomerProfileForm
+        action={updateCustomerAction.bind(null, customer.id)}
+        customer={customer}
+      />
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Addresses</h2>
         <div className="grid gap-3 md:grid-cols-2">
@@ -40,10 +56,17 @@ export default async function AdminCustomerDetailPage({
               </div>
               <div className="mt-2 text-muted-foreground">{address.phone}</div>
               <div className="text-muted-foreground">{address.addressLine}</div>
-              <div className="mt-2">{address.deliveryZone.name} - {Number(address.deliveryZone.deliveryFee).toLocaleString()} VND</div>
+              <div className="mt-2">
+                {address.deliveryZone.name} -{' '}
+                {Number(address.deliveryZone.deliveryFee).toLocaleString()} VND
+              </div>
             </div>
           ))}
-          {!customer.addresses.length ? <div className="rounded-lg border p-6 text-sm text-muted-foreground">Chưa có địa chỉ.</div> : null}
+          {!customer.addresses.length ? (
+            <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+              Chưa có địa chỉ.
+            </div>
+          ) : null}
         </div>
       </section>
       <section className="space-y-3">
@@ -63,15 +86,25 @@ export default async function AdminCustomerDetailPage({
               {orders.map((order) => (
                 <tr className="border-t" key={order.id}>
                   <td className="px-4 py-3 font-medium">{order.orderCode}</td>
-                  <td className="px-4 py-3">{order.status}</td>
-                  <td className="px-4 py-3">{order.paymentStatus}</td>
-                  <td className="px-4 py-3">{Number(order.totalAmount).toLocaleString()} VND</td>
-                  <td className="px-4 py-3">{new Date(order.createdAt).toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    {getLabel(orderStatusLabel, order.status)}
+                  </td>
+                  <td className="px-4 py-3">
+                    {getLabel(paymentStatusLabel, order.paymentStatus)}
+                  </td>
+                  <td className="px-4 py-3">
+                    {Number(order.totalAmount).toLocaleString()} VND
+                  </td>
+                  <td className="px-4 py-3">
+                    {new Date(order.createdAt).toLocaleString()}
+                  </td>
                 </tr>
               ))}
               {!orders.length ? (
                 <tr>
-                  <td className="px-4 py-10 text-center text-muted-foreground" colSpan={5}>Chưa có đơn hàng.</td>
+                  <td className="px-4 py-10 text-center text-muted-foreground" colSpan={5}>
+                    Chưa có đơn hàng.
+                  </td>
                 </tr>
               ) : null}
             </tbody>
@@ -81,4 +114,3 @@ export default async function AdminCustomerDetailPage({
     </div>
   );
 }
-

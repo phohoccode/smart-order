@@ -1,38 +1,51 @@
-﻿import Link from 'next/link';
-import { ArrowLeft, ChevronRight, PackageCheck, Tag } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { StatusBadge } from '@/components/shared/status-badge';
-import { ProductImageGallery } from '@/features/shop/product-image-gallery';
-import { ProductPurchaseCard } from '@/features/shop/product-purchase-card';
-import { getProductBySlug, getProducts } from '@/services/product.service';
-import type { Product } from '@/services/types';
-import { cn } from '@/lib/utils';
+﻿import Link from "next/link";
+import { ArrowLeft, PackageCheck, Tag } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { ProductImageGallery } from "@/features/shop/product-image-gallery";
+import { ProductPurchaseCard } from "@/features/shop/product-purchase-card";
+import { getCurrentCart } from "@/services/cart.service";
+import { getProductBySlug, getProducts } from "@/services/product.service";
+import type { Product } from "@/services/types";
+import { cn } from "@/lib/utils";
 
 function formatPrice(value: string | number) {
-  const amount = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(amount)) return 'Liên hệ';
-  return `${amount.toLocaleString('vi-VN')} VNĐ`;
+  const amount = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(amount)) return "Liên hệ";
+  return `${amount.toLocaleString("vi-VN")} VNĐ`;
 }
 
 function isNotFoundError(error: unknown) {
   if (!(error instanceof Error)) return false;
   const message = error.message.toLowerCase();
-  return message.includes('not found') || message.includes('404');
+  return message.includes("not found") || message.includes("404");
 }
 
 async function getRelatedProducts(product: Product) {
   try {
     const related = await getProducts({
       categoryId: product.categoryId,
-      limit: '4',
-      page: '1',
-      sort: 'featured',
+      limit: "4",
+      page: "1",
+      sort: "featured",
     });
 
     return related.items.filter((item) => item.id !== product.id).slice(0, 3);
   } catch {
     return [];
+  }
+}
+
+async function getProductCartQuantity(productId: string) {
+  try {
+    const cart = await getCurrentCart();
+    return (
+      cart.items.find((item) => item.productId === productId)?.quantity ?? 0
+    );
+  } catch {
+    return 0;
   }
 }
 
@@ -55,36 +68,33 @@ export default async function ProductDetailPage({
   }
 
   const isAvailable = product.stock > 0;
-  const relatedProducts = await getRelatedProducts(product);
+  const [relatedProducts, cartQuantity] = await Promise.all([
+    getRelatedProducts(product),
+    getProductCartQuantity(product.id),
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:py-8">
-      <nav className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground" aria-label="Breadcrumb">
-        <Link className="transition-colors hover:text-primary" href="/">
-          Trang chủ
-        </Link>
-        <ChevronRight className="size-4" />
-        <Link className="transition-colors hover:text-primary" href="/products">
-          Sản phẩm
-        </Link>
-        <ChevronRight className="size-4" />
-        <span className="max-w-[220px] truncate text-foreground sm:max-w-md">{product.name}</span>
-      </nav>
-
-      <Link className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')} href="/products">
-        <ArrowLeft className="size-4" />
-        Quay lại danh sách sản phẩm
-      </Link>
+      <AppBreadcrumb
+        items={[
+          { label: "Trang chủ", href: "/" },
+          { label: "Sản phẩm", href: "/products" },
+          { label: product.name || "Chi tiết sản phẩm" },
+        ]}
+      />
 
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start">
-        <ProductImageGallery images={product.images} productName={product.name} />
+        <ProductImageGallery
+          images={product.images}
+          productName={product.name}
+        />
 
         <div className="space-y-5">
           <Card>
             <CardHeader className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge tone={isAvailable ? 'success' : 'neutral'}>
-                  {isAvailable ? 'Còn hàng' : 'Hết hàng'}
+                <StatusBadge tone={isAvailable ? "success" : "neutral"}>
+                  {isAvailable ? "Còn hàng" : "Hết hàng"}
                 </StatusBadge>
                 <span className="inline-flex h-6 items-center rounded-full border bg-accent px-2.5 text-xs font-medium text-accent-foreground">
                   {product.category.name}
@@ -107,26 +117,37 @@ export default async function ProductDetailPage({
               ) : null}
 
               <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-foreground">Mô tả sản phẩm</h2>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Mô tả sản phẩm
+                </h2>
                 <p className="text-sm leading-7 text-muted-foreground">
-                  {product.description ?? 'Sản phẩm này chưa có mô tả chi tiết.'}
+                  {product.description ??
+                    "Sản phẩm này chưa có mô tả chi tiết."}
                 </p>
               </div>
 
               <div className="grid gap-3 rounded-lg border bg-muted/40 p-4 text-sm sm:grid-cols-2">
                 <InfoRow label="Danh mục" value={product.category.name} />
-                <InfoRow label="Tồn kho" value={`${product.stock.toLocaleString('vi-VN')} sản phẩm`} />
-                <InfoRow label="Trạng thái" value={isAvailable ? 'Đang bán' : 'Hết hàng'} />
+                <InfoRow
+                  label="Tồn kho"
+                  value={`${product.stock.toLocaleString("vi-VN")} sản phẩm`}
+                />
+                <InfoRow
+                  label="Trạng thái"
+                  value={isAvailable ? "Đang bán" : "Hết hàng"}
+                />
                 <InfoRow label="Mã sản phẩm" value={product.slug} />
               </div>
             </CardContent>
           </Card>
 
-          <ProductPurchaseCard product={product} />
+          <ProductPurchaseCard cartQuantity={cartQuantity} product={product} />
         </div>
       </section>
 
-      {relatedProducts.length ? <RelatedProducts products={relatedProducts} /> : null}
+      {relatedProducts.length ? (
+        <RelatedProducts products={relatedProducts} />
+      ) : null}
     </div>
   );
 }
@@ -145,7 +166,9 @@ function RelatedProducts({ products }: { products: Product[] }) {
     <section className="space-y-4">
       <div className="flex items-center gap-2">
         <Tag className="size-5 text-primary" />
-        <h2 className="text-xl font-semibold tracking-normal">Sản phẩm liên quan</h2>
+        <h2 className="text-xl font-semibold tracking-normal">
+          Sản phẩm liên quan
+        </h2>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {products.map((product) => {
@@ -158,7 +181,11 @@ function RelatedProducts({ products }: { products: Product[] }) {
             >
               <div className="aspect-[4/3] bg-muted/70">
                 {imageUrl ? (
-                  <img alt={product.name} className="h-full w-full object-cover" src={imageUrl} />
+                  <img
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                    src={imageUrl}
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                     Chưa có hình ảnh
@@ -166,10 +193,16 @@ function RelatedProducts({ products }: { products: Product[] }) {
                 )}
               </div>
               <div className="space-y-2 p-4">
-                <div className="line-clamp-1 font-medium transition-colors group-hover:text-primary">{product.name}</div>
+                <div className="line-clamp-1 font-medium transition-colors group-hover:text-primary">
+                  {product.name}
+                </div>
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground">{product.category.name}</span>
-                  <span className="font-semibold text-foreground">{formatPrice(product.price)}</span>
+                  <span className="text-muted-foreground">
+                    {product.category.name}
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    {formatPrice(product.price)}
+                  </span>
                 </div>
               </div>
             </Link>
@@ -198,15 +231,23 @@ function ProductError() {
   );
 }
 
-function ProductState({ title, description }: { title: string; description: string }) {
+function ProductState({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-12 text-center">
       <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-accent text-primary">
         <PackageCheck className="size-7" />
       </div>
       <h1 className="text-2xl font-semibold tracking-normal">{title}</h1>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
-      <Link className={cn(buttonVariants(), 'mt-6')} href="/products">
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+        {description}
+      </p>
+      <Link className={cn(buttonVariants(), "mt-6")} href="/products">
         <ArrowLeft className="size-4" />
         Quay lại sản phẩm
       </Link>

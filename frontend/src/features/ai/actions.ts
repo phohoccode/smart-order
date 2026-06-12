@@ -1,6 +1,6 @@
 ﻿'use server';
 
-import { API_BASE_URL } from '@/lib/api';
+import { API_BASE_URL, createApiRequestError } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { AiRecommendationResponse } from './types';
 
@@ -24,8 +24,7 @@ export async function recommendProductAction(message: string) {
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || `Request failed: ${response.status}`);
+    throw await createApiRequestError(response);
   }
 
   return response.json() as Promise<AiRecommendationResponse>;

@@ -1,14 +1,16 @@
-﻿import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import Link from "next/link";
+import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { updateMyProfileAction } from "@/features/customers/actions";
-import { getMyProfile } from "@/features/customers/api";
 import { CustomerProfileForm } from "@/features/customers/customer-profile-form";
-import { requireCustomerSession } from '@/lib/server-route-guards';
+import { getMyProfile } from "@/features/customers/api";
+import { requireCustomerSession } from "@/lib/server-route-guards";
+import { MapPinned, UserRound } from "lucide-react";
 
 export default async function ProfilePage() {
-  await requireCustomerSession('/profile');
+  await requireCustomerSession("/profile");
   const customer = await getMyProfile();
   const defaultAddress = customer.addresses.find(
     (address) => address.isDefault,
@@ -16,12 +18,17 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <AppBreadcrumb
+        items={[{ label: "Trang chủ", href: "/" }, { label: "Hồ sơ" }]}
+      />
       <PageHeader
+        icon={UserRound}
         actions={
           <Link
             className={buttonVariants({ variant: "outline" })}
             href="/profile/addresses"
           >
+            <MapPinned />
             Quản lý địa chỉ
           </Link>
         }
@@ -30,7 +37,7 @@ export default async function ProfilePage() {
       />
       <div className="flex flex-wrap gap-2 text-sm">
         <StatusBadge tone={customer.isVip ? "warning" : "neutral"}>
-          {customer.isVip ? "VIP" : "Standard"}
+          {customer.isVip ? "VIP" : "Thường"}
         </StatusBadge>
         <StatusBadge>{customer.status}</StatusBadge>
       </div>
@@ -58,6 +65,3 @@ export default async function ProfilePage() {
     </div>
   );
 }
-
-
-

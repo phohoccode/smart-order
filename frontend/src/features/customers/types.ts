@@ -32,6 +32,16 @@ export type CustomerAddress = {
   updatedAt: string;
 };
 
+export type PaginatedCustomerAddress = {
+  items: CustomerAddress[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type CustomerProfile = {
   id: string;
   userId: string;

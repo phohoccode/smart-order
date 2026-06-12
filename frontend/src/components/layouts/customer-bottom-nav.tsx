@@ -20,23 +20,23 @@ function isItemActive(pathname: string, prefixes: string[]) {
 
 export function CustomerBottomNav({
   aiEnabled = true,
-  initialCartCount,
+  initialCartItemCount,
 }: {
   aiEnabled?: boolean;
-  initialCartCount: number;
+  initialCartItemCount: number;
 }) {
   const pathname = usePathname();
-  const [cartCount, setCartCount] = useState(initialCartCount);
+  const [cartItemCount, setCartItemCount] = useState(initialCartItemCount);
   const navItems = aiEnabled
     ? bottomNavItems
     : bottomNavItems.filter((item) => item.href !== "/ai");
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
-      const detail = (event as CustomEvent<{ itemCount?: number }>).detail;
+      const detail = (event as CustomEvent<{ cartItemCount?: number }>).detail;
 
-      if (typeof detail?.itemCount === "number") {
-        setCartCount(detail.itemCount);
+      if (typeof detail?.cartItemCount === "number") {
+        setCartItemCount(detail.cartItemCount);
       }
     }
 
@@ -64,9 +64,9 @@ export function CustomerBottomNav({
             >
               <span className="relative">
                 <Icon className={cn("size-5", isActive ? "text-primary" : "text-muted-foreground")} />
-                {isCart && cartCount > 0 ? (
+                {isCart && cartItemCount > 0 ? (
                   <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
-                    {cartCount > 99 ? "99+" : cartCount}
+                    {cartItemCount > 99 ? "99+" : cartItemCount}
                   </span>
                 ) : null}
               </span>

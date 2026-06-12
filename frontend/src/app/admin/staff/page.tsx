@@ -10,6 +10,11 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AdminStatusFilterForm } from "@/components/admin/admin-filter-forms";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import {
+  attendanceStatusLabel,
+  getLabel,
+  userStatusLabel,
+} from "@/constants/labels";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -65,6 +70,7 @@ export default async function StaffPage({
       />
       <AdminStatusFilterForm
         initialStatus={params.status ?? ""}
+        statusLabels={userStatusLabel}
         statuses={statuses}
       />
       <div className="overflow-hidden rounded-lg border">
@@ -94,22 +100,22 @@ export default async function StaffPage({
                     </div>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    <div>{member.email ?? "No email"}</div>
-                    <div>{member.phone ?? "No phone"}</div>
+                    <div>{member.email ?? "Không có email"}</div>
+                    <div>{member.phone ?? "Không có số điện thoại"}</div>
                   </td>
                   <td className="px-4 py-3">
-                    {member.userPermission?.length
-                      ? `${member.userPermission.length} permissions`
-                      : "No custom permissions"}
+                    {member.userPermissions?.length
+                      ? `${member.userPermissions.length} quyền`
+                      : "Không có quyền hạn"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {latestAttendance
-                      ? `${latestAttendance.status} - ${new Date(latestAttendance.checkInAt).toLocaleDateString()}`
-                      : "No attendance"}
+                      ? `${getLabel(attendanceStatusLabel, latestAttendance.status)} - ${new Date(latestAttendance.checkInAt).toLocaleDateString()}`
+                      : "Không có điểm danh"}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge tone={statusTone(member.status)}>
-                      {member.status}
+                      {getLabel(userStatusLabel, member.status)}
                     </StatusBadge>
                   </td>
                   <td className="px-4 py-3">

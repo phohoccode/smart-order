@@ -1,43 +1,57 @@
-﻿"use client";
+"use client";
 
-import { Minus, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
+import { CheckCircle, Filter, Minus, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
-import { SubmitButton } from "@/components/shared/loading-button";
+import { CustomerPagination } from "@/components/shared/customer-pagination";
+import { LoadingButton } from "@/components/shared/loading-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Category, Product } from "@/features/shop/types";
+import { getLabel, paymentMethodLabel } from "@/constants/labels";
+import type { ActionResult } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
+import type { Order } from "@/features/orders/types";
+import type { Category, PaginatedProduct, Product } from "@/features/shop/types";
 
 type PosItem = { product: Product; quantity: number };
 
 export function PosScreen({
-  categories,
-  products,
   action,
+  categories,
+  initialCategoryId = "",
+  initialSearch = "",
+  products,
 }: {
+  action: (formData: FormData) => Promise<ActionResult<Order>>;
   categories: Category[];
-  products: Product[];
-  action: (formData: FormData) => Promise<void>;
+  initialCategoryId?: string;
+  initialSearch?: string;
+  products: PaginatedProduct;
 }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [items, setProduct] = useState<PosItem[]>([]);
-  const [categoryId, setCategoryId] = useState("");
-  const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState(initialCategoryId);
+  const [search, setSearch] = useState(initialSearch);
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [cashReceived, setCashReceived] = useState("");
+  const [isCreating, startCreateTransition] = useTransition();
+  const [isFiltering, startFilterTransition] = useTransition();
 
-  const filteredProduct = useMemo(
+  const cartItemsByProductId = useMemo(
     () =>
-      products.filter((product) => {
-        const matchesCategory = categoryId
-          ? product.categoryId === categoryId
-          : true;
-        const matchesSearch = search
-          ? product.name.toLowerCase().includes(search.toLowerCase())
-          : true;
-        return matchesCategory && matchesSearch;
-      }),
-    [categoryId, products, search],
+      new Map(
+        items.map((item) => [
+          item.product.id,
+          { quantity: item.quantity },
+        ]),
+      ),
+    [items],
   );
 
   const subtotal = items.reduce(
@@ -48,6 +62,18 @@ export function PosScreen({
     paymentMethod === "CASH"
       ? Math.max(0, Number(cashReceived || 0) - subtotal)
       : 0;
+
+  function updateParams(values: Record<string, string>) {
+    startFilterTransition(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      Object.entries(values).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+        else params.delete(key);
+      });
+      params.set("page", "1");
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    });
+  }
 
   function addProduct(product: Product) {
     setProduct((current) => {
@@ -82,17 +108,40 @@ export function PosScreen({
     );
   }
 
+  function handleCreateOrder(formData: FormData) {
+    startCreateTransition(async () => {
+      const result = await action(formData);
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success(result.message ?? "Đã tạo đơn tại quầy.");
+      const order = result.data;
+      if (!order) return;
+
+      if (order.paymentMethod === "QR" || order.paymentMethod === "PAYOS") {
+        router.push(`/staff/orders/${order.id}/payment`);
+      } else {
+        router.push(`/staff/orders/${order.id}`);
+      }
+    });
+  }
+
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
       <section className="space-y-4">
-        <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_220px]">
+        <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_220px_auto]">
           <Input
+            disabled={isFiltering}
             placeholder="Tìm kiếm sản phẩm"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
           <select
             className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
+            disabled={isFiltering}
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
           >
@@ -103,35 +152,68 @@ export function PosScreen({
               </option>
             ))}
           </select>
+          <LoadingButton
+            loading={isFiltering}
+            loadingText="Đang lọc..."
+            onClick={() => updateParams({ categoryId, search })}
+            type="button"
+          >
+            <Filter className="size-4" />
+            Lọc
+          </LoadingButton>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProduct.map((product) => (
-            <button
-              className="rounded-lg border p-4 text-left transition-colors hover:bg-muted"
-              key={product.id}
-              type="button"
-              onClick={() => addProduct(product)}
-            >
-              <div className="font-medium">{product.name}</div>
-              <div className="mt-1 text-sm text-muted-foreground">
-                {product.category.name}
-              </div>
-              <div className="mt-3 flex items-center justify-between text-sm">
-                <span>{Number(product.price).toLocaleString()} VND</span>
-                <span>Stock {product.stock}</span>
-              </div>
-            </button>
-          ))}
-          {!filteredProduct.length ? (
+          {products.items.map((product) => {
+            const selectedItem = cartItemsByProductId.get(product.id);
+            const isSelected = Boolean(selectedItem);
+
+            return (
+              <button
+                className={cn(
+                  "relative rounded-lg border p-4 text-left transition-colors hover:bg-muted",
+                  isSelected &&
+                    "border-primary bg-orange-50/60 ring-1 ring-primary/30",
+                )}
+                key={product.id}
+                type="button"
+                onClick={() => addProduct(product)}
+              >
+                {isSelected ? (
+                  <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground">
+                    <CheckCircle className="size-3" />
+                    Đã chọn
+                    {selectedItem?.quantity ? ` x${selectedItem.quantity}` : ""}
+                  </div>
+                ) : null}
+                <div className="pr-24 font-medium">{product.name}</div>
+                <div className="mt-1 text-sm text-muted-foreground">
+                  {product.category.name}
+                </div>
+                <div className="mt-3 flex items-center justify-between text-sm">
+                  <span>{Number(product.price).toLocaleString()} VND</span>
+                  <span>Tồn kho {product.stock}</span>
+                </div>
+              </button>
+            );
+          })}
+          {!products.items.length ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-              No products found.
+              Không tìm thấy sản phẩm.
             </div>
           ) : null}
         </div>
+        <CustomerPagination
+          itemLabel="sản phẩm"
+          limit={products.meta.limit}
+          limitOptions={[12, 24, 48]}
+          page={products.meta.page}
+          total={products.meta.total}
+          totalPages={products.meta.totalPages}
+        />
       </section>
       <aside className="space-y-4 rounded-lg border p-4 xl:sticky xl:top-20 xl:h-fit">
         <div className="text-base font-semibold">Giỏ tại quầy</div>
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-96 overflow-y-auto">
           {items.map((item) => (
             <div className="rounded-lg border p-3" key={item.product.id}>
               <div className="flex items-start justify-between gap-3">
@@ -181,11 +263,11 @@ export function PosScreen({
           ))}
           {!items.length ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-              Select products to start an order.
+              Chọn sản phẩm để bắt đầu tạo đơn.
             </div>
           ) : null}
         </div>
-        <form action={action} className="space-y-4">
+        <form action={handleCreateOrder} className="space-y-4">
           <input
             name="itemsJson"
             type="hidden"
@@ -197,7 +279,7 @@ export function PosScreen({
             )}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input name="customerName" placeholder="Name khách hàng" />
+            <Input name="customerName" placeholder="Tên khách hàng" />
             <Input name="customerPhone" placeholder="Số điện thoại" />
           </div>
           <select
@@ -214,8 +296,8 @@ export function PosScreen({
             value={paymentMethod}
             onChange={(event) => setPaymentMethod(event.target.value)}
           >
-            <option value="CASH">Cash</option>
-            <option value="QR">QR</option>
+            <option value="CASH">{getLabel(paymentMethodLabel, "CASH")}</option>
+            <option value="QR">{getLabel(paymentMethodLabel, "QR")}</option>
           </select>
           {paymentMethod === "CASH" ? (
             <Input
@@ -230,33 +312,32 @@ export function PosScreen({
           <Textarea name="note" placeholder="Ghi chú đơn hàng" />
           <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
             <div className="flex justify-between">
-              <span>Total</span>
+              <span>Tổng tiền</span>
               <span className="font-semibold">
                 {subtotal.toLocaleString()} VND
               </span>
             </div>
             {paymentMethod === "CASH" ? (
               <div className="flex justify-between">
-                <span>Change</span>
+                <span>Tiền thừa</span>
                 <span>{change.toLocaleString()} VND</span>
               </div>
             ) : null}
           </div>
-          <SubmitButton
+          <LoadingButton
             className="w-full"
             disabled={
               !items.length ||
               (paymentMethod === "CASH" && Number(cashReceived || 0) < subtotal)
             }
+            loading={isCreating}
             loadingText="Đang tạo đơn..."
             type="submit"
           >
             Tạo đơn
-          </SubmitButton>
+          </LoadingButton>
         </form>
       </aside>
     </div>
   );
 }
-
-

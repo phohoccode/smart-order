@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { updateStaffPermissionAction } from "@/features/staff/actions";
 import { getPermission, getStaffMember } from "@/features/staff/api";
+import { getLabel, permissionsLabel } from "@/constants/labels";
 
 export default async function StaffPermissionPage({
   params,
@@ -18,18 +19,18 @@ export default async function StaffPermissionPage({
     getPermission(),
   ]);
   const selectedPermissionIds = new Set(
-    staff.userPermission?.map((item) => item.permission.id),
+    staff.userPermissions?.map((item) => item.permission.id),
   );
 
   return (
     <div className="space-y-6">
       <PageHeader
         description={`Cấp quyền riêng cho ${staff.name}.`}
-        title="Permission nhân viên"
+        title="Quyền hạn nhân viên"
       />
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Permission</CardTitle>
+          <CardTitle className="text-base">Quyền hạn</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -50,7 +51,7 @@ export default async function StaffPermissionPage({
                   <span className="space-y-1">
                     <span className="block font-medium">{permission.code}</span>
                     <span className="block text-muted-foreground">
-                      {permission.description ?? permission.name}
+                      {getLabel(permissionsLabel, permission.code)}
                     </span>
                   </span>
                 </label>
