@@ -1,10 +1,8 @@
 ﻿import Link from "next/link";
 import {
   Bot,
-  CheckCircle2,
   Clock3,
   CreditCard,
-  MapPin,
   PackageCheck,
   ShoppingBag,
   ShoppingCart,
@@ -23,11 +21,20 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { HomeDeliveryZones } from "@/features/customers/home-delivery-zones";
 import { getPublicSettings } from "@/features/settings/api";
 import { getCategories } from "@/services/category.service";
-import { getDeliveryZones } from "@/services/delivery-zone.service";
+import {
+  getDeliveryZones,
+  getPaginatedDeliveryZones,
+} from "@/services/delivery-zone.service";
 import { getProducts } from "@/services/product.service";
-import type { Category, DeliveryZone, Product } from "@/services/types";
+import type {
+  Category,
+  DeliveryZone,
+  PaginatedDeliveryZone,
+  Product,
+} from "@/services/types";
 
 const categoryIcons = [ShoppingBag, Store, PackageCheck, Sparkles];
 
@@ -64,29 +71,48 @@ function resultValue<T>(result: PromiseSettledResult<T>, fallback: T) {
 }
 
 export default async function Home() {
-  const [categoriesResult, productsResult, zonesResult, settingsResult] =
-    await Promise.allSettled([
-      getCategories(),
-      getProducts({ page: "1", limit: "3", sort: "featured" }),
-      getDeliveryZones("true"),
-      getPublicSettings(),
-    ]);
+  const [
+    categoriesResult,
+    productsResult,
+    zonesPreviewResult,
+    zonesAllResult,
+    settingsResult,
+  ] = await Promise.allSettled([
+    getCategories(),
+    getProducts({ page: "1", limit: "3", sort: "featured" }),
+    getPaginatedDeliveryZones({ active: "true", limit: 8, page: 1 }),
+    getDeliveryZones("true"),
+    getPublicSettings(),
+  ]);
 
   const categories = resultValue<Category[]>(categoriesResult, []);
   const products = resultValue(productsResult, {
     items: [],
     meta: { page: 1, limit: 3, total: 0, totalPages: 0 },
   }).items;
-  const deliveryZones = resultValue<DeliveryZone[]>(zonesResult, []);
+  const deliveryZonesPreview = resultValue<PaginatedDeliveryZone>(
+    zonesPreviewResult,
+    {
+      items: [],
+      limit: 8,
+      page: 1,
+      total: 0,
+      totalPages: 0,
+    },
+  );
+  const allDeliveryZones = resultValue<DeliveryZone[]>(zonesAllResult, []);
   const settings = resultValue(settingsResult, null);
   const systemName = settings?.systemDisplayName || settings?.storeName || "SmartOrder";
   const aiEnabled = settings?.aiRecommendationEnabled ?? true;
   const announcement = settings?.customerAnnouncement?.trim();
   const storePaused = settings?.storeStatus && settings.storeStatus !== "OPEN";
 
-  const hasApiError = [categoriesResult, productsResult, zonesResult, settingsResult].some(
-    (result) => result.status === "rejected",
-  );
+  const hasApiError = [
+    categoriesResult,
+    productsResult,
+    zonesPreviewResult,
+    settingsResult,
+  ].some((result) => result.status === "rejected");
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -160,7 +186,7 @@ export default async function Home() {
                   {[
                     [String(categories.length), "Danh mục"],
                     [String(products.length), "Món nổi bật"],
-                    [String(deliveryZones.length), "Khu giao hàng"],
+                    [String(deliveryZonesPreview.total), "Khu giao hàng"],
                   ].map(([value, label]) => (
                     <div
                       className="rounded-lg border bg-card p-3 shadow-sm shadow-stone-950/5"
@@ -315,23 +341,11 @@ export default async function Home() {
               description="Khu vực giao hàng đang bật được lấy từ API delivery zones."
               title="Khu vực giao hàng"
             />
-            <Card>
-              <CardContent className="grid gap-3 sm:grid-cols-2">
-                {deliveryZones.map((zone) => (
-                  <div
-                    className="flex items-center gap-3 rounded-lg border bg-card p-3 shadow-sm shadow-stone-950/5"
-                    key={zone.id}
-                  >
-                    <MapPin className="size-4 text-primary" />
-                    <span className="text-sm font-medium">{zone.name}</span>
-                    <CheckCircle2 className="ml-auto size-4 text-primary" />
-                  </div>
-                ))}
-                {!deliveryZones.length ? (
-                  <EmptyApiBlock text="Chưa có khu vực giao hàng từ API." />
-                ) : null}
-              </CardContent>
-            </Card>
+            <HomeDeliveryZones
+              allZones={allDeliveryZones}
+              previewZones={deliveryZonesPreview.items}
+              total={deliveryZonesPreview.total}
+            />
           </div>
         </section>
       </main>

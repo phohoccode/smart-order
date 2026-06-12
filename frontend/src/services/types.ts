@@ -1,4 +1,4 @@
-﻿export type {
+export type {
   Cart,
   CartItem,
   Category,
@@ -6,4 +6,7 @@
   Product,
   ProductImage,
 } from '@/features/shop/types';
-export type { DeliveryZone } from '@/features/customers/types';
+export type {
+  DeliveryZone,
+  PaginatedDeliveryZone,
+} from '@/features/customers/types';
