@@ -1,9 +1,11 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
+import NextTopLoader from "nextjs-toploader";
+import { AppToaster } from "@/components/shared/app-toaster";
 import { Providers } from "./providers";
 import "./globals.css";
-import NextTopLoader from "nextjs-toploader";
+import "sileo/styles.css";
+import "./sileo-toast.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",
@@ -19,6 +21,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "SmartOrder",
   description: "Hệ thống đặt món và quản lý bán hàng SmartOrder",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({
@@ -27,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistMono.variable} h-full antialiased`}>
+    <html lang="vi" className={`${geistMono.variable} h-full antialiased`}>
       <body
         className={`${plusJakartaSans.variable} min-h-full flex flex-col font-sans`}
       >
@@ -43,7 +53,7 @@ export default function RootLayout({
           shadow="0 0 10px #f97316,0 0 5px #f97316"
         />
         <Providers>{children}</Providers>
-        <Toaster richColors />
+        <AppToaster />
       </body>
     </html>
   );

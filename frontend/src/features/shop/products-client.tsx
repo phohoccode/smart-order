@@ -1,8 +1,8 @@
 ﻿"use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import {
   CheckCircle,
   CircleDollarSign,
@@ -16,7 +16,7 @@ import {
   Tag,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
+import { appToast } from "@/lib/toast";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
@@ -127,7 +127,7 @@ export function ProductClient({
         const message =
           err instanceof Error ? err.message : "Không thể lọc sản phẩm.";
         setError(message);
-        toast.error(message);
+        appToast.error(message);
       }
     });
   }
@@ -155,7 +155,7 @@ export function ProductClient({
           const cart = await removeCartItemAction(current.itemId);
           setCartProduct(mapCartProduct(cart));
           emitCartUpdated(cart);
-          toast.success("Đã xoá sản phẩm khỏi giỏ hàng.");
+          appToast.success("Đã xoá sản phẩm khỏi giỏ hàng.");
         } catch (err) {
           setCartProduct(previous);
           throw err;
@@ -164,13 +164,13 @@ export function ProductClient({
         const cart = await addToCartAction(product.id);
         setCartProduct(mapCartProduct(cart));
         emitCartUpdated(cart);
-        toast.success("Đã thêm sản phẩm vào giỏ hàng.");
+        appToast.success("Đã thêm sản phẩm vào giỏ hàng.");
       }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Không thể cập nhật giỏ hàng.";
       setError(message);
-      toast.error(message);
+      appToast.error(message);
       if (options.throwOnError) throw err;
     } finally {
       setBusyProductIds((value) => {

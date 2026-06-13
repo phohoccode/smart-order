@@ -1,12 +1,12 @@
-﻿'use client';
+﻿"use client";
 
-import { useMemo, useState, useTransition } from 'react';
-import { Loader2, Minus, Plus, ShoppingCart } from 'lucide-react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { addToCartAction } from './actions';
-import { getCartUpdatedEventDetail } from './cart-count';
-import type { Product } from './types';
+import { useMemo, useState, useTransition } from "react";
+import { Loader2, Minus, Plus, ShoppingCart } from "lucide-react";
+import { appToast } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
+import { addToCartAction } from "./actions";
+import { getCartUpdatedEventDetail } from "./cart-count";
+import type { Product } from "./types";
 
 function clampQuantity(value: number, maxQuantity: number) {
   if (maxQuantity <= 0) return 0;
@@ -36,15 +36,15 @@ export function ProductPurchaseCard({
   const [isPending, startTransition] = useTransition();
 
   const helperText = useMemo(() => {
-    if (!isAvailable) return 'Sản phẩm hiện đã hết hàng';
-    if (!canAddMore) return 'Đã đạt số lượng tối đa trong giỏ hàng';
-    return `Có thể đặt tối đa ${maxAddableQuantity.toLocaleString('vi-VN')} sản phẩm`;
+    if (!isAvailable) return "Sản phẩm hiện đã hết hàng";
+    if (!canAddMore) return "Đã đạt số lượng tối đa trong giỏ hàng";
+    return `Có thể đặt tối đa ${maxAddableQuantity.toLocaleString("vi-VN")} sản phẩm`;
   }, [canAddMore, isAvailable, maxAddableQuantity]);
 
   function updateQuantity(nextValue: number) {
     setIsAdded(false);
     if (nextValue > maxAddableQuantity) {
-      toast.error('Số lượng vượt quá tồn kho.');
+      appToast.error("Số lượng vượt quá tồn kho.");
     }
     setQuantity(clampQuantity(nextValue, maxAddableQuantity));
   }
@@ -52,17 +52,17 @@ export function ProductPurchaseCard({
   function addToCart() {
     if (!canAddMore || isPending) return;
     if (quantity > maxAddableQuantity) {
-      toast.error('Số lượng vượt quá tồn kho.');
+      appToast.error("Số lượng vượt quá tồn kho.");
       return;
     }
 
     startTransition(async () => {
       try {
         const formData = new FormData();
-        formData.set('quantity', String(quantity));
+        formData.set("quantity", String(quantity));
         const cart = await addToCartAction(product.id, formData);
         window.dispatchEvent(
-          new CustomEvent('smartorder:cart-updated', {
+          new CustomEvent("smartorder:cart-updated", {
             detail: getCartUpdatedEventDetail(cart),
           }),
         );
@@ -71,13 +71,13 @@ export function ProductPurchaseCard({
         const nextMaxAddableQuantity = Math.max(0, stock - nextCartQuantity);
         setLocalCartQuantity(nextCartQuantity);
         setQuantity(clampQuantity(1, nextMaxAddableQuantity));
-        toast.success('Đã thêm sản phẩm vào giỏ hàng.');
+        appToast.success("Đã thêm sản phẩm vào giỏ hàng.");
       } catch (error) {
-        const rawMessage = error instanceof Error ? error.message : '';
-        const message = rawMessage.includes('Requested quantity exceeds stock')
-          ? 'Số lượng yêu cầu vượt quá tồn kho.'
-          : rawMessage || 'Không thể thêm sản phẩm vào giỏ hàng.';
-        toast.error(message);
+        const rawMessage = error instanceof Error ? error.message : "";
+        const message = rawMessage.includes("Requested quantity exceeds stock")
+          ? "Số lượng yêu cầu vượt quá tồn kho."
+          : rawMessage || "Không thể thêm sản phẩm vào giỏ hàng.";
+        appToast.error(message);
       }
     });
   }
@@ -123,10 +123,10 @@ export function ProductPurchaseCard({
         </div>
         {existingCartQuantity > 0 ? (
           <p className="text-xs text-muted-foreground">
-            Trong giỏ đã có {existingCartQuantity.toLocaleString('vi-VN')} sản phẩm
+            Trong giỏ đã có {existingCartQuantity.toLocaleString("vi-VN")} sản phẩm
           </p>
         ) : null}
-        <p className={canAddMore ? 'text-xs text-muted-foreground' : 'text-sm font-medium text-destructive'}>
+        <p className={canAddMore ? "text-xs text-muted-foreground" : "text-sm font-medium text-destructive"}>
           {helperText}
         </p>
       </div>
@@ -139,12 +139,12 @@ export function ProductPurchaseCard({
       >
         {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCart className="size-4" />}
         {isPending
-          ? 'Đang thêm...'
+          ? "Đang thêm..."
           : !canAddMore
-            ? 'Đã đạt số lượng tối đa'
+            ? "Đã đạt số lượng tối đa"
             : isAdded
-              ? 'Trong giỏ'
-              : 'Thêm vào giỏ'}
+              ? "Trong giỏ"
+              : "Thêm vào giỏ"}
       </Button>
     </div>
   );

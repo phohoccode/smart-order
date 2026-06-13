@@ -1,12 +1,12 @@
-"use client";
+﻿"use client";
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Loader2, Minus, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 
-import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { Button } from "@/components/ui/button";
 import {
   clearCartAction,
   removeCartItemAction,
@@ -67,7 +67,7 @@ export function CartQuantityButton({
         emitCartUpdated(cart);
         router.refresh();
       } catch (error) {
-        toast.error(getCartErrorMessage(error));
+        appToast.error(getCartErrorMessage(error));
       }
     });
   }

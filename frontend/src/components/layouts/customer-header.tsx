@@ -16,6 +16,8 @@ const customerNavProduct = [
   { label: 'Hồ sơ', href: '/profile', icon: UserRound },
 ];
 
+const aiNavItem = { label: 'AI', href: '/ai', icon: Bot };
+
 export function CustomerHeader({
   aiEnabled = true,
   initialCartItemCount,
@@ -44,9 +46,7 @@ export function CustomerHeader({
     return () => window.removeEventListener('smartorder:cart-updated', handleCartUpdated);
   }, []);
 
-  const navItems = aiEnabled
-    ? customerNavProduct
-    : customerNavProduct.filter((item) => item.href !== '/ai');
+  const navItems = aiEnabled ? [...customerNavProduct, aiNavItem] : customerNavProduct;
 
   return (
     <header className="sticky top-0 z-20 border-b bg-card/90 shadow-sm shadow-stone-950/5 backdrop-blur">

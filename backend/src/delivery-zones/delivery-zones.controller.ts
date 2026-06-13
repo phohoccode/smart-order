@@ -11,8 +11,10 @@ import {
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { DeliveryZonesService } from './delivery-zones.service';
@@ -39,15 +41,17 @@ export class DeliveryZonesController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('delivery-zones:manage')
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateDeliveryZoneDto) {
     return this.deliveryZonesService.create(dto, user.id);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('delivery-zones:manage')
   update(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
@@ -57,15 +61,17 @@ export class DeliveryZonesController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('delivery-zones:manage')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.deliveryZonesService.remove(id, user.id);
   }
 
   @Patch(':id/status')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('delivery-zones:manage')
   updateStatus(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,

@@ -3,7 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Clock, Menu, Store } from "lucide-react";
+import {
+  ChartColumn,
+  ClipboardList,
+  Clock,
+  MapPin,
+  Menu,
+  Package,
+  Store,
+  TicketPercent,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 type StaffNavItem = {
   href: string;
-  icon: typeof ClipboardList;
+  icon: LucideIcon;
   label: string;
   permission: string | null;
 };
@@ -28,6 +40,42 @@ const staffNavItems: StaffNavItem[] = [
     href: "/staff/orders",
     icon: ClipboardList,
     permission: "orders:manage",
+  },
+  {
+    label: "Sản phẩm",
+    href: "/staff/products",
+    icon: Package,
+    permission: "products:manage",
+  },
+  {
+    label: "Khách hàng",
+    href: "/staff/customers",
+    icon: Users,
+    permission: "customers:manage",
+  },
+  {
+    label: "Doanh thu",
+    href: "/staff/revenue",
+    icon: ChartColumn,
+    permission: "revenue:view",
+  },
+  {
+    label: "Khu vực giao hàng",
+    href: "/staff/delivery-zones",
+    icon: MapPin,
+    permission: "delivery-zones:manage",
+  },
+  {
+    label: "Khuyến mãi",
+    href: "/staff/promotions",
+    icon: TicketPercent,
+    permission: "promotions:manage",
+  },
+  {
+    label: "Nhân viên",
+    href: "/staff/team",
+    icon: UserCog,
+    permission: "staff:manage",
   },
   {
     label: "Bán hàng tại quầy",
@@ -47,7 +95,7 @@ function getVisibleStaffNavItems(permissions: string[]) {
   const permissionSet = new Set(permissions);
 
   return staffNavItems.filter(
-    (item) => !item.permission || permissionSet.has(item.permission),
+    (item) => item.permission !== null && permissionSet.has(item.permission),
   );
 }
 
@@ -126,7 +174,9 @@ export function StaffMobileSidebar({ permissions }: { permissions: string[] }) {
         side="left"
       >
         <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
-          <SheetTitle className="text-sidebar-foreground">SmartOrder</SheetTitle>
+          <SheetTitle className="text-sidebar-foreground">
+            SmartOrder
+          </SheetTitle>
           <SheetDescription>Khu vực nhân viên</SheetDescription>
         </SheetHeader>
         <StaffNavList

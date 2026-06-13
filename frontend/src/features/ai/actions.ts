@@ -1,12 +1,21 @@
-﻿'use server';
+'use server';
 
 import { API_BASE_URL, createApiRequestError } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { AiRecommendationResponse } from './types';
+import type {
+  AiRecommendationRequest,
+  AiRecommendationResponse,
+} from './types';
 
-export async function recommendProductAction(message: string) {
-  const trimmed = message.trim();
-  if (trimmed.length < 3) {
+export async function recommendProductAction(
+  input: string | AiRecommendationRequest,
+) {
+  const payload =
+    typeof input === 'string'
+      ? { message: input.trim() }
+      : { ...input, message: input.message.trim() };
+
+  if (payload.message.length < 3) {
     throw new Error('Vui lòng mô tả món ăn hoặc đồ uống bạn muốn.');
   }
 
@@ -20,7 +29,7 @@ export async function recommendProductAction(message: string) {
         ? { Authorization: `Bearer ${session.accessToken}` }
         : {}),
     },
-    body: JSON.stringify({ message: trimmed }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
@@ -29,4 +38,3 @@ export async function recommendProductAction(message: string) {
 
   return response.json() as Promise<AiRecommendationResponse>;
 }
-

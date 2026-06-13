@@ -1,8 +1,8 @@
 import { Bot } from 'lucide-react';
-import { AiChatWidget } from '@/components/customer/ai-chat-widget';
 import { AppBreadcrumb } from '@/components/shared/app-breadcrumb';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
+import { AiRecommendationPage } from '@/features/ai/ai-recommendation-page';
 import { getPublicSettings } from '@/features/settings/api';
 
 export default async function Page() {
@@ -18,17 +18,12 @@ export default async function Page() {
         ]}
       />
       <PageHeader
-        description="Gợi ý món phù hợp theo khẩu vị, ngân sách và nhu cầu của bạn."
+        description="Tìm món phù hợp theo khẩu vị, ngân sách và nhu cầu của bạn."
         icon={Bot}
         title="AI tư vấn món"
       />
       {aiEnabled ? (
-        <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-          Nhấn nút{' '}
-          <span className="font-medium text-foreground">Gợi ý AI</span> ở góc
-          dưới để bắt đầu trò chuyện với trợ lý thực đơn.
-          <AiChatWidget />
-        </div>
+        <AiRecommendationPage />
       ) : (
         <EmptyState
           description="Vui lòng quay lại sau hoặc liên hệ cửa hàng để được hỗ trợ chọn món."

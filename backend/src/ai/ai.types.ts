@@ -1,3 +1,5 @@
+import { ProductStatus } from '@prisma/client';
+
 export type AiRecommendedProduct = {
   id: string;
   name: string;
@@ -5,6 +7,7 @@ export type AiRecommendedProduct = {
   description: string | null;
   price: number;
   stock: number;
+  status: ProductStatus;
   categoryName: string;
   imageUrl: string | null;
   reason: string;

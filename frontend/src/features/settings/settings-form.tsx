@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Resolver, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -249,7 +249,7 @@ export function SettingsForm({
 
   async function onSubmit(values: SystemSettings) {
     if (!token) {
-      toast.error("Bạn cần đăng nhập bằng tài khoản quản trị.");
+      appToast.error("Bạn cần đăng nhập bằng tài khoản quản trị.");
       return;
     }
 
@@ -257,9 +257,9 @@ export function SettingsForm({
     try {
       const saved = await updateSettings(token, values);
       form.reset({ ...defaultValues, ...saved });
-      toast.success("Lưu cài đặt thành công.");
+      appToast.success("Lưu cài đặt thành công.");
     } catch (error) {
-      toast.error(
+      appToast.error(
         error instanceof Error ? error.message : "Lưu cài đặt thất bại.",
       );
     } finally {

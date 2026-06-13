@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { CheckCircle, Filter, Minus, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { CustomerPagination } from "@/components/shared/customer-pagination";
@@ -113,11 +113,11 @@ export function PosScreen({
       const result = await action(formData);
 
       if (!result.success) {
-        toast.error(result.error);
+        appToast.error(result.error);
         return;
       }
 
-      toast.success(result.message ?? "Đã tạo đơn tại quầy.");
+      appToast.success(result.message ?? "Đã tạo đơn tại quầy.");
       const order = result.data;
       if (!order) return;
 

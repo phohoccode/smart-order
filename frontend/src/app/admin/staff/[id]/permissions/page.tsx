@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,6 +29,13 @@ export default async function StaffPermissionPage({
         description={`Cấp quyền riêng cho ${staff.name}.`}
         title="Quyền hạn nhân viên"
       />
+      <Alert>
+        <AlertTitle>Lưu ý phiên đăng nhập</AlertTitle>
+        <AlertDescription>
+          Sau khi cập nhật quyền, nhân viên cần đăng xuất và đăng nhập lại để
+          JWT/session nhận danh sách quyền mới.
+        </AlertDescription>
+      </Alert>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Quyền hạn</CardTitle>

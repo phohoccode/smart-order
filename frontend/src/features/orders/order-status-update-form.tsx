@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 
 import { LoadingButton } from "@/components/shared/loading-button";
 import { Input } from "@/components/ui/input";
@@ -35,11 +35,11 @@ export function OrderStatusUpdateForm({
       const result = await updateOrderStatusAction(orderId, formData);
 
       if (!result.success) {
-        toast.error(result.error);
+        appToast.error(result.error);
         return;
       }
 
-      toast.success(result.message ?? "Đã cập nhật trạng thái đơn hàng.");
+      appToast.success(result.message ?? "Đã cập nhật trạng thái đơn hàng.");
       router.refresh();
     });
   }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CustomerCartSync } from '@/components/layouts/customer-cart-sync';
 import { CustomerBottomNav } from '@/components/layouts/customer-bottom-nav';
 import { CustomerHeader } from '@/components/layouts/customer-header';
 import { getPublicSettings } from '@/features/settings/api';
@@ -25,6 +26,7 @@ export default async function CustomerLayout({ children }: { children: ReactNode
         isSignedIn={Boolean(session)}
         systemName={systemName}
       />
+      <CustomerCartSync />
       <main className="pb-24 md:pb-0">{children}</main>
       <CustomerBottomNav aiEnabled={aiEnabled} initialCartItemCount={cartItemCount} />
     </div>

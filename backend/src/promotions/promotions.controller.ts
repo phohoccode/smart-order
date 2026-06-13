@@ -11,8 +11,10 @@ import {
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { ApplyPromotionDto } from './dto/apply-promotion.dto';
@@ -26,7 +28,9 @@ export class PromotionsController {
   constructor(private readonly promotionsService: PromotionsService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('promotions:manage')
   findAll(@Query('active') active?: string) {
     return this.promotionsService.findAll(active);
   }
@@ -38,19 +42,25 @@ export class PromotionsController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('promotions:manage')
   create(@CurrentUser() user: AuthUser, @Body() dto: CreatePromotionDto) {
     return this.promotionsService.create(dto, user.id);
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('promotions:manage')
   findOne(@Param('id') id: string) {
     return this.promotionsService.findOne(id);
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('promotions:manage')
   update(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
@@ -60,7 +70,9 @@ export class PromotionsController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('promotions:manage')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.promotionsService.remove(id, user.id);
   }

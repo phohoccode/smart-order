@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 
 import { LoadingButton } from "@/components/shared/loading-button";
 import { checkInAction, checkOutAction } from "./actions";
@@ -22,10 +22,10 @@ export function AttendanceActions({
     startCheckIn(async () => {
       const result = await checkInAction();
       if (!result.success) {
-        toast.error(result.error);
+        appToast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Đã vào ca.");
+      appToast.success(result.message ?? "Đã vào ca.");
       router.refresh();
     });
   }
@@ -34,10 +34,10 @@ export function AttendanceActions({
     startCheckOut(async () => {
       const result = await checkOutAction();
       if (!result.success) {
-        toast.error(result.error);
+        appToast.error(result.error);
         return;
       }
-      toast.success(result.message ?? "Đã ra ca.");
+      appToast.success(result.message ?? "Đã ra ca.");
       router.refresh();
     });
   }

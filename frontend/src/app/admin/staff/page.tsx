@@ -23,6 +23,7 @@ import {
   updateStaffStatusAction,
 } from "@/features/staff/actions";
 import { getStaff } from "@/features/staff/api";
+import { StaffPermissionToast } from "@/features/staff/staff-permission-toast";
 import type { UserStatus } from "@/features/staff/types";
 
 const statuses: Array<UserStatus | "ALL"> = [
@@ -48,6 +49,7 @@ export default async function StaffPage({
 
   return (
     <div className="space-y-6">
+      {params.permissionsUpdated === "1" ? <StaffPermissionToast /> : null}
       <PageHeader
         icon={Users}
         actions={

@@ -3,7 +3,11 @@ import { ProductStatus } from '@prisma/client';
 import type { AuthUser } from '../common/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
-import { RecommendProductsDto } from './dto/recommend-products.dto';
+import {
+  AiBudget,
+  AiFoodType,
+  RecommendProductsDto,
+} from './dto/recommend-products.dto';
 import { AiRecommendationResponse, AiRecommendedProduct } from './ai.types';
 
 const stopWords = new Set([
@@ -25,12 +29,16 @@ const stopWords = new Set([
   'tim',
   'goi',
   'y',
+  'phu',
+  'hop',
+  'nguoi',
 ]);
 
 type RecommendationIntent = {
   broadDrink: boolean;
   cheap: boolean;
   coffee: boolean;
+  combo: boolean;
   featured: boolean;
   light: boolean;
   snack: boolean;
@@ -50,7 +58,9 @@ export class AiService {
   ): Promise<AiRecommendationResponse> {
     const settings = await this.settingsService.findAll();
     if (!settings.aiRecommendationEnabled) {
-      throw new BadRequestException('Tính năng AI tư vấn hiện đang tạm tắt.');
+      throw new BadRequestException(
+        'Tính năng AI tư vấn hiện đang tạm tắt.',
+      );
     }
 
     const products = await this.prisma.product.findMany({
@@ -65,17 +75,18 @@ export class AiService {
         images: { orderBy: { sortOrder: 'asc' }, take: 1 },
       },
       orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-      take: 80,
+      take: 100,
     });
 
     const message = this.normalize(dto.message);
-    const requestedMaxPrice = this.extractMaxPrice(message);
-    const intent = this.detectIntent(message);
+    const requestedMaxPrice =
+      this.getBudgetMaxPrice(dto.budget) ?? this.extractMaxPrice(message);
+    const intent = this.applySelectedFoodType(
+      this.detectIntent(message),
+      dto.foodType,
+    );
+    const peopleCount = this.resolvePeopleCount(dto.peopleCount, message);
     const keywords = this.extractKeywords(message);
-    const hasMeaningfulSignal =
-      requestedMaxPrice !== null ||
-      Object.values(intent).some(Boolean) ||
-      keywords.length > 0;
 
     const ranked = products
       .map((product) => {
@@ -91,21 +102,26 @@ export class AiService {
         if (requestedMaxPrice !== null && price > requestedMaxPrice) {
           return { product, score: Number.NEGATIVE_INFINITY };
         }
-        if (requestedMaxPrice !== null && price <= requestedMaxPrice)
+
+        if (requestedMaxPrice !== null && price <= requestedMaxPrice) {
           score += 12;
-        if (intent.cheap) score += Math.max(0, 8 - price / 10000);
+        }
+        if (intent.cheap) score += Math.max(0, 10 - price / 10000);
+        if (peopleCount > 1) score += product.isFeatured ? 4 : 1;
         if (product.isFeatured) score += 2;
 
         if (
           intent.coffee &&
           this.containsAny(searchable, ['coffee', 'cafe', 'ca phe'])
-        )
+        ) {
           score += 18;
+        }
         if (
           intent.tea &&
           this.containsAny(searchable, ['tea', 'tra', 'milk tea'])
-        )
+        ) {
           score += 18;
+        }
         if (
           intent.snack &&
           this.containsAny(searchable, [
@@ -114,9 +130,11 @@ export class AiService {
             'banh',
             'flan',
             'dessert',
+            'cake',
           ])
-        )
+        ) {
           score += 18;
+        }
         if (
           intent.broadDrink &&
           this.containsAny(searchable, [
@@ -127,9 +145,12 @@ export class AiService {
             'tra',
             'juice',
             'drink',
+            'soda',
+            'nuoc',
           ])
-        )
-          score += 8;
+        ) {
+          score += 10;
+        }
         if (
           intent.light &&
           this.containsAny(searchable, [
@@ -139,10 +160,13 @@ export class AiService {
             'tra',
             'juice',
             'flan',
+            'banh',
           ])
-        )
+        ) {
           score += 8;
+        }
         if (intent.featured && product.isFeatured) score += 14;
+        if (intent.combo && product.isFeatured) score += 5;
         if (
           message.includes('it ngot') &&
           this.containsAny(searchable, [
@@ -152,13 +176,15 @@ export class AiService {
             'coffee',
             'ca phe',
           ])
-        )
+        ) {
           score += 6;
+        }
         if (
           message.includes('cay') &&
           this.containsAny(searchable, ['cay', 'spicy'])
-        )
+        ) {
           score += 6;
+        }
 
         return { product, score };
       })
@@ -170,19 +196,25 @@ export class AiService {
             ? Number(a.product.price) - Number(b.product.price)
             : Number(b.product.isFeatured) - Number(a.product.isFeatured)),
       )
-      .slice(0, 5);
+      .slice(0, peopleCount > 1 ? Math.min(8, peopleCount * 3) : 5);
 
     const fallbackRanked =
-      !ranked.length && hasMeaningfulSignal && (intent.featured || intent.cheap)
+      !ranked.length &&
+      (intent.featured || intent.cheap || intent.combo || peopleCount > 1)
         ? products
+            .filter((product) =>
+              requestedMaxPrice === null
+                ? true
+                : Number(product.price) <= requestedMaxPrice,
+            )
             .map((product) => ({
               product,
               score:
-                (product.isFeatured ? 4 : 0) -
+                (product.isFeatured ? 6 : 0) -
                 (intent.cheap ? Number(product.price) / 10000 : 0),
             }))
             .sort((a, b) => b.score - a.score)
-            .slice(0, 5)
+            .slice(0, peopleCount > 1 ? Math.min(8, peopleCount * 3) : 5)
         : [];
 
     const selected = (ranked.length ? ranked : fallbackRanked).map(
@@ -193,6 +225,7 @@ export class AiService {
         description: product.description,
         price: Number(product.price),
         stock: product.stock,
+        status: product.status,
         categoryName: product.category.name,
         imageUrl: product.images[0]?.imageUrl ?? null,
         reason: this.buildReason(
@@ -200,6 +233,7 @@ export class AiService {
           requestedMaxPrice,
           Number(product.price),
           intent,
+          peopleCount,
         ),
       }),
     );
@@ -209,6 +243,7 @@ export class AiService {
         selected.length,
         requestedMaxPrice,
         Boolean(fallbackRanked.length),
+        peopleCount,
       ),
       products: selected,
     };
@@ -217,7 +252,7 @@ export class AiService {
       data: {
         customerId: user?.id,
         prompt: dto.message,
-        response: response,
+        response,
       },
     });
 
@@ -229,6 +264,7 @@ export class AiService {
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
       .replace(/[^a-z0-9\s]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -255,6 +291,19 @@ export class AiService {
     return Number.isFinite(value) ? value : null;
   }
 
+  private getBudgetMaxPrice(budget?: AiBudget) {
+    switch (budget) {
+      case AiBudget.UNDER_30000:
+        return 30000;
+      case AiBudget.UNDER_50000:
+        return 50000;
+      case AiBudget.UNDER_100000:
+        return 100000;
+      default:
+        return null;
+    }
+  }
+
   private detectIntent(message: string): RecommendationIntent {
     return {
       broadDrink: this.containsAny(message, [
@@ -270,6 +319,7 @@ export class AiService {
         'tiet kiem',
       ]),
       coffee: this.containsAny(message, ['ca phe', 'cafe', 'coffee']),
+      combo: this.containsAny(message, ['combo', '2 nguoi', 'hai nguoi']),
       featured: this.containsAny(message, [
         'ban chay',
         'noi bat',
@@ -288,6 +338,28 @@ export class AiService {
     };
   }
 
+  private applySelectedFoodType(
+    intent: RecommendationIntent,
+    foodType?: AiFoodType,
+  ) {
+    if (!foodType || foodType === AiFoodType.ALL) return intent;
+
+    return {
+      ...intent,
+      broadDrink: intent.broadDrink || foodType === AiFoodType.DRINK,
+      snack: intent.snack || foodType === AiFoodType.SNACK,
+      coffee: intent.coffee || foodType === AiFoodType.COFFEE,
+      tea: intent.tea || foodType === AiFoodType.TEA,
+    };
+  }
+
+  private resolvePeopleCount(value: number | undefined, message: string) {
+    if (value && value > 0) return value;
+    if (this.containsAny(message, ['3 nguoi', '4 nguoi', '3 4 nguoi'])) return 4;
+    if (this.containsAny(message, ['combo', '2 nguoi', 'hai nguoi'])) return 2;
+    return 1;
+  }
+
   private containsAny(value: string, keywords: string[]) {
     return keywords.some((keyword) => value.includes(keyword));
   }
@@ -297,12 +369,19 @@ export class AiService {
     maxPrice: number | null,
     price: number,
     intent: RecommendationIntent,
+    peopleCount: number,
   ) {
-    if (maxPrice && price <= maxPrice)
+    if (maxPrice && price <= maxPrice) {
       return 'Phù hợp với ngân sách bạn yêu cầu.';
+    }
     if (intent.coffee) return 'Phù hợp với nhu cầu tìm món cà phê.';
     if (intent.tea) return 'Phù hợp với nhu cầu tìm món trà.';
-    if (intent.snack || intent.light) return 'Phù hợp với nhu cầu món ăn nhẹ.';
+    if (intent.snack || intent.light) {
+      return 'Phù hợp với nhu cầu món ăn nhẹ.';
+    }
+    if (peopleCount > 1) {
+      return 'Phù hợp để chọn chung cho nhóm nhỏ.';
+    }
     if (intent.featured) return 'Đây là món nổi bật đang còn hàng.';
     if (score > 0) return 'Có thông tin khớp với yêu cầu của bạn.';
     return 'Gợi ý phổ biến đang còn hàng.';
@@ -312,11 +391,16 @@ export class AiService {
     count: number,
     maxPrice: number | null,
     isFallback: boolean,
+    peopleCount: number,
   ) {
-    if (!count)
+    if (!count) {
       return 'Mình chưa tìm thấy món thật sự phù hợp, bạn có thể mô tả rõ hơn.';
+    }
     if (maxPrice) {
       return `Mình tìm thấy ${count} món còn hàng phù hợp với ngân sách của bạn.`;
+    }
+    if (peopleCount > 1) {
+      return `Mình gợi ý ${count} món phù hợp để chọn cho ${peopleCount === 4 ? '3-4' : peopleCount} người.`;
     }
     if (isFallback) {
       return `Mình chưa tìm thấy kết quả khớp thật rõ, dưới đây là ${count} gợi ý phổ biến.`;

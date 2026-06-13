@@ -58,7 +58,7 @@ export async function updateStaffPermissionAction(id: string, formData: FormData
   const permissionIds = formData.getAll('permissionIds').map((value) => value.toString());
   await updateStaffPermission(id, permissionIds);
   revalidatePath('/admin/staff');
-  redirect('/admin/staff');
+  redirect('/admin/staff?permissionsUpdated=1');
 }
 
 export async function checkInAction(): Promise<ActionResult> {

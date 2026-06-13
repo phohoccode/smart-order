@@ -9,8 +9,10 @@
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CustomersService } from './customers.service';
@@ -35,31 +37,41 @@ export class CustomersController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('customers:manage')
   findAll(@Query('vip') vip?: string) {
     return this.customersService.findAll(vip);
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('customers:manage')
   findOne(@Param('id') id: string) {
     return this.customersService.findOne(id);
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('customers:manage')
   update(@Param('id') id: string, @Body() dto: UpdateCustomerDto) {
     return this.customersService.update(id, dto);
   }
 
   @Patch(':id/vip')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('customers:manage')
   updateVip(@Param('id') id: string, @Body() dto: UpdateCustomerVipDto) {
     return this.customersService.updateVip(id, dto);
   }
 
   @Get(':id/orders')
-  @Roles(UserRole.ADMIN)
+  @UseGuards(PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('customers:manage')
   findOrders(@Param('id') id: string) {
     return this.customersService.findOrders(id);
   }

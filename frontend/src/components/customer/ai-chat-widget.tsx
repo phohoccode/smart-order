@@ -1,21 +1,21 @@
-﻿'use client';
+﻿"use client";
 
-import Link from 'next/link';
-import { useEffect, useState, useTransition } from 'react';
-import { toast } from 'sonner';
-import { Bot, Loader2, MessageCircle, Minus, Plus, ShoppingCart, X } from 'lucide-react';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { addToCartAction, getCartAction } from '@/features/shop/actions';
-import { getCartUpdatedEventDetail } from '@/features/shop/cart-count';
-import { recommendProductAction } from '@/features/ai/actions';
-import type { AiRecommendationResponse } from '@/features/ai/types';
-import { getErrorMessage } from '@/lib/api-error';
-import { cn } from '@/lib/utils';
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import { appToast } from "@/lib/toast";
+import { Bot, Loader2, MessageCircle, Minus, Plus, ShoppingCart, X } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { addToCartAction, getCartAction } from "@/features/shop/actions";
+import { getCartUpdatedEventDetail } from "@/features/shop/cart-count";
+import { recommendProductAction } from "@/features/ai/actions";
+import type { AiRecommendationResponse } from "@/features/ai/types";
+import { getErrorMessage } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
 
 export function AiChatWidget() {
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const [result, setResult] = useState<AiRecommendationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cartProductIds, setCartProductIds] = useState<Set<string>>(
@@ -33,7 +33,7 @@ export function AiChatWidget() {
         if (ignore) return;
         setCartProductIds(new Set(cart.items.map((item) => item.productId)));
         window.dispatchEvent(
-          new CustomEvent('smartorder:cart-updated', {
+          new CustomEvent("smartorder:cart-updated", {
             detail: getCartUpdatedEventDetail(cart),
           }),
         );
@@ -54,9 +54,9 @@ export function AiChatWidget() {
         const data = await recommendProductAction(message);
         setResult(data);
       } catch (err) {
-        const text = getErrorMessage(err) || 'Không thể gợi ý sản phẩm.';
+        const text = getErrorMessage(err) || "Không thể gợi ý sản phẩm.";
         setError(text);
-        toast.error(text);
+        appToast.error(text);
       }
     });
   }
@@ -71,17 +71,17 @@ export function AiChatWidget() {
       try {
         const cart = await addToCartAction(productId);
         window.dispatchEvent(
-          new CustomEvent('smartorder:cart-updated', {
+          new CustomEvent("smartorder:cart-updated", {
             detail: getCartUpdatedEventDetail(cart),
           }),
         );
         setCartProductIds(new Set(cart.items.map((item) => item.productId)));
-        toast.success('Đã thêm sản phẩm vào giỏ hàng.');
+        appToast.success("Đã thêm sản phẩm vào giỏ hàng.");
       } catch (err) {
         const text =
-          getErrorMessage(err) || 'Không thể thêm sản phẩm vào giỏ hàng.';
+          getErrorMessage(err) || "Không thể thêm sản phẩm vào giỏ hàng.";
         setError(text);
-        toast.error(text);
+        appToast.error(text);
       } finally {
         setAddingProductIds((value) => {
           const next = { ...value };
@@ -101,7 +101,7 @@ export function AiChatWidget() {
               <Bot className="size-4" />
               Trợ lý thực đơn
             </div>
-            <Button aria-label="Đóng assistant" size="icon" variant="ghost" onClick={() => setOpen(false)}>
+            <Button aria-label="Đóng trợ lý" size="icon" variant="ghost" onClick={() => setOpen(false)}>
               <X className="size-4" />
             </Button>
           </div>
@@ -144,20 +144,20 @@ export function AiChatWidget() {
                             <div className="text-xs text-muted-foreground">{product.categoryName}</div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold">{product.price.toLocaleString('vi-VN')} VND</span>
+                            <span className="text-sm font-semibold">{product.price.toLocaleString("vi-VN")} VND</span>
                             <Button
                               disabled={Boolean(addingProductIds[product.id]) || cartProductIds.has(product.id)}
                               size="sm"
                               type="button"
-                              variant={cartProductIds.has(product.id) ? 'outline' : 'default'}
+                              variant={cartProductIds.has(product.id) ? "outline" : "default"}
                               onClick={() => addProduct(product.id)}
                             >
                               {addingProductIds[product.id] ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCart className="size-4" />}
                               {addingProductIds[product.id]
-                                ? 'Đang thêm...'
+                                ? "Đang thêm..."
                                 : cartProductIds.has(product.id)
-                                  ? 'Đã thêm'
-                                  : 'Thêm'}
+                                  ? "Đã thêm"
+                                  : "Thêm"}
                             </Button>
                           </div>
                           <p className="text-xs text-muted-foreground">{product.reason}</p>
@@ -181,7 +181,7 @@ export function AiChatWidget() {
       ) : null}
 
       <Button
-        className={cn(buttonVariants(), 'h-12 rounded-full px-5 shadow-lg')}
+        className={cn(buttonVariants(), "h-12 rounded-full px-5 shadow-lg")}
         type="button"
         onClick={() => setOpen((value) => !value)}
       >
@@ -191,4 +191,3 @@ export function AiChatWidget() {
     </div>
   );
 }
-

@@ -205,25 +205,7 @@ async function seedPermissions() {
     });
   }
 
-  const staffPermissions = await prisma.permission.findMany({
-    where: { code: { in: ['orders:manage', 'pos:use'] } },
-  });
-
-  for (const permission of staffPermissions) {
-    await prisma.rolePermission.upsert({
-      where: {
-        role_permissionId: {
-          role: UserRole.STAFF,
-          permissionId: permission.id,
-        },
-      },
-      update: {},
-      create: {
-        role: UserRole.STAFF,
-        permissionId: permission.id,
-      },
-    });
-  }
+  await prisma.rolePermission.deleteMany({ where: { role: UserRole.STAFF } });
 }
 
 async function seedCatalog() {

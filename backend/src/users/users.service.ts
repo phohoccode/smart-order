@@ -54,6 +54,10 @@ export class UsersService {
   }
 
   async getRolePermissions(role: UserRole): Promise<string[]> {
+    if (role === UserRole.STAFF) {
+      return [];
+    }
+
     const rolePermissions = await this.prisma.rolePermission.findMany({
       where: { role },
       include: { permission: true },

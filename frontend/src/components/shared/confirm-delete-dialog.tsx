@@ -3,7 +3,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { useState } from "react";
 import { Loader2, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 
 import {
   AlertDialog,
@@ -64,12 +64,12 @@ export function ConfirmDeleteDialog({
     try {
       setInternalLoading(true);
       await onConfirm();
-      if (successText) toast.success(successText);
+      if (successText) appToast.success(successText);
       setDialogOpen(false);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Không thể xoá dữ liệu.";
-      toast.error(message);
+      appToast.error(message);
     } finally {
       setInternalLoading(false);
     }
@@ -94,13 +94,13 @@ export function ConfirmDeleteDialog({
               try {
                 const result = await action(formData);
                 if (result && !result.success) {
-                  toast.error(result.error);
+                  appToast.error(result.error);
                   return;
                 }
                 if (result?.success && result.message) {
-                  toast.success(result.message);
+                  appToast.success(result.message);
                 } else if (successText) {
-                  toast.success(successText);
+                  appToast.success(successText);
                 }
                 setDialogOpen(false);
               } catch (error) {
@@ -108,7 +108,7 @@ export function ConfirmDeleteDialog({
                   error instanceof Error
                     ? error.message
                     : "Không thể xoá dữ liệu.";
-                toast.error(message);
+                appToast.error(message);
               }
             }}
             className="space-y-4"
