@@ -1,18 +1,27 @@
 import { UserCog } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { getLabel, userStatusLabel } from "@/constants/labels";
-import { getStaff } from "@/features/staff/api";
+import { getPaginatedStaff } from "@/features/staff/api";
 import { hasStaffPermission } from "@/lib/staff-permissions";
 
-export default async function StaffTeamPage() {
+export default async function StaffTeamPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   if (!(await hasStaffPermission("staff:manage"))) {
     return <ForbiddenState />;
   }
 
-  const staff = await getStaff();
+  const params = await searchParams;
+  const staff = await getPaginatedStaff({
+    limit: Number(params.limit ?? 10) || 10,
+    page: Number(params.page ?? 1) || 1,
+  });
 
   return (
     <div className="space-y-6">
@@ -34,7 +43,7 @@ export default async function StaffTeamPage() {
                 </tr>
               </thead>
               <tbody>
-                {staff.slice(0, 10).map((member) => (
+                {staff.items.map((member) => (
                   <tr className="border-t" key={member.id}>
                     <td className="px-4 py-3 font-medium">{member.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">
@@ -53,7 +62,7 @@ export default async function StaffTeamPage() {
                     </td>
                   </tr>
                 ))}
-                {!staff.length ? (
+                {!staff.items.length ? (
                   <tr>
                     <td className="px-4 py-10 text-center text-muted-foreground" colSpan={4}>
                       Chưa có nhân viên.
@@ -65,6 +74,14 @@ export default async function StaffTeamPage() {
           </div>
         </CardContent>
       </Card>
+      <AdminPagination
+        itemLabel="nhân viên"
+        limit={staff.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={staff.meta.page}
+        total={staff.meta.total}
+        totalPages={staff.meta.totalPages}
+      />
     </div>
   );
 }

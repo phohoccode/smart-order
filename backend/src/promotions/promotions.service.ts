@@ -9,6 +9,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApplyPromotionDto } from './dto/apply-promotion.dto';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
+import { QueryPromotionsDto } from './dto/query-promotions.dto';
 import { UpdatePromotionDto } from './dto/update-promotion.dto';
 
 type PromotionSnapshotInput = {
@@ -34,13 +35,56 @@ export class PromotionsService {
     private readonly auditLogs: AuditLogsService,
   ) {}
 
-  findAll(active?: string) {
+  async findAll(query: QueryPromotionsDto = {}) {
     const isActive =
-      active === undefined || active === '' ? undefined : active === 'true';
-    return this.prisma.promotion.findMany({
-      where: { deletedAt: null, isActive },
-      orderBy: { createdAt: 'desc' },
-    });
+      query.active === undefined || query.active === ''
+        ? undefined
+        : query.active === 'true';
+    const search = query.search?.trim();
+    const where: Prisma.PromotionWhereInput = {
+      deletedAt: null,
+      isActive,
+      ...(search
+        ? {
+            OR: [
+              { code: { contains: search } },
+              { name: { contains: search } },
+              { description: { contains: search } },
+            ],
+          }
+        : {}),
+    };
+
+    if (!query.page && !query.limit && !search) {
+      return this.prisma.promotion.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+
+    const page = Math.max(Number(query.page ?? 1), 1);
+    const limit = Math.min(Math.max(Number(query.limit ?? 10), 1), 50);
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.promotion.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.promotion.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string) {

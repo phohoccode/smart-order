@@ -3,6 +3,7 @@ import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { createPosOrderAction } from "@/features/pos/actions";
 import { getPosProduct } from "@/features/pos/api";
 import { PosScreen } from "@/features/pos/pos-screen";
+import { getPublicSettings } from "@/features/settings/api";
 import { hasStaffPermission } from "@/lib/staff-permissions";
 
 function parsePositiveInt(value: string | undefined, fallback: number) {
@@ -22,12 +23,15 @@ export default async function StaffPosPage({
   const params = await searchParams;
   const page = parsePositiveInt(params.page, 1);
   const limit = parsePositiveInt(params.limit, 12);
-  const data = await getPosProduct({
-    categoryId: params.categoryId,
-    limit: String(limit),
-    page: String(page),
-    search: params.search,
-  });
+  const [data, settings] = await Promise.all([
+    getPosProduct({
+      categoryId: params.categoryId,
+      limit: String(limit),
+      page: String(page),
+      search: params.search,
+    }),
+    getPublicSettings().catch(() => null),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -41,6 +45,7 @@ export default async function StaffPosPage({
         initialCategoryId={params.categoryId ?? ""}
         initialSearch={params.search ?? ""}
         products={data.products}
+        settings={settings}
       />
     </div>
   );

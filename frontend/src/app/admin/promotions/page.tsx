@@ -1,14 +1,22 @@
 ﻿import Link from "next/link";
 import { Edit, Plus, TicketPercent, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { deletePromotionAction } from "@/features/promotions/actions";
-import { getPromotions } from "@/features/promotions/api";
+import { getPaginatedPromotions } from "@/features/promotions/api";
 
-export default async function AdminPromotionsPage() {
-  const promotions = await getPromotions();
+export default async function AdminPromotionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const params = await searchParams;
+  const page = Number(params.page ?? 1) || 1;
+  const limit = Number(params.limit ?? 10) || 10;
+  const promotions = await getPaginatedPromotions({ limit, page });
   return (
     <div className="space-y-6">
       <PageHeader
@@ -35,7 +43,7 @@ export default async function AdminPromotionsPage() {
             </tr>
           </thead>
           <tbody>
-            {promotions.map((promotion) => (
+            {promotions.items.map((promotion) => (
               <tr className="border-t" key={promotion.id}>
                 <td className="px-4 py-3">
                   <div className="font-medium">{promotion.code}</div>
@@ -95,7 +103,7 @@ export default async function AdminPromotionsPage() {
                 </td>
               </tr>
             ))}
-            {!promotions.length ? (
+            {!promotions.items.length ? (
               <tr>
                 <td
                   className="px-4 py-10 text-center text-muted-foreground"
@@ -108,6 +116,14 @@ export default async function AdminPromotionsPage() {
           </tbody>
         </table>
       </div>
+      <AdminPagination
+        itemLabel="khuyến mãi"
+        limit={promotions.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={promotions.meta.page}
+        total={promotions.meta.total}
+        totalPages={promotions.meta.totalPages}
+      />
     </div>
   );
 }

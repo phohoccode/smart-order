@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 
 export type SendMailInput = {
   to?: string | null;
@@ -17,6 +18,7 @@ export class MailService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async send(input: SendMailInput) {
@@ -29,11 +31,12 @@ export class MailService {
       return this.logEmail(input, 'SKIPPED', 'SMTP is not configured.');
     }
 
+    const brandName = await this.getBrandName();
     try {
       await transporter.sendMail({
         from:
           this.config.get<string>('SMTP_FROM') ??
-          'SmartOrder <no-reply@smartorder.local>',
+          `${brandName} <no-reply@smartorder.local>`,
         to: input.to,
         subject: input.subject,
         text: input.text,
@@ -47,55 +50,60 @@ export class MailService {
     }
   }
 
-  sendStaffAccountCreated(
+  async sendStaffAccountCreated(
     to: string | null | undefined,
     name: string,
     password?: string,
   ) {
+    const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: 'Your SmartOrder staff account is ready',
-      text: `Hello ${name}, your SmartOrder staff account has been created.${password ? ` Temporary password: ${password}` : ''}`,
+      subject: `Tài khoản nhân viên ${brandName} đã sẵn sàng`,
+      text: `Xin chào ${name}, tài khoản nhân viên ${brandName} của bạn đã được tạo.${password ? ` Mật khẩu tạm thời: ${password}` : ''}`,
     });
   }
 
-  sendOrderCreated(
+  async sendOrderCreated(
     to: string | null | undefined,
     orderCode: string,
     totalAmount: number,
   ) {
+    const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: `Order ${orderCode} created`,
-      text: `Your order ${orderCode} has been created successfully. Total: ${totalAmount.toLocaleString('vi-VN')} VND.`,
+      subject: `${brandName} đã nhận đơn ${orderCode}`,
+      text: `Đơn hàng ${orderCode} đã được tạo thành công. Tổng tiền: ${totalAmount.toLocaleString('vi-VN')} VND.`,
     });
   }
 
-  sendPaymentSuccess(
+  async sendPaymentSuccess(
     to: string | null | undefined,
     orderCode: string,
     amount: number,
   ) {
+    const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: `Payment received for ${orderCode}`,
-      text: `We received your payment for order ${orderCode}. Amount: ${amount.toLocaleString('vi-VN')} VND.`,
+      subject: `${brandName} đã nhận thanh toán cho ${orderCode}`,
+      text: `Chúng tôi đã nhận thanh toán cho đơn ${orderCode}. Số tiền: ${amount.toLocaleString('vi-VN')} VND.`,
     });
   }
 
-  sendOrderCancelled(to: string | null | undefined, orderCode: string) {
+  async sendOrderCancelled(to: string | null | undefined, orderCode: string) {
+    const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: `Order ${orderCode} cancelled`,
-      text: `Order ${orderCode} has been cancelled.`,
+      subject: `${brandName} đã huỷ đơn ${orderCode}`,
+      text: `Đơn hàng ${orderCode} đã được huỷ.`,
     });
   }
 
-  sendOrderCompleted(to: string | null | undefined, orderCode: string) {
+  async sendOrderCompleted(to: string | null | undefined, orderCode: string) {
+    const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: `Order ${orderCode} completed`,
-      text: `Order ${orderCode} has been completed. Thank you for ordering with SmartOrder.`,
+      subject: `${brandName} đã hoàn tất đơn ${orderCode}`,
+      text: `Đơn hàng ${orderCode} đã hoàn tất. Cảm ơn bạn đã đặt hàng tại ${brandName}.`,
     });
   }
 
@@ -117,6 +125,19 @@ export class MailService {
     });
 
     return this.transporter;
+  }
+
+  private async getBrandName() {
+    try {
+      const settings = await this.settingsService.findAll();
+      return (
+        settings.systemDisplayName?.trim() ||
+        settings.storeName?.trim() ||
+        'SmartOrder'
+      );
+    } catch {
+      return 'SmartOrder';
+    }
   }
 
   private logEmail(input: SendMailInput, status: string, error?: string) {

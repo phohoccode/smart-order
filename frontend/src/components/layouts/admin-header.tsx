@@ -10,18 +10,20 @@ type HeaderUser = {
 };
 
 export function AdminHeader({
-  user,
-  title = "Không gian quản trị",
   description = "Quản lý hệ thống",
+  systemName,
+  title = "Không gian quản trị",
+  user,
 }: {
-  user?: HeaderUser | null;
-  title?: string;
   description?: string;
+  systemName?: string;
+  title?: string;
+  user?: HeaderUser | null;
 }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/90 px-4 shadow-sm shadow-stone-950/5 backdrop-blur sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <AdminMobileSidebar />
+        <AdminMobileSidebar systemName={systemName} />
         <div className="min-w-0">
           <div className="truncate text-sm font-medium">{title}</div>
           <div className="hidden text-xs text-muted-foreground sm:block">

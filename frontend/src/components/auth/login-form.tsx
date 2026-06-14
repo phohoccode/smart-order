@@ -37,8 +37,10 @@ function getRoleFromCallback(callbackUrl: string | null): UserRole | null {
 }
 
 export function LoginForm({
+  storeDescription,
   systemName = "SmartOrder",
 }: {
+  storeDescription?: string;
   systemName?: string;
 }) {
   const router = useRouter();
@@ -49,6 +51,9 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const introDescription =
+    storeDescription ||
+    "Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và hỗ trợ khách hàng trong cùng một hệ thống.";
 
   const canSubmit = useMemo(
     () =>
@@ -110,8 +115,7 @@ export function LoginForm({
             Quản lý đặt món, thanh toán QR và theo dõi đơn hàng dễ dàng.
           </h1>
           <p className="text-sm leading-6 text-muted-foreground">
-            Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và
-            hỗ trợ khách hàng trong cùng một hệ thống.
+            {introDescription}
           </p>
         </div>
 
@@ -147,7 +151,7 @@ export function LoginForm({
               Đăng nhập
             </CardTitle>
             <CardDescription>
-              Truy cập hệ thống quản lý và đặt món
+              Truy cập hệ thống quản lý và đặt món của {systemName}
             </CardDescription>
           </div>
         </CardHeader>

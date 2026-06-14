@@ -95,7 +95,7 @@ function getVisibleStaffNavItems(permissions: string[]) {
   const permissionSet = new Set(permissions);
 
   return staffNavItems.filter(
-    (item) => item.permission !== null && permissionSet.has(item.permission),
+    (item) => item.permission === null || permissionSet.has(item.permission),
   );
 }
 
@@ -136,7 +136,13 @@ function StaffNavList({
   );
 }
 
-export function StaffSidebar({ permissions }: { permissions: string[] }) {
+export function StaffSidebar({
+  permissions,
+  systemName = "SmartOrder",
+}: {
+  permissions: string[];
+  systemName?: string;
+}) {
   return (
     <aside className="hidden h-screen w-60 shrink-0 overflow-hidden border-r border-sidebar-border bg-sidebar lg:flex lg:flex-col">
       <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
@@ -144,7 +150,7 @@ export function StaffSidebar({ permissions }: { permissions: string[] }) {
           className="text-lg font-semibold text-sidebar-foreground"
           href="/staff/attendance"
         >
-          Nhân viên SmartOrder
+          Nhân viên {systemName}
         </Link>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -154,7 +160,13 @@ export function StaffSidebar({ permissions }: { permissions: string[] }) {
   );
 }
 
-export function StaffMobileSidebar({ permissions }: { permissions: string[] }) {
+export function StaffMobileSidebar({
+  permissions,
+  systemName = "SmartOrder",
+}: {
+  permissions: string[];
+  systemName?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -175,7 +187,7 @@ export function StaffMobileSidebar({ permissions }: { permissions: string[] }) {
       >
         <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
           <SheetTitle className="text-sidebar-foreground">
-            SmartOrder
+            {systemName}
           </SheetTitle>
           <SheetDescription>Khu vực nhân viên</SheetDescription>
         </SheetHeader>

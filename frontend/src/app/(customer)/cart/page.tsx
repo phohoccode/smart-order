@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import type { Metadata } from "next";
+import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
@@ -12,14 +13,30 @@ import {
   getCartDistinctItemCount,
   getCartTotalQuantity,
 } from "@/features/shop/cart-count";
+import { getPublicSettings } from "@/features/settings/api";
+import { getOrderingDisabledReason } from "@/features/settings/settings-ui";
 import { getCurrentCart } from "@/services/cart.service";
 import { requireCustomerSession } from "@/lib/server-route-guards";
+import { cn } from "@/lib/utils";
+
+import { noIndexMetadata } from "@/lib/seo";
+export const metadata: Metadata = noIndexMetadata("Giỏ hàng", "Quản lý sản phẩm trong giỏ hàng trước khi đặt món.");
 
 export default async function CartPage() {
   await requireCustomerSession("/cart");
-  const cart = await getCurrentCart();
+  const [cart, settings] = await Promise.all([
+    getCurrentCart(),
+    getPublicSettings().catch(() => null),
+  ]);
   const cartItemCount = getCartDistinctItemCount(cart);
   const cartTotalQuantity = getCartTotalQuantity(cart);
+  const orderingDisabledReason = getOrderingDisabledReason(settings);
+  const deliveryDisabledReason =
+    settings && !settings.deliveryEnabled
+      ? "Cửa hàng hiện đang tạm tắt giao hàng."
+      : null;
+  const checkoutDisabledReason =
+    orderingDisabledReason ?? deliveryDisabledReason;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
@@ -32,6 +49,12 @@ export default async function CartPage() {
         title="Giỏ hàng"
         icon={ShoppingCart}
       />
+      {checkoutDisabledReason ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {checkoutDisabledReason} Bạn có thể chỉnh sửa giỏ hàng, nhưng chưa
+          thể tiếp tục đặt hàng.
+        </div>
+      ) : null}
       {cart.items.length ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-3">
@@ -129,12 +152,24 @@ export default async function CartPage() {
                 hàng.
               </div>
             </div>
-            <Link
-              className={buttonVariants({ className: "w-full" })}
-              href="/checkout"
-            >
-              Tiếp tục đặt hàng
-            </Link>
+            {checkoutDisabledReason ? (
+              <span
+                aria-disabled="true"
+                className={cn(
+                  buttonVariants({ className: "w-full" }),
+                  "pointer-events-none opacity-60",
+                )}
+              >
+                Tạm ngừng đặt hàng
+              </span>
+            ) : (
+              <Link
+                className={buttonVariants({ className: "w-full" })}
+                href="/checkout"
+              >
+                Tiếp tục đặt hàng
+              </Link>
+            )}
             <Link
               className={buttonVariants({
                 className: "w-full",
@@ -163,3 +198,4 @@ export default async function CartPage() {
     </div>
   );
 }
+

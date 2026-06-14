@@ -1,17 +1,26 @@
 import { Users } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { getCustomers } from "@/features/customers/api";
+import { getPaginatedCustomers } from "@/features/customers/api";
 import { hasStaffPermission } from "@/lib/staff-permissions";
 
-export default async function StaffCustomersPage() {
+export default async function StaffCustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   if (!(await hasStaffPermission("customers:manage"))) {
     return <ForbiddenState />;
   }
 
-  const customers = await getCustomers();
+  const params = await searchParams;
+  const customers = await getPaginatedCustomers({
+    limit: Number(params.limit ?? 10) || 10,
+    page: Number(params.page ?? 1) || 1,
+  });
 
   return (
     <div className="space-y-6">
@@ -33,7 +42,7 @@ export default async function StaffCustomersPage() {
                 </tr>
               </thead>
               <tbody>
-                {customers.slice(0, 10).map((customer) => (
+                {customers.items.map((customer) => (
                   <tr className="border-t" key={customer.id}>
                     <td className="px-4 py-3 font-medium">{customer.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">
@@ -50,7 +59,7 @@ export default async function StaffCustomersPage() {
                     </td>
                   </tr>
                 ))}
-                {!customers.length ? (
+                {!customers.items.length ? (
                   <tr>
                     <td className="px-4 py-10 text-center text-muted-foreground" colSpan={4}>
                       Chưa có khách hàng.
@@ -62,6 +71,14 @@ export default async function StaffCustomersPage() {
           </div>
         </CardContent>
       </Card>
+      <AdminPagination
+        itemLabel="khách hàng"
+        limit={customers.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={customers.meta.page}
+        total={customers.meta.total}
+        totalPages={customers.meta.totalPages}
+      />
     </div>
   );
 }

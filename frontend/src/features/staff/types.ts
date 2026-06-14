@@ -20,6 +20,16 @@ export type StaffUser = {
   attendances: StaffAttendance[];
 };
 
+export type PaginatedStaffUser = {
+  items: StaffUser[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type StaffAttendance = {
   id: string;
   staffId: string;
@@ -43,4 +53,3 @@ export type PaginatedStaffAttendance = {
     totalPages: number;
   };
 };
-

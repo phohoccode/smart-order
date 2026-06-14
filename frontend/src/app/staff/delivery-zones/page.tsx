@@ -1,4 +1,5 @@
 import { MapPin } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -10,12 +11,20 @@ function formatCurrency(value: string) {
   return `${new Intl.NumberFormat("vi-VN").format(Number(value))} VNĐ`;
 }
 
-export default async function StaffDeliveryZonesPage() {
+export default async function StaffDeliveryZonesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   if (!(await hasStaffPermission("delivery-zones:manage"))) {
     return <ForbiddenState />;
   }
 
-  const zones = await getPaginatedDeliveryZones({ limit: 10, page: 1 });
+  const params = await searchParams;
+  const zones = await getPaginatedDeliveryZones({
+    limit: Number(params.limit ?? 10) || 10,
+    page: Number(params.page ?? 1) || 1,
+  });
 
   return (
     <div className="space-y-6">
@@ -51,6 +60,14 @@ export default async function StaffDeliveryZonesPage() {
           ) : null}
         </CardContent>
       </Card>
+      <AdminPagination
+        itemLabel="khu vực"
+        limit={zones.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={zones.page}
+        total={zones.total}
+        totalPages={zones.totalPages}
+      />
     </div>
   );
 }

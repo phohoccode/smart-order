@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import type { Metadata } from "next";
 import { ArrowLeft, PackageCheck, Tag } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,10 +7,16 @@ import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ProductImageGallery } from "@/features/shop/product-image-gallery";
 import { ProductPurchaseCard } from "@/features/shop/product-purchase-card";
+import { getPublicSettings } from "@/features/settings/api";
+import {
+  getOrderingDisabledReason,
+  getSystemDisplayName,
+} from "@/features/settings/settings-ui";
 import { getCurrentCart } from "@/services/cart.service";
 import { getProductBySlug, getProducts } from "@/services/product.service";
 import type { Product } from "@/services/types";
 import { cn } from "@/lib/utils";
+import { absoluteUrl, buildMetadata, defaultOgImage, JsonLd } from "@/lib/seo";
 
 function formatPrice(value: string | number) {
   const amount = typeof value === "number" ? value : Number(value);
@@ -49,6 +56,43 @@ async function getProductCartQuantity(productId: string) {
   }
 }
 
+function getProductSeoDescription(product: Product, systemName = "SmartOrder") {
+  const description = product.description?.trim();
+  if (description) return description.slice(0, 160);
+  return `${product.name} thuộc danh mục ${product.category.name}, đang được bán tại ${systemName}.`;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+
+  try {
+    const [product, settings] = await Promise.all([
+      getProductBySlug(slug),
+      getPublicSettings().catch(() => null),
+    ]);
+    const image = product.images?.[0]?.imageUrl || defaultOgImage;
+    return buildMetadata({
+      canonical: `/products/${product.slug}`,
+      description: getProductSeoDescription(
+        product,
+        getSystemDisplayName(settings),
+      ),
+      image,
+      title: product.name || "Chi tiết sản phẩm",
+    });
+  } catch {
+    return buildMetadata({
+      canonical: `/products/${slug}`,
+      description: "Sản phẩm có thể đã ngừng bán hoặc đường dẫn không còn hợp lệ.",
+      noIndex: true,
+      title: "Không tìm thấy sản phẩm",
+    });
+  }
+}
 export default async function ProductDetailPage({
   params,
 }: {
@@ -68,13 +112,40 @@ export default async function ProductDetailPage({
   }
 
   const isAvailable = product.stock > 0;
-  const [relatedProducts, cartQuantity] = await Promise.all([
+  const productImage = product.images?.[0]?.imageUrl || defaultOgImage;
+  const [relatedProducts, cartQuantity, settings] = await Promise.all([
     getRelatedProducts(product),
     getProductCartQuantity(product.id),
+    getPublicSettings().catch(() => null),
   ]);
+  const productDescription = getProductSeoDescription(
+    product,
+    getSystemDisplayName(settings),
+  );
+  const orderingDisabledReason = getOrderingDisabledReason(settings);
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:py-8">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          description: productDescription,
+          image: [absoluteUrl(productImage)],
+          sku: product.slug,
+          category: product.category.name,
+          offers: {
+            "@type": "Offer",
+            url: absoluteUrl(`/products/${product.slug}`),
+            price: Number(product.price),
+            priceCurrency: "VND",
+            availability: isAvailable
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+          },
+        }}
+      />
       <AppBreadcrumb
         items={[
           { label: "Trang chủ", href: "/" },
@@ -82,6 +153,12 @@ export default async function ProductDetailPage({
           { label: product.name || "Chi tiết sản phẩm" },
         ]}
       />
+      {orderingDisabledReason ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {orderingDisabledReason} Bạn vẫn có thể xem thông tin sản phẩm, nhưng
+          chưa thể thêm món mới vào giỏ hàng.
+        </div>
+      ) : null}
 
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start">
         <ProductImageGallery
@@ -141,7 +218,11 @@ export default async function ProductDetailPage({
             </CardContent>
           </Card>
 
-          <ProductPurchaseCard cartQuantity={cartQuantity} product={product} />
+          <ProductPurchaseCard
+            cartQuantity={cartQuantity}
+            orderingDisabledReason={orderingDisabledReason}
+            product={product}
+          />
         </div>
       </section>
 
@@ -254,3 +335,6 @@ function ProductState({
     </div>
   );
 }
+
+
+

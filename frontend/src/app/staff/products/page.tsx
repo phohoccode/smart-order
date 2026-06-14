@@ -1,4 +1,5 @@
 import { Package } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -11,12 +12,20 @@ function formatCurrency(value: string) {
   return `${new Intl.NumberFormat("vi-VN").format(Number(value))} VNĐ`;
 }
 
-export default async function StaffProductsPage() {
+export default async function StaffProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   if (!(await hasStaffPermission("products:manage"))) {
     return <ForbiddenState />;
   }
 
-  const products = await getProducts({ limit: "10", page: "1" });
+  const params = await searchParams;
+  const products = await getProducts({
+    limit: params.limit ?? "10",
+    page: params.page ?? "1",
+  });
 
   return (
     <div className="space-y-6">
@@ -66,6 +75,14 @@ export default async function StaffProductsPage() {
           </div>
         </CardContent>
       </Card>
+      <AdminPagination
+        itemLabel="sản phẩm"
+        limit={products.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={products.meta.page}
+        total={products.meta.total}
+        totalPages={products.meta.totalPages}
+      />
     </div>
   );
 }

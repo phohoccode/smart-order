@@ -16,6 +16,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CustomersService } from './customers.service';
+import { QueryCustomersDto } from './dto/query-customers.dto';
 import { UpdateCustomerVipDto } from './dto/update-customer-vip.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
@@ -40,8 +41,8 @@ export class CustomersController {
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('customers:manage')
-  findAll(@Query('vip') vip?: string) {
-    return this.customersService.findAll(vip);
+  findAll(@Query() query: QueryCustomersDto) {
+    return this.customersService.findAll(query);
   }
 
   @Get(':id')

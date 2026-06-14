@@ -9,7 +9,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { UserRole, UserStatus } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -18,6 +18,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { QueryStaffDto } from './dto/query-staff.dto';
 import { UpdateStaffPermissionsDto } from './dto/update-staff-permissions.dto';
 import { UpdateStaffStatusDto } from './dto/update-staff-status.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
@@ -32,8 +33,8 @@ export class StaffController {
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('staff:manage')
-  findAll(@Query('status') status?: UserStatus) {
-    return this.staffService.findAll(status);
+  findAll(@Query() query: QueryStaffDto) {
+    return this.staffService.findAll(query);
   }
 
   @Get('permissions')

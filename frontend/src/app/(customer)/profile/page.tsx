@@ -1,3 +1,4 @@
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
@@ -8,6 +9,12 @@ import { CustomerProfileForm } from "@/features/customers/customer-profile-form"
 import { getMyProfile } from "@/features/customers/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 import { MapPinned, UserRound } from "lucide-react";
+
+import { noIndexMetadata } from "@/lib/seo";
+export const metadata: Metadata = noIndexMetadata(
+  "Hồ sơ",
+  "Hồ sơ cá nhân yêu cầu đăng nhập.",
+);
 
 export default async function ProfilePage() {
   await requireCustomerSession("/profile");

@@ -15,6 +15,7 @@ import { getLabel, paymentMethodLabel } from "@/constants/labels";
 import type { ActionResult } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/features/orders/types";
+import type { SystemSettings } from "@/features/settings/types";
 import type { Category, PaginatedProduct, Product } from "@/features/shop/types";
 
 type PosItem = { product: Product; quantity: number };
@@ -25,12 +26,14 @@ export function PosScreen({
   initialCategoryId = "",
   initialSearch = "",
   products,
+  settings,
 }: {
   action: (formData: FormData) => Promise<ActionResult<Order>>;
   categories: Category[];
   initialCategoryId?: string;
   initialSearch?: string;
   products: PaginatedProduct;
+  settings?: SystemSettings | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -38,7 +41,18 @@ export function PosScreen({
   const [items, setProduct] = useState<PosItem[]>([]);
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const [search, setSearch] = useState(initialSearch);
-  const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const paymentOptions = useMemo(
+    () =>
+      [
+        settings?.cashPaymentEnabled !== false ? "CASH" : null,
+        settings?.qrPaymentEnabled !== false ? "QR" : null,
+        settings?.payosPaymentEnabled ? "PAYOS" : null,
+      ].filter(Boolean) as Array<"CASH" | "QR" | "PAYOS">,
+    [settings],
+  );
+  const [paymentMethod, setPaymentMethod] = useState(
+    () => paymentOptions[0] ?? "CASH",
+  );
   const [cashReceived, setCashReceived] = useState("");
   const [isCreating, startCreateTransition] = useTransition();
   const [isFiltering, startFilterTransition] = useTransition();
@@ -58,8 +72,10 @@ export function PosScreen({
     (total, item) => total + Number(item.product.price) * item.quantity,
     0,
   );
+  const cashPaymentSelected =
+    paymentMethod === "CASH" && paymentOptions.includes("CASH");
   const change =
-    paymentMethod === "CASH"
+    cashPaymentSelected
       ? Math.max(0, Number(cashReceived || 0) - subtotal)
       : 0;
 
@@ -294,12 +310,23 @@ export function PosScreen({
             className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
             name="paymentMethod"
             value={paymentMethod}
-            onChange={(event) => setPaymentMethod(event.target.value)}
+            onChange={(event) =>
+              setPaymentMethod(event.target.value as "CASH" | "QR" | "PAYOS")
+            }
+            disabled={!paymentOptions.length}
           >
-            <option value="CASH">{getLabel(paymentMethodLabel, "CASH")}</option>
-            <option value="QR">{getLabel(paymentMethodLabel, "QR")}</option>
+            {paymentOptions.map((option) => (
+              <option key={option} value={option}>
+                {getLabel(paymentMethodLabel, option)}
+              </option>
+            ))}
           </select>
-          {paymentMethod === "CASH" ? (
+          {!paymentOptions.length ? (
+            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+              Chưa có phương thức thanh toán nào đang bật.
+            </div>
+          ) : null}
+          {cashPaymentSelected ? (
             <Input
               min={subtotal}
               name="cashReceived"
@@ -317,7 +344,7 @@ export function PosScreen({
                 {subtotal.toLocaleString()} VND
               </span>
             </div>
-            {paymentMethod === "CASH" ? (
+            {cashPaymentSelected ? (
               <div className="flex justify-between">
                 <span>Tiền thừa</span>
                 <span>{change.toLocaleString()} VND</span>
@@ -328,7 +355,8 @@ export function PosScreen({
             className="w-full"
             disabled={
               !items.length ||
-              (paymentMethod === "CASH" && Number(cashReceived || 0) < subtotal)
+              !paymentOptions.length ||
+              (cashPaymentSelected && Number(cashReceived || 0) < subtotal)
             }
             loading={isCreating}
             loadingText="Đang tạo đơn..."

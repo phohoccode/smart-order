@@ -1,18 +1,27 @@
 import { TicketPercent } from "lucide-react";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { discountTypeLabel, getLabel } from "@/constants/labels";
-import { getPromotions } from "@/features/promotions/api";
+import { getPaginatedPromotions } from "@/features/promotions/api";
 import { hasStaffPermission } from "@/lib/staff-permissions";
 
-export default async function StaffPromotionsPage() {
+export default async function StaffPromotionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   if (!(await hasStaffPermission("promotions:manage"))) {
     return <ForbiddenState />;
   }
 
-  const promotions = await getPromotions();
+  const params = await searchParams;
+  const promotions = await getPaginatedPromotions({
+    limit: Number(params.limit ?? 10) || 10,
+    page: Number(params.page ?? 1) || 1,
+  });
 
   return (
     <div className="space-y-6">
@@ -35,7 +44,7 @@ export default async function StaffPromotionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {promotions.slice(0, 10).map((promotion) => (
+                {promotions.items.map((promotion) => (
                   <tr className="border-t" key={promotion.id}>
                     <td className="px-4 py-3 font-medium">{promotion.code}</td>
                     <td className="px-4 py-3">{promotion.name}</td>
@@ -50,7 +59,7 @@ export default async function StaffPromotionsPage() {
                     </td>
                   </tr>
                 ))}
-                {!promotions.length ? (
+                {!promotions.items.length ? (
                   <tr>
                     <td className="px-4 py-10 text-center text-muted-foreground" colSpan={5}>
                       Chưa có khuyến mãi.
@@ -62,6 +71,14 @@ export default async function StaffPromotionsPage() {
           </div>
         </CardContent>
       </Card>
+      <AdminPagination
+        itemLabel="khuyến mãi"
+        limit={promotions.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={promotions.meta.page}
+        total={promotions.meta.total}
+        totalPages={promotions.meta.totalPages}
+      />
     </div>
   );
 }

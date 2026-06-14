@@ -9,11 +9,16 @@ import {
   ProductStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
+import { buildTransferContent } from '../settings/transfer-content';
 import { CreatePosOrderDto } from './dto/create-pos-order.dto';
 
 @Injectable()
 export class StaffPosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settingsService: SettingsService,
+  ) {}
 
   async findProducts(query: {
     categoryId?: string;
@@ -74,6 +79,23 @@ export class StaffPosService {
       throw new BadRequestException(
         'POS only supports dine-in or pickup orders.',
       );
+    const settings = await this.settingsService.findAll();
+    if (dto.paymentMethod === PaymentMethod.CASH && !settings.cashPaymentEnabled) {
+      throw new BadRequestException(
+        'Phương thức thanh toán tiền mặt hiện đang tạm tắt.',
+      );
+    }
+    if (dto.paymentMethod === PaymentMethod.QR && !settings.qrPaymentEnabled) {
+      throw new BadRequestException(
+        'Phương thức thanh toán QR hiện đang tạm tắt.',
+      );
+    }
+    if (
+      dto.paymentMethod === PaymentMethod.PAYOS &&
+      !settings.payosPaymentEnabled
+    ) {
+      throw new BadRequestException('PayOS hiện đang tạm tắt.');
+    }
 
     const productIds = dto.items.map((item) => item.productId);
     const products = await this.prisma.product.findMany({
@@ -203,13 +225,18 @@ export class StaffPosService {
         dto.paymentMethod === PaymentMethod.QR ||
         dto.paymentMethod === PaymentMethod.PAYOS
       ) {
-        const providerRef = `POS-${orderCode}-${Date.now()}`;
-        const qrPayload = `${orderCode}|${subtotal}|${providerRef}`;
+        const provider = dto.paymentMethod === PaymentMethod.PAYOS ? 'PAYOS' : 'QR';
+        const providerRef = `${provider}-POS-${orderCode}-${Date.now()}`;
+        const qrPayload = buildTransferContent(settings.defaultTransferContent, {
+          amount: subtotal,
+          orderCode,
+          providerRef,
+        });
         await tx.payment.create({
           data: {
             orderId: created.id,
-            provider: 'PAYOS',
-            method: PaymentMethod.QR,
+            provider,
+            method: dto.paymentMethod,
             status: PaymentStatus.PENDING,
             amount: subtotal,
             transactionId: randomUUID(),
@@ -217,7 +244,10 @@ export class StaffPosService {
             checkoutUrl: `/staff/orders/${created.id}/payment?providerRef=${providerRef}`,
             qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrPayload)}`,
             logs: {
-              create: { eventType: 'POS_QR_CREATED', payload: { providerRef } },
+              create: {
+                eventType: 'POS_QR_CREATED',
+                payload: { providerRef, qrPayload },
+              },
             },
           },
         });

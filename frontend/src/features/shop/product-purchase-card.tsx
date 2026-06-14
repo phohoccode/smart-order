@@ -16,19 +16,22 @@ function clampQuantity(value: number, maxQuantity: number) {
 
 export function ProductPurchaseCard({
   cartQuantity = 0,
+  orderingDisabledReason = null,
   product,
 }: {
   cartQuantity?: number;
+  orderingDisabledReason?: string | null;
   product: Product;
 }) {
   const stock = Number(product.stock ?? 0);
   const isAvailable = stock > 0;
+  const orderingDisabled = Boolean(orderingDisabledReason);
   const [localCartQuantity, setLocalCartQuantity] = useState(() =>
     Math.max(0, Number(cartQuantity) || 0),
   );
   const existingCartQuantity = localCartQuantity;
   const maxAddableQuantity = Math.max(0, stock - existingCartQuantity);
-  const canAddMore = isAvailable && maxAddableQuantity > 0;
+  const canAddMore = isAvailable && maxAddableQuantity > 0 && !orderingDisabled;
   const [quantity, setQuantity] = useState(() =>
     clampQuantity(1, maxAddableQuantity),
   );
@@ -36,10 +39,11 @@ export function ProductPurchaseCard({
   const [isPending, startTransition] = useTransition();
 
   const helperText = useMemo(() => {
+    if (orderingDisabledReason) return orderingDisabledReason;
     if (!isAvailable) return "Sản phẩm hiện đã hết hàng";
     if (!canAddMore) return "Đã đạt số lượng tối đa trong giỏ hàng";
     return `Có thể đặt tối đa ${maxAddableQuantity.toLocaleString("vi-VN")} sản phẩm`;
-  }, [canAddMore, isAvailable, maxAddableQuantity]);
+  }, [canAddMore, isAvailable, maxAddableQuantity, orderingDisabledReason]);
 
   function updateQuantity(nextValue: number) {
     setIsAdded(false);
@@ -140,6 +144,8 @@ export function ProductPurchaseCard({
         {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCart className="size-4" />}
         {isPending
           ? "Đang thêm..."
+          : orderingDisabled
+            ? "Tạm dừng nhận đơn"
           : !canAddMore
             ? "Đã đạt số lượng tối đa"
             : isAdded

@@ -1,10 +1,19 @@
 ﻿import { ProductClient } from '@/features/shop/products-client';
+import type { Metadata } from 'next';
 import { getCurrentCart } from '@/services/cart.service';
 import { getCategories } from '@/services/category.service';
 import { getProducts } from '@/services/product.service';
 import { getPublicSettings } from '@/features/settings/api';
+import { getOrderingDisabledReason } from '@/features/settings/settings-ui';
 import { getAuthSession } from '@/lib/auth';
+import { buildMetadata } from '@/lib/seo';
 
+export const metadata: Metadata = buildMetadata({
+  canonical: '/products',
+  description:
+    'Khám phá danh sách món ăn, đồ uống và sản phẩm đang được bán.',
+  title: 'Sản phẩm',
+});
 export default async function ProductPage({
   searchParams,
 }: {
@@ -29,10 +38,12 @@ export default async function ProductPage({
       initialProduct={products}
       initialSearch={params.search ?? ''}
       initialSort={params.sort ?? 'featured'}
+      orderingDisabledReason={getOrderingDisabledReason(settings)}
       userName={session?.user.name ?? undefined}
     />
   );
 }
+
 
 
 

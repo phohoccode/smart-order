@@ -5,7 +5,6 @@ import { signOut } from "next-auth/react";
 import {
   ClipboardList,
   Home,
-  LayoutDashboard,
   LogOut,
   Settings,
 } from "lucide-react";

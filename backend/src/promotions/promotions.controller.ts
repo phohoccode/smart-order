@@ -19,6 +19,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { ApplyPromotionDto } from './dto/apply-promotion.dto';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
+import { QueryPromotionsDto } from './dto/query-promotions.dto';
 import { UpdatePromotionDto } from './dto/update-promotion.dto';
 import { PromotionsService } from './promotions.service';
 
@@ -31,8 +32,8 @@ export class PromotionsController {
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('promotions:manage')
-  findAll(@Query('active') active?: string) {
-    return this.promotionsService.findAll(active);
+  findAll(@Query() query: QueryPromotionsDto) {
+    return this.promotionsService.findAll(query);
   }
 
   @Post('apply')

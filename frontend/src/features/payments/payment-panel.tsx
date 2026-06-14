@@ -26,6 +26,12 @@ export function PaymentPanel({
   const total = Number(order.totalAmount);
   const qrEnabled = settings?.qrPaymentEnabled ?? true;
   const cashEnabled = settings?.cashPaymentEnabled ?? true;
+  const payosEnabled = settings?.payosPaymentEnabled ?? false;
+  const qrDisabledReason = !qrEnabled
+    ? 'Thanh toán QR hiện đang tạm tắt.'
+    : order.paymentMethod === 'PAYOS' && !payosEnabled
+      ? 'PayOS hiện đang tạm tắt.'
+      : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -39,8 +45,8 @@ export function PaymentPanel({
         </div>
         <div className="flex items-center gap-2 text-2xl font-semibold"><CreditCard className="size-6 text-primary" />{total.toLocaleString()} VND</div>
         {paidPayment ? <div className="rounded-lg border p-4 text-sm text-emerald-700">Thanh toán hoàn tất lúc {paidPayment.paidAt ? new Date(paidPayment.paidAt).toLocaleString() : 'không rõ thời gian'}.</div> : null}
-        {!qrEnabled ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Thanh toán QR hiện đang tạm tắt.</div>
+        {qrDisabledReason ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{qrDisabledReason}</div>
         ) : !latestQr ? (
           <form action={createQrPaymentAction.bind(null, order.id)}>
             <SubmitButton loadingText="Đang tạo QR..." type="submit"><QrCode className="size-4" />Tạo thanh toán QR</SubmitButton>

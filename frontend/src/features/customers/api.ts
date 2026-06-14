@@ -5,6 +5,7 @@ import type {
   CustomerAddress,
   CustomerOrder,
   DeliveryZone,
+  PaginatedCustomer,
   PaginatedCustomerAddress,
   PaginatedDeliveryZone,
 } from './types';
@@ -36,6 +37,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function getCustomers(vip?: string) {
   const query = vip ? `?vip=${encodeURIComponent(vip)}` : '';
   return request<Customer[]>(`/customers${query}`);
+}
+
+export function getPaginatedCustomers({
+  limit = 10,
+  page = 1,
+  search,
+  vip,
+}: {
+  limit?: number;
+  page?: number;
+  search?: string;
+  vip?: string;
+} = {}) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    page: String(page),
+  });
+
+  if (search) params.set('search', search);
+  if (vip) params.set('vip', vip);
+
+  return request<PaginatedCustomer>(`/customers?${params.toString()}`);
 }
 
 export function getCustomer(id: string) {

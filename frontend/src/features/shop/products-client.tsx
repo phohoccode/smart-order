@@ -70,6 +70,7 @@ export function ProductClient({
   initialProduct,
   initialSearch,
   initialSort,
+  orderingDisabledReason = null,
   initialCategoryId,
   initialLimit,
   userName,
@@ -80,6 +81,7 @@ export function ProductClient({
   initialProduct: PaginatedProduct;
   initialSearch: string;
   initialSort: string;
+  orderingDisabledReason?: string | null;
   initialCategoryId: string;
   initialLimit: string;
   userName?: string;
@@ -198,6 +200,12 @@ export function ProductClient({
         icon={Package}
         title="Sản phẩm"
       />
+      {orderingDisabledReason ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {orderingDisabledReason} Bạn vẫn có thể xem sản phẩm, nhưng chưa thể
+          thêm món mới vào giỏ hàng.
+        </div>
+      ) : null}
       <form
         className="grid gap-3 rounded-lg border bg-card p-4 shadow-sm shadow-stone-950/5 md:grid-cols-[1fr_220px_200px_auto]"
         onSubmit={(event) => {
@@ -265,6 +273,7 @@ export function ProductClient({
               inCart={cartProductIds.has(product.id)}
               isBusy={Boolean(busyProductIds[product.id])}
               key={product.id}
+              orderingDisabledReason={orderingDisabledReason}
               onRequestRemove={setPendingRemoveProduct}
               onToggleCart={toggleCart}
               product={product}
@@ -311,16 +320,19 @@ export function ProductCard({
   isBusy,
   onRequestRemove,
   onToggleCart,
+  orderingDisabledReason,
   product,
 }: {
   inCart: boolean;
   isBusy: boolean;
+  orderingDisabledReason?: string | null;
   onRequestRemove: (product: Product) => void;
   onToggleCart: (product: Product) => void;
   product: Product;
 }) {
   const imageUrl = product.images[0]?.imageUrl;
   const isAvailable = product.stock > 0;
+  const addDisabled = Boolean(orderingDisabledReason) && !inCart;
 
   return (
     <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
@@ -370,7 +382,7 @@ export function ProductCard({
           </div>
           <Button
             className="min-w-24"
-            disabled={!isAvailable || isBusy}
+            disabled={!isAvailable || isBusy || addDisabled}
             onClick={() => {
               if (inCart) {
                 onRequestRemove(product);
@@ -379,6 +391,7 @@ export function ProductCard({
               onToggleCart(product);
             }}
             size="sm"
+            title={addDisabled ? orderingDisabledReason ?? undefined : undefined}
             type="button"
             variant={inCart ? "outline" : "default"}
           >
@@ -389,7 +402,7 @@ export function ProductCard({
             ) : (
               <ShoppingCart className="size-4" />
             )}
-            {inCart ? "Xoá" : "Thêm"}
+            {inCart ? "Xoá" : addDisabled ? "Tạm dừng" : "Thêm"}
           </Button>
         </div>
         <Link

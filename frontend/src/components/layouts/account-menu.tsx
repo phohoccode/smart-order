@@ -74,7 +74,7 @@ export function AccountMenu() {
           <DropdownMenuLabel className="px-2 py-2">
             <div className="min-w-0 space-y-1">
               <div className="truncate text-sm font-semibold text-foreground">
-                {user.name ?? user.email ?? 'Tài khoản SmartOrder'}
+                {user.name ?? user.email ?? 'Tài khoản'}
               </div>
               {user.email ? <div className="truncate text-xs text-muted-foreground">{user.email}</div> : null}
               <div className="inline-flex rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">

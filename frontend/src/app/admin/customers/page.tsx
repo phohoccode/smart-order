@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Eye, UserRound } from "lucide-react";
 
 import { AdminCustomerFilterForm } from "@/components/admin/admin-filter-forms";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getLabel, userStatusLabel } from "@/constants/labels";
 import { updateCustomerVipAction } from "@/features/customers/actions";
-import { getCustomers } from "@/features/customers/api";
+import { getPaginatedCustomers } from "@/features/customers/api";
 
 export default async function AdminCustomerPage({
   searchParams,
@@ -16,7 +17,13 @@ export default async function AdminCustomerPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const customers = await getCustomers(params.vip);
+  const page = Number(params.page ?? 1) || 1;
+  const limit = Number(params.limit ?? 10) || 10;
+  const customers = await getPaginatedCustomers({
+    limit,
+    page,
+    vip: params.vip,
+  });
 
   return (
     <div className="space-y-6">
@@ -40,7 +47,7 @@ export default async function AdminCustomerPage({
             </tr>
           </thead>
           <tbody>
-            {customers.map((customer) => (
+            {customers.items.map((customer) => (
               <tr className="border-t" key={customer.id}>
                 <td className="px-4 py-3">
                   <div className="font-medium">{customer.name}</div>
@@ -107,7 +114,7 @@ export default async function AdminCustomerPage({
                 </td>
               </tr>
             ))}
-            {!customers.length ? (
+            {!customers.items.length ? (
               <tr>
                 <td
                   className="px-4 py-10 text-center text-muted-foreground"
@@ -120,6 +127,14 @@ export default async function AdminCustomerPage({
           </tbody>
         </table>
       </div>
+      <AdminPagination
+        itemLabel="khách hàng"
+        limit={customers.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={customers.meta.page}
+        total={customers.meta.total}
+        totalPages={customers.meta.totalPages}
+      />
     </div>
   );
 }

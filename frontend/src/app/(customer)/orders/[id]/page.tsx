@@ -1,9 +1,13 @@
+﻿import type { Metadata } from "next";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { getMyOrder } from "@/features/orders/api";
 import { OrderDetail } from "@/features/orders/order-ui";
 import { getPublicSettings } from "@/features/settings/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
+
+import { noIndexMetadata } from "@/lib/seo";
+export const metadata: Metadata = noIndexMetadata("Chi tiết đơn hàng", "Chi tiết đơn hàng cá nhân yêu cầu đăng nhập.");
 
 export default async function OrderDetailPage({
   params,
@@ -37,3 +41,4 @@ export default async function OrderDetailPage({
     </div>
   );
 }
+

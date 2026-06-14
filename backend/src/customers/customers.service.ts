@@ -9,6 +9,7 @@ import {
   omitPasswordHash,
   omitPasswordHashFromList,
 } from '../common/utils/sanitize-user';
+import { QueryCustomersDto } from './dto/query-customers.dto';
 import { UpdateCustomerVipDto } from './dto/update-customer-vip.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
@@ -26,16 +27,59 @@ const customerInclude = {
 export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(vip?: string) {
-    const isVip = vip === undefined || vip === '' ? undefined : vip === 'true';
+  async findAll(query: QueryCustomersDto = {}) {
+    const isVip =
+      query.vip === undefined || query.vip === '' ? undefined : query.vip === 'true';
+    const search = query.search?.trim();
+    const where: Prisma.UserWhereInput = {
+      role: UserRole.CUSTOMER,
+      deletedAt: null,
+      isVip,
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search } },
+              { email: { contains: search } },
+              { phone: { contains: search } },
+            ],
+          }
+        : {}),
+    };
 
-    const customers = await this.prisma.user.findMany({
-      where: { role: UserRole.CUSTOMER, deletedAt: null, isVip },
-      include: customerInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+    if (!query.page && !query.limit && !search) {
+      const customers = await this.prisma.user.findMany({
+        where,
+        include: customerInclude,
+        orderBy: { createdAt: 'desc' },
+      });
 
-    return omitPasswordHashFromList(customers);
+      return omitPasswordHashFromList(customers);
+    }
+
+    const page = Math.max(Number(query.page ?? 1), 1);
+    const limit = Math.min(Math.max(Number(query.limit ?? 10), 1), 50);
+    const skip = (page - 1) * limit;
+
+    const [customers, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        where,
+        include: customerInclude,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      items: omitPasswordHashFromList(customers),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string) {

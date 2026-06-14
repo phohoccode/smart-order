@@ -12,18 +12,20 @@ type HeaderUser = {
 export function StaffHeader({
   description = "Vận hành cửa hàng",
   permissions,
+  systemName,
   title = "Khu vực nhân viên",
   user,
 }: {
   description?: string;
   permissions: string[];
+  systemName?: string;
   title?: string;
   user?: HeaderUser | null;
 }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/90 px-4 shadow-sm shadow-stone-950/5 backdrop-blur sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <StaffMobileSidebar permissions={permissions} />
+        <StaffMobileSidebar permissions={permissions} systemName={systemName} />
         <div className="min-w-0">
           <div className="truncate text-sm font-medium">{title}</div>
           <div className="hidden text-xs text-muted-foreground sm:block">

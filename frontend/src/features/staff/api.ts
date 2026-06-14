@@ -2,6 +2,7 @@
 import { getAuthSession } from '@/lib/auth';
 import type {
   PaginatedStaffAttendance,
+  PaginatedStaffUser,
   Permission,
   StaffAttendance,
   StaffUser,
@@ -36,6 +37,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function getStaff(status?: string) {
   const query = status ? `?status=${encodeURIComponent(status)}` : '';
   return request<StaffUser[]>(`/staff${query}`);
+}
+
+export function getPaginatedStaff({
+  limit = 10,
+  page = 1,
+  search,
+  status,
+}: {
+  limit?: number;
+  page?: number;
+  search?: string;
+  status?: string;
+} = {}) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    page: String(page),
+  });
+
+  if (search) params.set('search', search);
+  if (status) params.set('status', status);
+
+  return request<PaginatedStaffUser>(`/staff?${params.toString()}`);
 }
 
 export function getStaffMember(id: string) {

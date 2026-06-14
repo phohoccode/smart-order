@@ -11,6 +11,7 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
 import { SettingsService } from '../settings/settings.service';
+import { buildTransferContent } from '../settings/transfer-content';
 import { CashPaymentDto } from './dto/cash-payment.dto';
 import { CreateQrPaymentDto } from './dto/create-qr-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
@@ -40,7 +41,13 @@ export class PaymentsService {
     if (order.paymentStatus === PaymentStatus.PAID)
       throw new BadRequestException('Order is already paid.');
 
-    const providerRef = `PAYOS-${order.orderCode}-${Date.now()}`;
+    const usesPayos = order.paymentMethod === PaymentMethod.PAYOS;
+    if (usesPayos && !settings.payosPaymentEnabled) {
+      throw new BadRequestException('PayOS hiện đang tạm tắt.');
+    }
+
+    const provider = usesPayos ? 'PAYOS' : 'QR';
+    const providerRef = `${provider}-${order.orderCode}-${Date.now()}`;
     const transactionId = randomUUID();
     const publicBase =
       this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
@@ -50,15 +57,19 @@ export class PaymentsService {
     const cancelUrl =
       this.config.get<string>('PAYMENT_CANCEL_URL') ?? `${publicBase}/checkout`;
     const checkoutUrl = `${returnUrl}?providerRef=${encodeURIComponent(providerRef)}&cancelUrl=${encodeURIComponent(cancelUrl)}`;
-    const qrPayload = `${order.orderCode}|${String(order.totalAmount)}|${providerRef}`;
+    const qrPayload = buildTransferContent(settings.defaultTransferContent, {
+      amount: String(order.totalAmount),
+      orderCode: order.orderCode,
+      providerRef,
+    });
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrPayload)}`;
 
     const payment = await this.prisma.$transaction(async (tx) => {
       const created = await tx.payment.create({
         data: {
           orderId: order.id,
-          provider: 'PAYOS',
-          method: PaymentMethod.QR,
+          provider,
+          method: usesPayos ? PaymentMethod.PAYOS : PaymentMethod.QR,
           status: PaymentStatus.PENDING,
           amount: order.totalAmount,
           checkoutUrl,
@@ -68,7 +79,7 @@ export class PaymentsService {
           logs: {
             create: {
               eventType: 'QR_CREATED',
-              payload: { providerRef, checkoutUrl, qrCodeUrl },
+              payload: { providerRef, checkoutUrl, qrCodeUrl, qrPayload },
             },
           },
         },
@@ -77,7 +88,7 @@ export class PaymentsService {
       await tx.order.update({
         where: { id: order.id },
         data: {
-          paymentMethod: PaymentMethod.QR,
+          paymentMethod: usesPayos ? PaymentMethod.PAYOS : PaymentMethod.QR,
           paymentStatus: PaymentStatus.PENDING,
         },
       });

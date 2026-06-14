@@ -8,6 +8,31 @@ const settingKeys = Object.keys(defaultSystemSettings) as Array<
   keyof SystemSettings
 >;
 
+const publicSettingKeys: Array<keyof SystemSettings> = [
+  'storeName',
+  'storePhone',
+  'storeEmail',
+  'storeAddress',
+  'storeDescription',
+  'onlineOrderingEnabled',
+  'minimumOrderValue',
+  'defaultPreparationMinutes',
+  'customerCancelPendingEnabled',
+  'deliveryEnabled',
+  'defaultDeliveryFee',
+  'freeDeliveryThreshold',
+  'deliveryNote',
+  'cashPaymentEnabled',
+  'qrPaymentEnabled',
+  'payosPaymentEnabled',
+  'systemDisplayName',
+  'primaryAccentColor',
+  'showStoreStatusBadge',
+  'storeStatus',
+  'customerAnnouncement',
+  'aiRecommendationEnabled',
+];
+
 @Injectable()
 export class SettingsService {
   constructor(
@@ -26,6 +51,18 @@ export class SettingsService {
         [row.key]: row.value,
       }),
       { ...defaultSystemSettings },
+    );
+  }
+
+  async findPublic(): Promise<Partial<SystemSettings>> {
+    const settings = await this.findAll();
+
+    return publicSettingKeys.reduce<Partial<SystemSettings>>(
+      (publicSettings, key) => ({
+        ...publicSettings,
+        [key]: settings[key],
+      }),
+      {},
     );
   }
 

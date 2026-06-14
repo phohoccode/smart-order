@@ -1,7 +1,8 @@
 import { AdminOrderFilterForm } from "@/components/admin/admin-filter-forms";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { orderStatusLabel } from "@/constants/labels";
-import { getOrders } from "@/features/orders/api";
+import { getPaginatedOrders } from "@/features/orders/api";
 import { OrderTable } from "@/features/orders/order-ui";
 import { ShoppingCart } from "lucide-react";
 
@@ -22,7 +23,14 @@ export default async function OrderPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const orders = await getOrders(params.status);
+  const page = Number(params.page ?? 1) || 1;
+  const limit = Number(params.limit ?? 10) || 10;
+  const orders = await getPaginatedOrders({
+    limit,
+    page,
+    search: params.search,
+    status: params.status,
+  });
   const basePath = "/admin/orders";
 
   return (
@@ -33,11 +41,20 @@ export default async function OrderPage({
         title="Đơn hàng"
       />
       <AdminOrderFilterForm
+        initialSearch={params.search ?? ""}
         initialStatus={params.status ?? ""}
         statusLabels={orderStatusLabel}
         statuses={statuses}
       />
-      <OrderTable orders={orders} basePath={basePath} showCustomer />
+      <OrderTable orders={orders.items} basePath={basePath} showCustomer />
+      <AdminPagination
+        itemLabel="đơn hàng"
+        limit={orders.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={orders.meta.page}
+        total={orders.meta.total}
+        totalPages={orders.meta.totalPages}
+      />
     </div>
   );
 }

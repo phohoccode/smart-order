@@ -1,8 +1,13 @@
-﻿import Link from "next/link";
+﻿import type { Metadata } from "next";
+import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import {
   Banknote,
+  Clock3,
   FileText,
+  Mail,
   MapPin,
+  Phone,
   ReceiptText,
   TicketPercent,
 } from "lucide-react";
@@ -18,6 +23,9 @@ import { PromotionCodeFilter } from "@/features/promotions/promotion-code-filter
 import { getPublicSettings } from "@/features/settings/api";
 import { getCart } from "@/features/shop/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
+
+import { noIndexMetadata } from "@/lib/seo";
+export const metadata: Metadata = noIndexMetadata("Thanh toán", "Trang thanh toán cá nhân yêu cầu đăng nhập.");
 
 export default async function CheckoutPage({
   searchParams,
@@ -69,6 +77,17 @@ export default async function CheckoutPage({
   const onlineOrderingDisabled = !settings.onlineOrderingEnabled;
   const deliveryDisabled = !settings.deliveryEnabled;
   const belowMinimum = cart.subtotal < settings.minimumOrderValue;
+  const storeContactItems = [
+    settings.storePhone?.trim()
+      ? { icon: Phone, label: settings.storePhone.trim() }
+      : null,
+    settings.storeEmail?.trim()
+      ? { icon: Mail, label: settings.storeEmail.trim() }
+      : null,
+    settings.storeAddress?.trim()
+      ? { icon: MapPin, label: settings.storeAddress.trim() }
+      : null,
+  ].filter(Boolean) as Array<{ icon: LucideIcon; label: string }>;
   const cannotOrder =
     storeUnavailable ||
     onlineOrderingDisabled ||
@@ -142,6 +161,11 @@ export default async function CheckoutPage({
                 <MapPin className="size-4 text-primary" />
                 Địa chỉ giao hàng
               </h2>
+              {settings.deliveryNote?.trim() ? (
+                <div className="mt-3 rounded-lg border border-primary/20 bg-accent p-3 text-sm text-accent-foreground">
+                  {settings.deliveryNote}
+                </div>
+              ) : null}
               {deliveryDisabled ? (
                 <div className="mt-3 rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground">
                   Giao hàng đang tạm tắt, bạn chưa thể đặt đơn giao hàng.
@@ -243,6 +267,16 @@ export default async function CheckoutPage({
                 Đơn hàng đã đạt ngưỡng miễn phí giao hàng.
               </div>
             ) : null}
+            {settings.defaultPreparationMinutes > 0 ? (
+              <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-2 text-xs text-muted-foreground">
+                <Clock3 className="mt-0.5 size-3.5 text-primary" />
+                <span>
+                  Thời gian chuẩn bị dự kiến:{" "}
+                  {settings.defaultPreparationMinutes.toLocaleString("vi-VN")}{" "}
+                  phút.
+                </span>
+              </div>
+            ) : null}
             {belowMinimum ? (
               <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-2 text-xs text-destructive">
                 Giá trị đơn hàng tối thiểu là{" "}
@@ -299,9 +333,27 @@ export default async function CheckoutPage({
             >
               Quay lại giỏ hàng
             </Link>
+            {storeContactItems.length ? (
+              <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <div className="font-medium text-foreground">
+                  Thông tin cửa hàng
+                </div>
+                {storeContactItems.map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <div className="flex items-start gap-2" key={item.label}>
+                      <Icon className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                      <span className="min-w-0 break-words">{item.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </aside>
         </form>
       ) : null}
     </div>
   );
 }
+

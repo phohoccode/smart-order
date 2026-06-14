@@ -3,6 +3,7 @@ import { CustomerCartSync } from '@/components/layouts/customer-cart-sync';
 import { CustomerBottomNav } from '@/components/layouts/customer-bottom-nav';
 import { CustomerHeader } from '@/components/layouts/customer-header';
 import { getPublicSettings } from '@/features/settings/api';
+import { getSystemDisplayName } from '@/features/settings/settings-ui';
 import { emptyCart, getCart } from '@/features/shop/api';
 import { getCartDistinctItemCount } from '@/features/shop/cart-count';
 import { getAuthSession } from '@/lib/auth';
@@ -14,7 +15,7 @@ export default async function CustomerLayout({ children }: { children: ReactNode
     canUseCustomerCart ? getCart() : Promise.resolve(emptyCart),
     getPublicSettings().catch(() => null),
   ]);
-  const systemName = settings?.systemDisplayName || settings?.storeName || 'SmartOrder';
+  const systemName = getSystemDisplayName(settings);
   const aiEnabled = settings?.aiRecommendationEnabled ?? true;
   const cartItemCount = getCartDistinctItemCount(cart);
 

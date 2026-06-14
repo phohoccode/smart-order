@@ -18,6 +18,16 @@ export type Promotion = {
   updatedAt: string;
 };
 
+export type PaginatedPromotion = {
+  items: Promotion[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type AppliedPromotion = {
   promotion: Promotion;
   discountAmount: number;

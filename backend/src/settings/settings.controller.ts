@@ -14,7 +14,7 @@ export class SettingsController {
 
   @Get('public')
   findPublic() {
-    return this.settingsService.findAll();
+    return this.settingsService.findPublic();
   }
 
   @Get()

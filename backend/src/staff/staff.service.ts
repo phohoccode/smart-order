@@ -13,6 +13,7 @@ import {
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { QueryStaffDto } from './dto/query-staff.dto';
 import { UpdateStaffPermissionsDto } from './dto/update-staff-permissions.dto';
 import { UpdateStaffStatusDto } from './dto/update-staff-status.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
@@ -40,14 +41,57 @@ export class StaffService {
     private readonly mail: MailService,
   ) {}
 
-  async findAll(status?: UserStatus) {
-    const staff = await this.prisma.user.findMany({
-      where: { role: UserRole.STAFF, deletedAt: null, status },
-      include: staffInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+  async findAll(query: QueryStaffDto = {}) {
+    const search = query.search?.trim();
+    const where: Prisma.UserWhereInput = {
+      role: UserRole.STAFF,
+      deletedAt: null,
+      status: query.status,
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search } },
+              { email: { contains: search } },
+              { phone: { contains: search } },
+            ],
+          }
+        : {}),
+    };
 
-    return omitPasswordHashFromList(staff);
+    if (!query.page && !query.limit && !search) {
+      const staff = await this.prisma.user.findMany({
+        where,
+        include: staffInclude,
+        orderBy: { createdAt: 'desc' },
+      });
+
+      return omitPasswordHashFromList(staff);
+    }
+
+    const page = Math.max(Number(query.page ?? 1), 1);
+    const limit = Math.min(Math.max(Number(query.limit ?? 10), 1), 50);
+    const skip = (page - 1) * limit;
+
+    const [staff, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        where,
+        include: staffInclude,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      items: omitPasswordHashFromList(staff),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string) {

@@ -1,3 +1,4 @@
+﻿import type { Metadata } from "next";
 import { History } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
@@ -7,10 +8,16 @@ import { getPaginatedMyOrders } from "@/features/orders/api";
 import { OrderTable } from "@/features/orders/order-ui";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
+import { noIndexMetadata } from "@/lib/seo";
 function parsePositiveInt(value: string | undefined, fallback: number) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
 }
+
+export const metadata: Metadata = noIndexMetadata(
+  "Lịch sử mua hàng",
+  "Lịch sử mua hàng cá nhân yêu cầu đăng nhập.",
+);
 
 export default async function HistoryPage({
   searchParams,
@@ -32,9 +39,9 @@ export default async function HistoryPage({
         ]}
       />
       <PageHeader
-        description="Lịch sử mua hàng của bạn."
+        description="Lịch sử mua hàng cá nhân của bạn."
         icon={History}
-        title="Lịch sử"
+        title="Lịch sử mua hàng"
       />
       <OrderTable
         emptyText="Chưa có lịch sử mua hàng."

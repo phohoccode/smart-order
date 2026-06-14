@@ -1,3 +1,4 @@
+﻿import type { Metadata } from "next";
 import { ClipboardList } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
@@ -7,10 +8,16 @@ import { getPaginatedMyOrders } from "@/features/orders/api";
 import { OrderTable } from "@/features/orders/order-ui";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
+import { noIndexMetadata } from "@/lib/seo";
 function parsePositiveInt(value: string | undefined, fallback: number) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
 }
+
+export const metadata: Metadata = noIndexMetadata(
+  "Đơn hàng của tôi",
+  "Danh sách đơn hàng cá nhân yêu cầu đăng nhập.",
+);
 
 export default async function OrderPage({
   searchParams,
@@ -29,9 +36,9 @@ export default async function OrderPage({
         items={[{ label: "Trang chủ", href: "/" }, { label: "Đơn hàng" }]}
       />
       <PageHeader
-        description="Theo dõi các đơn hàng đang xử lý và gần đây."
+        description="Theo dõi và quản lý các đơn hàng cá nhân của bạn."
         icon={ClipboardList}
-        title="Đơn hàng"
+        title="Đơn hàng của tôi"
       />
       <OrderTable
         emptyText="Chưa có đơn hàng."

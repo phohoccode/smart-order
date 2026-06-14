@@ -73,7 +73,7 @@ function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({ systemName = "SmartOrder" }: { systemName?: string }) {
   return (
     <aside className="hidden h-screen w-64 shrink-0 overflow-hidden flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
@@ -81,7 +81,7 @@ export function AdminSidebar() {
           className="text-lg font-semibold text-sidebar-foreground"
           href="/admin/dashboard"
         >
-          SmartOrder
+          {systemName}
         </Link>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -91,7 +91,7 @@ export function AdminSidebar() {
   );
 }
 
-export function AdminMobileSidebar() {
+export function AdminMobileSidebar({ systemName = "SmartOrder" }: { systemName?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -111,7 +111,7 @@ export function AdminMobileSidebar() {
         side="left"
       >
         <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
-          <SheetTitle className="text-sidebar-foreground">SmartOrder</SheetTitle>
+          <SheetTitle className="text-sidebar-foreground">{systemName}</SheetTitle>
           <SheetDescription>Không gian quản trị</SheetDescription>
         </SheetHeader>
         <AdminNavList onNavigate={() => setOpen(false)} />

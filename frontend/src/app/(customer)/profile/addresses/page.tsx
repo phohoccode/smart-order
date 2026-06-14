@@ -1,3 +1,4 @@
+﻿import type { Metadata } from "next";
 import { MapPinned, Trash2 } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
@@ -20,10 +21,16 @@ import {
 import { AddressForm } from "@/features/customers/address-form";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
+import { noIndexMetadata } from "@/lib/seo";
 function parsePositiveInt(value: string | undefined, fallback: number) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
 }
+
+export const metadata: Metadata = noIndexMetadata(
+  "Địa chỉ giao hàng",
+  "Danh sách địa chỉ giao hàng cá nhân yêu cầu đăng nhập.",
+);
 
 export default async function ProfileAddressesPage({
   searchParams,
@@ -100,12 +107,12 @@ export default async function ProfileAddressesPage({
                   </form>
                   <ConfirmDeleteDialog
                     action={deleteAddressAction.bind(null, address.id)}
-                    description="Bạn có chắc chắn muốn xoá địa chỉ giao hàng này không?"
-                    loadingText="Đang xoá..."
+                    description="Bạn có chắc chắn muốn xóa địa chỉ giao hàng này không?"
+                    loadingText="Đang xóa..."
                     trigger={
                       <Button size="sm" type="button" variant="outline">
                         <Trash2 className="size-4" />
-                        Xoá
+                        Xóa
                       </Button>
                     }
                   />
@@ -120,7 +127,8 @@ export default async function ProfileAddressesPage({
           ))}
           {!addresses.items.length ? (
             <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-              Chưa có địa chỉ giao hàng.
+              Chưa có địa chỉ nào được lưu. Hãy thêm địa chỉ mới ở trên để tiện
+              cho việc đặt hàng.
             </div>
           ) : null}
         </div>

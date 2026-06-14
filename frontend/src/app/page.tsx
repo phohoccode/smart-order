@@ -1,9 +1,14 @@
 ﻿import Link from "next/link";
+import type { Metadata } from "next";
+import type { LucideIcon } from "lucide-react";
 import {
   Bot,
   Clock3,
   CreditCard,
+  Mail,
+  MapPin,
   PackageCheck,
+  Phone,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
@@ -23,6 +28,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { HomeDeliveryZones } from "@/features/customers/home-delivery-zones";
 import { getPublicSettings } from "@/features/settings/api";
+import {
+  getStoreStatusLabel,
+  getSystemDisplayName,
+} from "@/features/settings/settings-ui";
 import { getCategories } from "@/services/category.service";
 import {
   getDeliveryZones,
@@ -35,6 +44,28 @@ import type {
   PaginatedDeliveryZone,
   Product,
 } from "@/services/types";
+import {
+  absoluteUrl,
+  buildMetadata,
+  defaultSeoDescription,
+  JsonLd,
+  siteName,
+  siteUrl,
+} from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings().catch(() => null);
+  const systemName = getSystemDisplayName(settings);
+  const description =
+    settings?.storeDescription?.trim() || defaultSeoDescription;
+
+  return buildMetadata({
+    absoluteTitle: true,
+    canonical: "/",
+    description,
+    title: `${systemName} - Hệ thống bán hàng và đặt món trực tuyến`,
+  });
+}
 
 const categoryIcons = [ShoppingBag, Store, PackageCheck, Sparkles];
 
@@ -101,11 +132,37 @@ export default async function Home() {
   );
   const allDeliveryZones = resultValue<DeliveryZone[]>(zonesAllResult, []);
   const settings = resultValue(settingsResult, null);
-  const systemName =
-    settings?.systemDisplayName || settings?.storeName || "SmartOrder";
+  const systemName = getSystemDisplayName(settings);
+  const storeDescription =
+    settings?.storeDescription?.trim() ||
+    "Khách hàng có thể xem sản phẩm, nhận tư vấn món ăn bằng AI, thanh toán QR và theo dõi đơn hàng trong một luồng thống nhất.";
   const aiEnabled = settings?.aiRecommendationEnabled ?? true;
   const announcement = settings?.customerAnnouncement?.trim();
   const storePaused = settings?.storeStatus && settings.storeStatus !== "OPEN";
+  const showStoreStatusBadge = settings?.showStoreStatusBadge ?? true;
+  const storeContacts = [
+    settings?.storePhone?.trim()
+      ? {
+          href: `tel:${settings.storePhone.trim()}`,
+          icon: Phone,
+          label: settings.storePhone.trim(),
+        }
+      : null,
+    settings?.storeEmail?.trim()
+      ? {
+          href: `mailto:${settings.storeEmail.trim()}`,
+          icon: Mail,
+          label: settings.storeEmail.trim(),
+        }
+      : null,
+    settings?.storeAddress?.trim()
+      ? { href: null, icon: MapPin, label: settings.storeAddress.trim() }
+      : null,
+  ].filter(Boolean) as Array<{
+    href: string | null;
+    icon: LucideIcon;
+    label: string;
+  }>;
 
   const hasApiError = [
     categoriesResult,
@@ -117,6 +174,33 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <PublicHeader systemName={systemName} />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: systemName || siteName,
+          url: siteUrl,
+          potentialAction: {
+            "@type": "SearchAction",
+            target: `${absoluteUrl("/products")}?search={search_term_string}`,
+            "query-input": "required name=search_term_string",
+          },
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: systemName || siteName,
+          url: siteUrl,
+          description: storeDescription || defaultSeoDescription,
+          image: absoluteUrl("/logo.png"),
+          address: settings?.storeAddress || undefined,
+          email: settings?.storeEmail || undefined,
+          telephone: settings?.storePhone || undefined,
+          servesCuisine: "Vietnamese",
+        }}
+      />
 
       <main>
         <section className="border-b bg-[linear-gradient(180deg,var(--accent)_0%,var(--background)_72%)]">
@@ -131,10 +215,29 @@ export default async function Home() {
                   Hệ thống bán hàng và đặt món trực tuyến cho {systemName}
                 </h1>
                 <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                  Khách hàng có thể xem sản phẩm, nhận tư vấn món ăn bằng AI,
-                  thanh toán QR và theo dõi đơn hàng trong một luồng thống nhất.
+                  {storeDescription}
                 </p>
               </div>
+              {showStoreStatusBadge && settings?.storeStatus ? (
+                <Badge variant={storePaused ? "outline" : "secondary"}>
+                  <Store className="size-3" />
+                  {getStoreStatusLabel(settings.storeStatus)}
+                </Badge>
+              ) : null}
+              {storeContacts.length ? (
+                <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+                  {storeContacts.map((contact) => {
+                    const Icon = contact.icon;
+
+                    return (
+                      <div className="flex items-center gap-2" key={contact.label}>
+                        <Icon className="size-4 text-primary" />
+                        <span className="truncate">{contact.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
                   className={buttonVariants({ size: "lg" })}
@@ -161,7 +264,7 @@ export default async function Home() {
                   {announcement}
                 </div>
               ) : null}
-              {storePaused ? (
+              {showStoreStatusBadge && storePaused ? (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                   Cửa hàng hiện đang tạm ngừng nhận đơn.
                 </div>
@@ -345,10 +448,40 @@ export default async function Home() {
       </main>
 
       <footer className="border-t">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-2 font-medium text-foreground">
-            <Truck className="size-4" />
-            {systemName}
+        <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 text-sm text-muted-foreground sm:px-6 lg:grid-cols-[1.1fr_1.4fr_auto] lg:items-start">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 font-medium text-foreground">
+              <Truck className="size-4" />
+              {systemName}
+            </div>
+            {settings?.storeDescription?.trim() ? (
+              <p className="max-w-md leading-6">{settings.storeDescription}</p>
+            ) : null}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {storeContacts.map((contact) => {
+              const Icon = contact.icon;
+              const content = (
+                <>
+                  <Icon className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 truncate">{contact.label}</span>
+                </>
+              );
+
+              return contact.href ? (
+                <Link
+                  className="flex items-center gap-2 hover:text-primary"
+                  href={contact.href}
+                  key={contact.label}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <div className="flex items-center gap-2" key={contact.label}>
+                  {content}
+                </div>
+              );
+            })}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link className="hover:text-primary" href="/products">
@@ -391,3 +524,5 @@ function EmptyApiBlock({ text }: { text: string }) {
     </div>
   );
 }
+
+

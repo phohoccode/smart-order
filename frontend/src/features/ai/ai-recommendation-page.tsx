@@ -198,7 +198,11 @@ function RecommendedProductCard({
   );
 }
 
-export function AiRecommendationPage() {
+export function AiRecommendationPage({
+  systemName = 'SmartOrder',
+}: {
+  systemName?: string;
+}) {
   const [message, setMessage] = useState('');
   const [budget, setBudget] = useState<AiBudget>('ALL');
   const [foodType, setFoodType] = useState<AiFoodType>('ALL');
@@ -432,7 +436,7 @@ export function AiRecommendationPage() {
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3 rounded-lg bg-accent/60 p-4 text-sm text-muted-foreground">
                 <Loader2 className="size-5 animate-spin text-primary" />
-                SmartOrder đang tìm món phù hợp...
+                {systemName} đang tìm món phù hợp...
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 {[1, 2, 3, 4].map((item) => (
@@ -453,7 +457,7 @@ export function AiRecommendationPage() {
                     <Bot className="size-5" />
                   </div>
                   <div className="space-y-1">
-                    <p className="font-medium">Phản hồi từ SmartOrder</p>
+                    <p className="font-medium">Phản hồi từ {systemName}</p>
                     <p className="text-sm text-muted-foreground">
                       {result.reply}
                     </p>
@@ -492,7 +496,7 @@ export function AiRecommendationPage() {
               <Sparkles className="size-6" />
             </div>
             <h2 className="text-lg font-semibold">
-              Hãy nhập nhu cầu để SmartOrder gợi ý món phù hợp.
+              Hãy nhập nhu cầu để {systemName} gợi ý món phù hợp.
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
               Ví dụ: món dưới 50.000đ, cà phê ít ngọt, đồ uống cho 2 người.

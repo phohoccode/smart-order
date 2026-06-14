@@ -64,6 +64,16 @@ export type Customer = {
   _count?: { orders: number };
 };
 
+export type PaginatedCustomer = {
+  items: Customer[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type CustomerOrder = {
   id: string;
   orderCode: string;
