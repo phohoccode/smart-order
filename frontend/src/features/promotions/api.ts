@@ -1,6 +1,11 @@
 ﻿import { API_BASE_URL } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
-import type { AppliedPromotion, PaginatedPromotion, Promotion } from "./types";
+import type {
+  AppliedPromotion,
+  AvailablePromotionsResponse,
+  PaginatedPromotion,
+  Promotion,
+} from "./types";
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -57,6 +62,18 @@ export function getPaginatedPromotions({
 
 export function getPromotion(id: string) {
   return request<Promotion>(`/promotions/${id}`);
+}
+
+export function getAvailablePromotions(orderAmount?: number) {
+  const params = new URLSearchParams();
+  if (orderAmount !== undefined) {
+    params.set("orderAmount", String(orderAmount));
+  }
+
+  const query = params.toString();
+  return request<AvailablePromotionsResponse>(
+    `/promotions/available${query ? `?${query}` : ""}`,
+  );
 }
 
 export function createPromotion(data: unknown) {

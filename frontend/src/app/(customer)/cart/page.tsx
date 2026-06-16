@@ -131,7 +131,7 @@ export default async function CartPage() {
           </div>
           <aside className="h-fit space-y-4 rounded-lg border p-5">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Loại sản phẩm</span>
+              <span className="text-muted-foreground">Số sản phẩm</span>
               <span>{cartItemCount}</span>
             </div>
             <div className="flex items-center justify-between text-sm">

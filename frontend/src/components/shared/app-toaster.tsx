@@ -5,8 +5,7 @@ import { Toaster } from "sileo";
 export function AppToaster() {
   return (
     <Toaster
-      position="top-right"
-      offset={{ right: 16, top: 80, bottom: 96 }}
+      position="top-center"
       options={{
         duration: 5000,
         roundness: 16,

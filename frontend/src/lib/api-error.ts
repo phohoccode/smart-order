@@ -5,6 +5,12 @@ export type ActionResult<T = unknown> =
   | { success: false; error: string; statusCode?: number };
 
 const errorMessageMap: Record<string, string> = {
+  "Email or phone is already used.":
+    "Email hoặc số điện thoại đã được sử dụng.",
+  "Email hoặc số điện thoại đã được sử dụng.":
+    "Email hoặc số điện thoại đã được sử dụng.",
+  "Email already exists.": "Email đã được sử dụng.",
+  "Phone already exists.": "Số điện thoại đã được sử dụng.",
   "Delivery zone is not active.":
     "Khu vực giao hàng hiện không hoạt động. Vui lòng chọn địa chỉ khác.",
   "Forbidden resource": "Bạn không có quyền thực hiện thao tác này.",

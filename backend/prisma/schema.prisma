@@ -18,6 +18,11 @@ enum UserStatus {
   LOCKED
 }
 
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
 enum ProductStatus {
   ACTIVE
   INACTIVE
@@ -77,6 +82,11 @@ model User {
   email        String?    @unique
   phone        String?    @unique
   passwordHash String?
+  provider     AuthProvider @default(LOCAL)
+  googleId     String?    @unique
+  avatarUrl    String?
+  emailVerified Boolean   @default(false)
+  emailVerifiedAt DateTime?
   role         UserRole   @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
   isVip        Boolean    @default(false)
@@ -98,6 +108,7 @@ model User {
 
   @@index([role])
   @@index([status])
+  @@index([provider])
   @@map("users")
 }
 

@@ -1,22 +1,18 @@
 ﻿import Link from "next/link";
 import type { Metadata } from "next";
-import type { LucideIcon } from "lucide-react";
 import {
   Bot,
   Clock3,
   CreditCard,
-  Mail,
-  MapPin,
   PackageCheck,
-  Phone,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
   Store,
-  Truck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PublicHeader } from "@/components/layouts/public-header";
+import { SiteFooter } from "@/components/shared/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -140,30 +136,6 @@ export default async function Home() {
   const announcement = settings?.customerAnnouncement?.trim();
   const storePaused = settings?.storeStatus && settings.storeStatus !== "OPEN";
   const showStoreStatusBadge = settings?.showStoreStatusBadge ?? true;
-  const storeContacts = [
-    settings?.storePhone?.trim()
-      ? {
-          href: `tel:${settings.storePhone.trim()}`,
-          icon: Phone,
-          label: settings.storePhone.trim(),
-        }
-      : null,
-    settings?.storeEmail?.trim()
-      ? {
-          href: `mailto:${settings.storeEmail.trim()}`,
-          icon: Mail,
-          label: settings.storeEmail.trim(),
-        }
-      : null,
-    settings?.storeAddress?.trim()
-      ? { href: null, icon: MapPin, label: settings.storeAddress.trim() }
-      : null,
-  ].filter(Boolean) as Array<{
-    href: string | null;
-    icon: LucideIcon;
-    label: string;
-  }>;
-
   const hasApiError = [
     categoriesResult,
     productsResult,
@@ -214,9 +186,6 @@ export default async function Home() {
                 <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
                   Hệ thống bán hàng và đặt món trực tuyến cho {systemName}
                 </h1>
-                <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-                  {storeDescription}
-                </p>
               </div>
               {showStoreStatusBadge && settings?.storeStatus ? (
                 <Badge variant={storePaused ? "outline" : "secondary"}>
@@ -224,20 +193,7 @@ export default async function Home() {
                   {getStoreStatusLabel(settings.storeStatus)}
                 </Badge>
               ) : null}
-              {storeContacts.length ? (
-                <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                  {storeContacts.map((contact) => {
-                    const Icon = contact.icon;
 
-                    return (
-                      <div className="flex items-center gap-2" key={contact.label}>
-                        <Icon className="size-4 text-primary" />
-                        <span className="truncate">{contact.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
                   className={buttonVariants({ size: "lg" })}
@@ -447,55 +403,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 text-sm text-muted-foreground sm:px-6 lg:grid-cols-[1.1fr_1.4fr_auto] lg:items-start">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 font-medium text-foreground">
-              <Truck className="size-4" />
-              {systemName}
-            </div>
-            {settings?.storeDescription?.trim() ? (
-              <p className="max-w-md leading-6">{settings.storeDescription}</p>
-            ) : null}
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {storeContacts.map((contact) => {
-              const Icon = contact.icon;
-              const content = (
-                <>
-                  <Icon className="size-4 shrink-0 text-primary" />
-                  <span className="min-w-0 truncate">{contact.label}</span>
-                </>
-              );
-
-              return contact.href ? (
-                <Link
-                  className="flex items-center gap-2 hover:text-primary"
-                  href={contact.href}
-                  key={contact.label}
-                >
-                  {content}
-                </Link>
-              ) : (
-                <div className="flex items-center gap-2" key={contact.label}>
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link className="hover:text-primary" href="/products">
-              Xem sản phẩm
-            </Link>
-            <Link className="hover:text-primary" href="/cart">
-              Giỏ hàng
-            </Link>
-            <Link className="hover:text-primary" href="/login">
-              Đăng nhập
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter settings={settings} />
     </div>
   );
 }
@@ -524,5 +432,3 @@ function EmptyApiBlock({ text }: { text: string }) {
     </div>
   );
 }
-
-

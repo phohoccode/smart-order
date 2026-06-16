@@ -16,9 +16,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
+import { CheckoutAddressSelector } from "@/features/customers/checkout-address-selector";
 import { getMyAddresses } from "@/features/customers/api";
 import { createOrderAction } from "@/features/orders/actions";
-import { applyPromotion } from "@/features/promotions/api";
+import { applyPromotion, getAvailablePromotions } from "@/features/promotions/api";
 import { PromotionCodeFilter } from "@/features/promotions/promotion-code-filter";
 import { getPublicSettings } from "@/features/settings/api";
 import { getCart } from "@/features/shop/api";
@@ -52,6 +53,9 @@ export default async function CheckoutPage({
       ? 0
       : configuredDeliveryFee;
   const baseTotal = cart.subtotal + deliveryFee;
+  const availablePromotions = cart.items.length
+    ? await getAvailablePromotions(baseTotal).catch(() => ({ items: [] }))
+    : { items: [] };
   const promotionCode = params.promotionCode?.trim().toUpperCase();
   let appliedPromotion: Awaited<ReturnType<typeof applyPromotion>> | null =
     null;
@@ -171,36 +175,11 @@ export default async function CheckoutPage({
                   Giao hàng đang tạm tắt, bạn chưa thể đặt đơn giao hàng.
                 </div>
               ) : null}
-              <div className="mt-3 space-y-2">
-                {addresses.map((address) => (
-                  <label
-                    className="flex gap-3 rounded-lg border p-3 text-sm"
-                    key={address.id}
-                  >
-                    <input
-                      defaultChecked={address.id === defaultAddress?.id}
-                      name="deliveryAddressId"
-                      required
-                      type="radio"
-                      value={address.id}
-                    />
-                    <span>
-                      <span className="block font-medium">
-                        {address.receiverName} - {address.phone}
-                      </span>
-                      <span className="block text-muted-foreground">
-                        {address.addressLine}
-                      </span>
-                      <span className="block text-muted-foreground">
-                        {address.deliveryZone.name} -{" "}
-                        {Number(
-                          address.deliveryZone.deliveryFee,
-                        ).toLocaleString()}{" "}
-                        VND
-                      </span>
-                    </span>
-                  </label>
-                ))}
+              <div className="mt-3">
+                <CheckoutAddressSelector
+                  addresses={addresses}
+                  initialAddressId={defaultAddress?.id}
+                />
               </div>
             </section>
             <section className="rounded-lg border p-4">
@@ -242,15 +221,17 @@ export default async function CheckoutPage({
                 <TicketPercent className="size-4 text-muted-foreground" />
                 Mã khuyến mãi
               </label>
-              <PromotionCodeFilter initialCode={promotionCode ?? ""} />
+              <PromotionCodeFilter
+                availablePromotions={availablePromotions.items}
+                initialCode={promotionCode ?? ""}
+                orderAmount={baseTotal}
+                promotionError={promotionError}
+              />
               {appliedPromotion ? (
                 <div className="text-sm text-emerald-700">
                   Đã áp dụng {appliedPromotion.promotion.code}: -
                   {discountAmount.toLocaleString()} VND
                 </div>
-              ) : null}
-              {promotionError ? (
-                <div className="text-sm text-red-600">{promotionError}</div>
               ) : null}
             </div>
             <div className="flex justify-between text-sm">

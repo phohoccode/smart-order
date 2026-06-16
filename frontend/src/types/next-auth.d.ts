@@ -7,6 +7,7 @@ declare module 'next-auth' {
     user: DefaultSession['user'] & {
       id: string;
       role: UserRole;
+      avatarUrl?: string | null;
       isVip: boolean;
       permissions: string[];
     };
@@ -15,6 +16,7 @@ declare module 'next-auth' {
   interface User {
     id: string;
     role: UserRole;
+    avatarUrl?: string | null;
     isVip: boolean;
     permissions: string[];
     accessToken: string;
@@ -25,6 +27,7 @@ declare module 'next-auth/jwt' {
   interface JWT {
     id?: string;
     role?: UserRole;
+    avatarUrl?: string | null;
     isVip?: boolean;
     permissions?: string[];
     accessToken?: string;

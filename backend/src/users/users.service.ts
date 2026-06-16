@@ -77,6 +77,7 @@ export class UsersService {
       name: user.name,
       email: user.email,
       phone: user.phone,
+      avatarUrl: user.avatarUrl,
       role: user.role,
       isVip: user.isVip,
       permissions: Array.from(

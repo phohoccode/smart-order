@@ -18,6 +18,21 @@ export type Promotion = {
   updatedAt: string;
 };
 
+export type AvailablePromotion = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  minOrderAmount: number | null;
+  expiresAt: string;
+};
+
+export type AvailablePromotionsResponse = {
+  items: AvailablePromotion[];
+};
+
 export type PaginatedPromotion = {
   items: Promotion[];
   meta: {

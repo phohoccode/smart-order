@@ -167,7 +167,7 @@ export class CustomersService {
     });
 
     if (existing && existing.id !== currentId) {
-      throw new ConflictException('Email or phone is already used.');
+      throw new ConflictException('Email hoặc số điện thoại đã được sử dụng.');
     }
   }
 }

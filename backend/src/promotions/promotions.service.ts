@@ -95,6 +95,56 @@ export class PromotionsService {
     return promotion;
   }
 
+  async findAvailable(customerId: string, orderAmount?: number) {
+    const customer = await this.prisma.user.findUnique({
+      where: { id: customerId },
+      select: { isVip: true },
+    });
+
+    if (!customer) throw new NotFoundException('Khách hàng không tồn tại.');
+
+    const now = new Date();
+    const promotions = await this.prisma.promotion.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+        startDate: { lte: now },
+        endDate: { gte: now },
+        ...(customer.isVip ? {} : { vipOnly: false }),
+        ...(orderAmount === undefined
+          ? {}
+          : {
+              OR: [
+                { minOrderValue: null },
+                { minOrderValue: { lte: orderAmount } },
+              ],
+            }),
+      },
+      orderBy: { endDate: 'asc' },
+      take: 50,
+    });
+
+    const items = promotions.filter(
+      (promotion) =>
+        promotion.usageLimit === null ||
+        promotion.usedCount < promotion.usageLimit,
+    );
+
+    return {
+      items: items.map((promotion) => ({
+        id: promotion.id,
+        code: promotion.code,
+        name: promotion.name,
+        description: promotion.description,
+        discountType: promotion.discountType,
+        discountValue: Number(promotion.discountValue),
+        minOrderAmount:
+          promotion.minOrderValue === null ? null : Number(promotion.minOrderValue),
+        expiresAt: promotion.endDate.toISOString(),
+      })),
+    };
+  }
+
   async create(dto: CreatePromotionDto, actorId?: string) {
     await this.ensureCodeAvailable(dto.code);
     this.ensureDateRange(dto.startDate, dto.endDate);

@@ -8,6 +8,7 @@ import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
 
 const addressInclude = { deliveryZone: true };
+const MAX_CUSTOMER_ADDRESS_COUNT = 10;
 
 type PaginationQuery = {
   limit?: string;
@@ -61,6 +62,13 @@ export class AddressesService {
       const existingCount = await tx.customerAddress.count({
         where: { customerId, deletedAt: null },
       });
+
+      if (existingCount >= MAX_CUSTOMER_ADDRESS_COUNT) {
+        throw new BadRequestException(
+          'Bạn chỉ có thể lưu tối đa 10 địa chỉ giao hàng.',
+        );
+      }
+
       const shouldBeDefault = dto.isDefault ?? existingCount === 0;
 
       if (shouldBeDefault) {
@@ -153,7 +161,7 @@ export class AddressesService {
     });
 
     if (!zone) {
-      throw new BadRequestException('Delivery zone is not active.');
+      throw new BadRequestException('Khu vực giao hàng hiện không hoạt động.');
     }
   }
 }

@@ -5,6 +5,7 @@ export type AuthUser = {
   name: string;
   email: string | null;
   phone: string | null;
+  avatarUrl?: string | null;
   role: UserRole;
   isVip: boolean;
   permissions: string[];

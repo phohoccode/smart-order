@@ -45,6 +45,7 @@ export default async function ProfileAddressesPage({
     getPaginatedMyAddresses({ limit, page }),
     getDeliveryZones("true"),
   ]);
+  const reachedAddressLimit = addresses.meta.total >= 10;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
@@ -63,7 +64,16 @@ export default async function ProfileAddressesPage({
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Địa chỉ mới</h2>
         {zones.length ? (
-          <AddressForm zones={zones} action={createAddressAction} />
+          <AddressForm
+            zones={zones}
+            action={createAddressAction}
+            disabled={reachedAddressLimit}
+            disabledMessage={
+              reachedAddressLimit
+                ? "Bạn đã đạt giới hạn 10 địa chỉ giao hàng. Vui lòng xoá địa chỉ không dùng trước khi thêm mới."
+                : undefined
+            }
+          />
         ) : (
           <div className="rounded-lg border p-6 text-sm text-muted-foreground">
             Chưa có khu vực giao hàng đang hoạt động.

@@ -14,6 +14,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { CustomersModule } from './customers/customers.module';
 import { DeliveryZonesModule } from './delivery-zones/delivery-zones.module';
 import { MailModule } from './mail/mail.module';
+import { LocationsModule } from './locations/locations.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
 import { ProductsModule } from './products/products.module';
@@ -57,6 +58,7 @@ import { UsersModule } from './users/users.module';
     AiModule,
     AuditLogsModule,
     MailModule,
+    LocationsModule,
     UploadsModule,
   ],
   controllers: [AppController],

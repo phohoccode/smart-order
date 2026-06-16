@@ -18,6 +18,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { ApplyPromotionDto } from './dto/apply-promotion.dto';
+import { AvailablePromotionsQueryDto } from './dto/available-promotions-query.dto';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
 import { QueryPromotionsDto } from './dto/query-promotions.dto';
 import { UpdatePromotionDto } from './dto/update-promotion.dto';
@@ -34,6 +35,15 @@ export class PromotionsController {
   @Permissions('promotions:manage')
   findAll(@Query() query: QueryPromotionsDto) {
     return this.promotionsService.findAll(query);
+  }
+
+  @Get('available')
+  @Roles(UserRole.CUSTOMER)
+  findAvailable(
+    @CurrentUser() user: AuthUser,
+    @Query() query: AvailablePromotionsQueryDto,
+  ) {
+    return this.promotionsService.findAvailable(user.id, query.orderAmount);
   }
 
   @Post('apply')

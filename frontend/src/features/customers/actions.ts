@@ -1,6 +1,8 @@
-﻿'use server';
+'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { ActionResult } from '@/lib/api-error';
+import { toActionError } from '@/lib/api-error';
 import {
   createAddress,
   createDeliveryZone,
@@ -42,15 +44,27 @@ export async function updateCustomerVipAction(id: string, isVip: boolean) {
   revalidatePath(`/admin/customers/${id}`);
 }
 
-export async function updateMyProfileAction(formData: FormData) {
-  await updateMyProfile({
-    name: formData.get('name')?.toString() ?? '',
-    email: optionalString(formData.get('email')),
-    phone: optionalString(formData.get('phone')),
-    note: optionalString(formData.get('note')),
-  });
+export async function updateMyProfileAction(
+  _prevState: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    await updateMyProfile({
+      name: formData.get('name')?.toString() ?? '',
+      email: optionalString(formData.get('email')),
+      phone: optionalString(formData.get('phone')),
+      note: optionalString(formData.get('note')),
+    });
 
-  revalidatePath('/profile');
+    revalidatePath('/profile');
+
+    return {
+      success: true,
+      message: 'Cập nhật hồ sơ thành công.',
+    };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
 export async function createDeliveryZoneAction(formData: FormData) {

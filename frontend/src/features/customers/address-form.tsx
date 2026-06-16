@@ -1,23 +1,116 @@
-﻿import { SubmitButton } from "@/components/shared/loading-button";
+"use client";
+
+import { useRef, useState } from "react";
+import { LocateFixed, Loader2 } from "lucide-react";
+
+import { SubmitButton } from "@/components/shared/loading-button";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { reverseGeocodeLocation } from "@/features/locations/api";
+import { getErrorMessage } from "@/lib/api-error";
+import { appToast } from "@/lib/toast";
+
 import type { CustomerAddress, DeliveryZone } from "./types";
+
+function getCurrentPosition() {
+  return new Promise<GeolocationPosition>((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      maximumAge: 30_000,
+      timeout: 10_000,
+    });
+  });
+}
+
+function isGeolocationError(error: unknown): error is GeolocationPositionError {
+  return Boolean(
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "number",
+  );
+}
 
 export function AddressForm({
   address,
   zones,
   action,
+  disabled = false,
+  disabledMessage,
 }: {
   address?: CustomerAddress;
   zones: DeliveryZone[];
   action: (formData: FormData) => Promise<void>;
+  disabled?: boolean;
+  disabledMessage?: string;
 }) {
+  const addressInputRef = useRef<HTMLInputElement>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationHint, setLocationHint] = useState<string | null>(null);
+  const formDisabled = disabled || !zones.length;
+
+  async function handleUseCurrentLocation() {
+    if (formDisabled || locating) return;
+
+    if (!("geolocation" in navigator)) {
+      appToast.error("Trình duyệt không hỗ trợ lấy vị trí.");
+      return;
+    }
+
+    try {
+      setLocating(true);
+      setLocationHint(null);
+      const position = await getCurrentPosition();
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const result = await reverseGeocodeLocation({ latitude, longitude });
+
+      if (addressInputRef.current) {
+        addressInputRef.current.value = result.formattedAddress;
+        addressInputRef.current.dispatchEvent(
+          new Event("input", { bubbles: true }),
+        );
+      }
+
+      const details = [result.ward, result.district, result.province]
+        .filter(Boolean)
+        .join(" • ");
+      setLocationHint(details || result.formattedAddress);
+      appToast.success("Đã điền địa chỉ từ vị trí hiện tại.");
+    } catch (error) {
+      if (isGeolocationError(error)) {
+        if (error.code === 1) {
+          appToast.error(
+            "Bạn cần cho phép quyền vị trí để sử dụng chức năng này.",
+          );
+          return;
+        }
+
+        appToast.error("Không thể lấy vị trí hiện tại. Vui lòng thử lại.");
+        return;
+      }
+
+      appToast.error(
+        "Không thể chuyển vị trí thành địa chỉ",
+        getErrorMessage(error),
+      );
+    } finally {
+      setLocating(false);
+    }
+  }
+
   return (
     <form
       action={action}
-      className="grid gap-4 rounded-lg border p-4 lg:grid-cols-2"
+      className="grid gap-4 rounded-lg border p-4 lg:grid-cols-3"
     >
+      {disabledMessage ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 lg:col-span-2">
+          {disabledMessage}
+        </div>
+      ) : null}
       <div className="space-y-2">
         <label
           className="text-sm font-medium"
@@ -30,6 +123,7 @@ export function AddressForm({
           name="receiverName"
           required
           defaultValue={address?.receiverName ?? ""}
+          disabled={formDisabled}
         />
       </div>
       <div className="space-y-2">
@@ -44,20 +138,7 @@ export function AddressForm({
           name="phone"
           required
           defaultValue={address?.phone ?? ""}
-        />
-      </div>
-      <div className="space-y-2 lg:col-span-2">
-        <label
-          className="text-sm font-medium"
-          htmlFor={address ? `addressLine-${address.id}` : "addressLine"}
-        >
-          Địa chỉ
-        </label>
-        <Input
-          id={address ? `addressLine-${address.id}` : "addressLine"}
-          name="addressLine"
-          required
-          defaultValue={address?.addressLine ?? ""}
+          disabled={formDisabled}
         />
       </div>
       <div className="space-y-2">
@@ -73,6 +154,7 @@ export function AddressForm({
           id={address ? `deliveryZoneId-${address.id}` : "deliveryZoneId"}
           name="deliveryZoneId"
           required
+          disabled={formDisabled}
         >
           {zones.map((zone) => (
             <option key={zone.id} value={zone.id}>
@@ -81,7 +163,50 @@ export function AddressForm({
           ))}
         </select>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-2 lg:col-span-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1 space-y-2">
+            <label
+              className="text-sm font-medium"
+              htmlFor={address ? `addressLine-${address.id}` : "addressLine"}
+            >
+              Địa chỉ
+            </label>
+            <Input
+              ref={addressInputRef}
+              id={address ? `addressLine-${address.id}` : "addressLine"}
+              name="addressLine"
+              required
+              defaultValue={address?.addressLine ?? ""}
+              disabled={formDisabled}
+            />
+          </div>
+          <Button
+            className="h-11 shrink-0"
+            disabled={formDisabled || locating}
+            onClick={handleUseCurrentLocation}
+            type="button"
+            variant="outline"
+          >
+            {locating ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <LocateFixed className="size-4" />
+            )}
+            {locating ? "Đang lấy vị trí..." : "Lấy vị trí hiện tại"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Bạn có thể dùng vị trí hiện tại để điền địa chỉ nhanh hơn.
+        </p>
+        {locationHint ? (
+          <p className="rounded-lg border bg-accent/50 px-3 py-2 text-xs text-muted-foreground">
+            {locationHint}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="space-y-2 lg:col-span-3">
         <label
           className="text-sm font-medium"
           htmlFor={address ? `note-${address.id}` : "note"}
@@ -92,18 +217,20 @@ export function AddressForm({
           id={address ? `note-${address.id}` : "note"}
           name="note"
           defaultValue={address?.note ?? ""}
+          disabled={formDisabled}
         />
       </div>
       <label className="flex items-center gap-2 text-sm font-medium lg:col-span-2">
         <Checkbox
           name="isDefault"
           defaultChecked={address?.isDefault ?? false}
+          disabled={formDisabled}
         />
         Địa chỉ mặc định
       </label>
-      <div className="flex justify-end lg:col-span-2">
+      <div className="flex justify-end lg:col-span-3">
         <SubmitButton
-          disabled={!zones.length}
+          disabled={formDisabled}
           loadingText={address ? "Đang cập nhật..." : "Đang thêm..."}
           type="submit"
         >

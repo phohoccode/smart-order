@@ -1,12 +1,14 @@
 ﻿"use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { getSession, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Eye,
   EyeOff,
+  Globe,
   Loader2,
   LockKeyhole,
   Mail,
@@ -26,8 +28,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { roleHomePath } from "@/lib/routes";
+import { appToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/auth";
+
+const ERROR_TYPES: Record<string, string> = {
+  google_link_not_allowed:
+    "Tài khoản quản trị hoặc nhân viên không thể tự liên kết Google từ trang khách hàng.",
+  google: "Không thể đăng nhập bằng Google.",
+};
 
 function getRoleFromCallback(callbackUrl: string | null): UserRole | null {
   if (!callbackUrl) return null;
@@ -51,6 +60,7 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const introDescription =
     storeDescription ||
     "Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và hỗ trợ khách hàng trong cùng một hệ thống.";
@@ -62,6 +72,20 @@ export function LoginForm({
       !isSubmitting,
     [identifier, password, isSubmitting],
   );
+
+  useEffect(() => {
+    if (searchParams.get("registered") === "1") {
+      appToast.success("Đăng ký thành công. Vui lòng đăng nhập.");
+    }
+
+    if (searchParams.get("error") === "google") {
+      if (searchParams.get("error_code") === "google_link_not_allowed") {
+        appToast.error(ERROR_TYPES["google_link_not_allowed"]);
+      } else {
+        appToast.error(ERROR_TYPES["google"]);
+      }
+    }
+  }, [searchParams]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,6 +115,11 @@ export function LoginForm({
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function onGoogleLogin() {
+    setIsGoogleLoading(true);
+    await signIn("google", { callbackUrl: "/auth/redirect" });
   }
 
   return (
@@ -224,6 +253,37 @@ export function LoginForm({
               {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
             </Button>
           </form>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="h-px flex-1 bg-border" />
+            Hoặc
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          <Button
+            className="h-11 w-full"
+            disabled={isGoogleLoading}
+            onClick={onGoogleLogin}
+            type="button"
+            variant="outline"
+          >
+            {isGoogleLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Globe className="size-4" />
+            )}
+            {isGoogleLoading ? "Đang đăng nhập..." : "Đăng nhập với Google"}
+          </Button>
+
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            Chưa có tài khoản?{" "}
+            <Link
+              className="font-medium text-primary hover:underline"
+              href="/register"
+            >
+              Đăng ký
+            </Link>
+          </p>
 
           <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
             <div className="mb-2 flex items-center gap-2 font-medium text-foreground">

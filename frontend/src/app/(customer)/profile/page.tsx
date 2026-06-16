@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { updateMyProfileAction } from "@/features/customers/actions";
-import { CustomerProfileForm } from "@/features/customers/customer-profile-form";
+import { CustomerProfileActionForm } from "@/features/customers/customer-profile-action-form";
 import { getMyProfile } from "@/features/customers/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 import { MapPinned, UserRound } from "lucide-react";
@@ -48,7 +48,10 @@ export default async function ProfilePage() {
         </StatusBadge>
         <StatusBadge>{customer.status}</StatusBadge>
       </div>
-      <CustomerProfileForm customer={customer} action={updateMyProfileAction} />
+      <CustomerProfileActionForm
+        action={updateMyProfileAction}
+        customer={customer}
+      />
       <section className="rounded-lg border p-4 text-sm">
         <div className="font-medium">Địa chỉ mặc định</div>
         {defaultAddress ? (
