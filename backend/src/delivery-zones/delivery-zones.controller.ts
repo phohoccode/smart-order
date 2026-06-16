@@ -9,6 +9,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -23,10 +30,12 @@ import { UpdateDeliveryZoneStatusDto } from './dto/update-delivery-zone-status.d
 import { UpdateDeliveryZoneDto } from './dto/update-delivery-zone.dto';
 
 @Controller('delivery-zones')
+@ApiTags('Delivery Zones')
 export class DeliveryZonesController {
   constructor(private readonly deliveryZonesService: DeliveryZonesService) {}
 
   @Get()
+  @ApiOkResponse({ description: 'Danh sách khu vực giao hàng.' })
   findAll(
     @Query('active') active?: string,
     @Query('page') page?: string,
@@ -41,6 +50,11 @@ export class DeliveryZonesController {
   }
 
   @Post()
+  @ApiBearerAuth('access-token')
+  @ApiCreatedResponse({ description: 'Tạo khu vực giao hàng thành công.' })
+  @ApiForbiddenResponse({
+    description: 'Không có quyền quản lý khu vực giao hàng.',
+  })
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('delivery-zones:manage')
@@ -49,6 +63,7 @@ export class DeliveryZonesController {
   }
 
   @Patch(':id')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('delivery-zones:manage')
@@ -61,6 +76,7 @@ export class DeliveryZonesController {
   }
 
   @Delete(':id')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('delivery-zones:manage')
@@ -69,6 +85,7 @@ export class DeliveryZonesController {
   }
 
   @Patch(':id/status')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('delivery-zones:manage')

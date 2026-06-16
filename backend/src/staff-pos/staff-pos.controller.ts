@@ -1,4 +1,10 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -11,6 +17,8 @@ import { CreatePosOrderDto } from './dto/create-pos-order.dto';
 import { StaffPosService } from './staff-pos.service';
 
 @Controller('staff/pos')
+@ApiTags('POS')
+@ApiBearerAuth('access-token')
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Roles(UserRole.STAFF, UserRole.ADMIN)
 @Permissions('pos:use')
@@ -18,6 +26,7 @@ export class StaffPosController {
   constructor(private readonly staffPosService: StaffPosService) {}
 
   @Get('products')
+  @ApiOkResponse({ description: 'Danh sách sản phẩm cho POS.' })
   findProducts(
     @Query()
     query: {
@@ -31,6 +40,7 @@ export class StaffPosController {
   }
 
   @Post('orders')
+  @ApiCreatedResponse({ description: 'Tạo đơn hàng tại quầy.' })
   createOrder(@CurrentUser() user: AuthUser, @Body() dto: CreatePosOrderDto) {
     return this.staffPosService.createOrder(user.id, dto);
   }

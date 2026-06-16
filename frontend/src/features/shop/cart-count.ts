@@ -11,8 +11,11 @@ export function getCartTotalQuantity(cart?: CartLike) {
 }
 
 export function getCartUpdatedEventDetail(cart: Cart) {
+  const cartItemCount = getCartDistinctItemCount(cart);
+
   return {
-    cartItemCount: getCartDistinctItemCount(cart),
+    itemCount: cartItemCount,
+    cartItemCount,
     cartTotalQuantity: getCartTotalQuantity(cart),
   };
 }

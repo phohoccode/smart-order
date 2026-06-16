@@ -58,9 +58,7 @@ export class AiService {
   ): Promise<AiRecommendationResponse> {
     const settings = await this.settingsService.findAll();
     if (!settings.aiRecommendationEnabled) {
-      throw new BadRequestException(
-        'Tính năng AI tư vấn hiện đang tạm tắt.',
-      );
+      throw new BadRequestException('Tính năng AI tư vấn hiện đang tạm tắt.');
     }
 
     const products = await this.prisma.product.findMany({
@@ -355,7 +353,8 @@ export class AiService {
 
   private resolvePeopleCount(value: number | undefined, message: string) {
     if (value && value > 0) return value;
-    if (this.containsAny(message, ['3 nguoi', '4 nguoi', '3 4 nguoi'])) return 4;
+    if (this.containsAny(message, ['3 nguoi', '4 nguoi', '3 4 nguoi']))
+      return 4;
     if (this.containsAny(message, ['combo', '2 nguoi', 'hai nguoi'])) return 2;
     return 1;
   }

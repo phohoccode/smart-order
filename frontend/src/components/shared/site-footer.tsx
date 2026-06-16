@@ -1,4 +1,4 @@
-﻿import Link from "next/link"
+﻿import Link from "next/link";
 import {
   FileText,
   HelpCircle,
@@ -8,10 +8,10 @@ import {
   Phone,
   ShieldCheck,
   Truck,
-} from "lucide-react"
+} from "lucide-react";
 
-import type { SystemSettings } from "@/features/settings/types"
-import { getSystemDisplayName } from "@/features/settings/settings-ui"
+import type { SystemSettings } from "@/features/settings/types";
+import { getSystemDisplayName } from "@/features/settings/settings-ui";
 
 const policyLinks = [
   { href: "/about", label: "Giới thiệu", icon: Info },
@@ -22,14 +22,10 @@ const policyLinks = [
   { href: "/payment-policy", label: "Chính sách thanh toán", icon: FileText },
   { href: "/refund-policy", label: "Chính sách đổi trả", icon: FileText },
   { href: "/faq", label: "Câu hỏi thường gặp", icon: HelpCircle },
-]
+];
 
-export function SiteFooter({
-  settings,
-}: {
-  settings?: SystemSettings | null
-}) {
-  const systemName = getSystemDisplayName(settings)
+export function SiteFooter({ settings }: { settings?: SystemSettings | null }) {
+  const systemName = getSystemDisplayName(settings);
   const contacts = [
     settings?.storePhone?.trim()
       ? {
@@ -53,10 +49,10 @@ export function SiteFooter({
         }
       : null,
   ].filter(Boolean) as Array<{
-    href: string | null
-    icon: typeof Phone
-    label: string
-  }>
+    href: string | null;
+    icon: typeof Phone;
+    label: string;
+  }>;
 
   return (
     <footer className="border-t bg-card">
@@ -86,13 +82,13 @@ export function SiteFooter({
           <div className="space-y-2">
             {contacts.length ? (
               contacts.map((contact) => {
-                const Icon = contact.icon
+                const Icon = contact.icon;
                 const content = (
                   <>
                     <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
                     <span className="min-w-0 leading-6">{contact.label}</span>
                   </>
-                )
+                );
 
                 return contact.href ? (
                   <Link
@@ -106,10 +102,12 @@ export function SiteFooter({
                   <div className="flex items-start gap-2" key={contact.label}>
                     {content}
                   </div>
-                )
+                );
               })
             ) : (
-              <p>Thông tin liên hệ sẽ được cập nhật trong phần cài đặt cửa hàng.</p>
+              <p>
+                Thông tin liên hệ sẽ được cập nhật trong phần cài đặt cửa hàng.
+              </p>
             )}
           </div>
         </div>
@@ -120,7 +118,7 @@ export function SiteFooter({
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {policyLinks.map((link) => {
-              const Icon = link.icon
+              const Icon = link.icon;
 
               return (
                 <Link
@@ -131,11 +129,23 @@ export function SiteFooter({
                   <Icon className="size-4 shrink-0 text-primary" />
                   <span className="truncate">{link.label}</span>
                 </Link>
-              )
+              );
             })}
           </div>
         </div>
       </div>
+      <div className="mx-auto max-w-7xl px-4 py-4 text-center text-xs text-muted-foreground sm:px-6">
+        © {new Date().getFullYear()} {systemName}. Phát triển bởi{" "}
+        <Link
+          href="https://github.com/phohoccode"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary hover:underline"
+        >
+          phohoccode
+        </Link>
+        .
+      </div>
     </footer>
-  )
+  );
 }

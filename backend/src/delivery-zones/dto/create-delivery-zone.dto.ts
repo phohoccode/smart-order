@@ -1,4 +1,5 @@
-﻿import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsNumber,
@@ -11,27 +12,39 @@ import {
 } from 'class-validator';
 
 export class CreateDeliveryZoneDto {
+  @ApiProperty({
+    example: 'Hòa Tân - Châu Thành',
+    description: 'Tên khu vực giao hàng',
+  })
   @IsString()
   @MaxLength(120)
   name: string;
 
+  @ApiPropertyOptional({ example: 'Phạm vi giao trong xã Hòa Tân' })
   @IsOptional()
   @IsString()
   description?: string;
 
+  @ApiProperty({ example: 12000, description: 'Phí giao hàng' })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   deliveryFee: number;
 
+  @ApiPropertyOptional({ example: true, description: 'Trạng thái hoạt động' })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
+  @ApiPropertyOptional({
+    example: 'Hòa Tân, Châu Thành, Đồng Tháp',
+    description: 'Địa chỉ trung tâm khu vực',
+  })
   @IsOptional()
   @IsString()
   centerAddress?: string | null;
 
+  @ApiPropertyOptional({ example: 10.123456, minimum: -90, maximum: 90 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -39,6 +52,7 @@ export class CreateDeliveryZoneDto {
   @Max(90)
   latitude?: number | null;
 
+  @ApiPropertyOptional({ example: 105.123456, minimum: -180, maximum: 180 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -46,6 +60,10 @@ export class CreateDeliveryZoneDto {
   @Max(180)
   longitude?: number | null;
 
+  @ApiPropertyOptional({
+    example: 5,
+    description: 'Bán kính giao hàng tính bằng km',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

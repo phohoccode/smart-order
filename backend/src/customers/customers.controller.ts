@@ -7,6 +7,12 @@
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -21,11 +27,14 @@ import { UpdateCustomerVipDto } from './dto/update-customer-vip.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 @Controller('customers')
+@ApiTags('Customers')
+@ApiBearerAuth('access-token')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
   @Get('me')
+  @ApiOkResponse({ description: 'Hồ sơ khách hàng hiện tại.' })
   @Roles(UserRole.CUSTOMER)
   findMe(@CurrentUser() user: AuthUser) {
     return this.customersService.findMe(user.id);
@@ -38,6 +47,8 @@ export class CustomersController {
   }
 
   @Get()
+  @ApiOkResponse({ description: 'Danh sách khách hàng.' })
+  @ApiForbiddenResponse({ description: 'Không có quyền quản lý khách hàng.' })
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('customers:manage')

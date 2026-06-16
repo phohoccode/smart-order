@@ -9,6 +9,15 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -24,20 +33,28 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductsService } from './products.service';
 
 @Controller('products')
+@ApiTags('Products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
+  @ApiOkResponse({ description: 'Danh sách sản phẩm.' })
   findAll(@Query() query: QueryProductsDto) {
     return this.productsService.findAll(query);
   }
 
   @Get(':id')
+  @ApiOkResponse({ description: 'Chi tiết sản phẩm.' })
+  @ApiNotFoundResponse({ description: 'Không tìm thấy sản phẩm.' })
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(id);
   }
 
   @Post()
+  @ApiBearerAuth('access-token')
+  @ApiCreatedResponse({ description: 'Tạo sản phẩm thành công.' })
+  @ApiUnauthorizedResponse({ description: 'Thiếu hoặc sai JWT access token.' })
+  @ApiForbiddenResponse({ description: 'Không có quyền quản lý sản phẩm.' })
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('products:manage')
@@ -46,6 +63,7 @@ export class ProductsController {
   }
 
   @Patch(':id')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('products:manage')
@@ -58,6 +76,7 @@ export class ProductsController {
   }
 
   @Patch(':id/status')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('products:manage')
@@ -70,6 +89,7 @@ export class ProductsController {
   }
 
   @Delete(':id')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('products:manage')

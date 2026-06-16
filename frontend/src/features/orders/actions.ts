@@ -9,7 +9,22 @@ import {
   createOrder,
   updateOrderStatus,
 } from "./api";
-import type { OrderStatus } from "./types";
+import type { OrderStatus, PaymentMethod } from "./types";
+
+export type CheckoutActionResult =
+  | {
+      success: true;
+      orderId: string;
+      orderCode?: string;
+      paymentMethod: PaymentMethod;
+      redirectTo: string;
+      message?: string;
+    }
+  | {
+      success: false;
+      error: string;
+      statusCode?: number;
+    };
 
 function optionalString(value: FormDataEntryValue | null) {
   const text = value?.toString().trim();
@@ -17,27 +32,46 @@ function optionalString(value: FormDataEntryValue | null) {
 }
 
 export async function createOrderAction(
-  _prevState: ActionResult<{ orderId: string }> | null,
+  _prevState: CheckoutActionResult | null,
   formData: FormData,
-): Promise<ActionResult<{ orderId: string }>> {
+): Promise<CheckoutActionResult> {
   try {
+    const requestedPaymentMethod =
+      (formData.get("paymentMethod")?.toString() as
+        | PaymentMethod
+        | undefined) ?? "CASH";
     const order = await createOrder({
       deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
       note: optionalString(formData.get("note")),
-      paymentMethod: formData.get("paymentMethod")?.toString() || "CASH",
+      paymentMethod: requestedPaymentMethod,
       promotionCode: optionalString(formData.get("promotionCode")),
     });
+    const paymentMethod = order.paymentMethod ?? requestedPaymentMethod;
+    const redirectTo =
+      paymentMethod === "CASH"
+        ? `/orders/${order.id}`
+        : `/checkout/payment?orderId=${encodeURIComponent(order.id)}`;
 
     revalidatePath("/cart");
     revalidatePath("/orders");
+    revalidatePath(`/orders/${order.id}`);
+    revalidatePath(`/orders/${order.id}/payment`);
 
     return {
       success: true,
-      data: { orderId: order.id },
-      message: "Đã tạo đơn hàng.",
+      orderId: order.id,
+      orderCode: order.orderCode,
+      paymentMethod,
+      redirectTo,
+      message: "Đặt hàng thành công.",
     };
   } catch (error) {
-    return toActionError(error);
+    const actionError = toActionError(error);
+    return {
+      success: false,
+      error: actionError.error,
+      statusCode: actionError.statusCode,
+    };
   }
 }
 

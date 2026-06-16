@@ -80,7 +80,10 @@ export class StaffPosService {
         'POS only supports dine-in or pickup orders.',
       );
     const settings = await this.settingsService.findAll();
-    if (dto.paymentMethod === PaymentMethod.CASH && !settings.cashPaymentEnabled) {
+    if (
+      dto.paymentMethod === PaymentMethod.CASH &&
+      !settings.cashPaymentEnabled
+    ) {
       throw new BadRequestException(
         'Phương thức thanh toán tiền mặt hiện đang tạm tắt.',
       );
@@ -225,13 +228,17 @@ export class StaffPosService {
         dto.paymentMethod === PaymentMethod.QR ||
         dto.paymentMethod === PaymentMethod.PAYOS
       ) {
-        const provider = dto.paymentMethod === PaymentMethod.PAYOS ? 'PAYOS' : 'QR';
+        const provider =
+          dto.paymentMethod === PaymentMethod.PAYOS ? 'PAYOS' : 'QR';
         const providerRef = `${provider}-POS-${orderCode}-${Date.now()}`;
-        const qrPayload = buildTransferContent(settings.defaultTransferContent, {
-          amount: subtotal,
-          orderCode,
-          providerRef,
-        });
+        const qrPayload = buildTransferContent(
+          settings.defaultTransferContent,
+          {
+            amount: subtotal,
+            orderCode,
+            providerRef,
+          },
+        );
         await tx.payment.create({
           data: {
             orderId: created.id,

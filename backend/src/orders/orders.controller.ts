@@ -8,6 +8,16 @@
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { OrderStatus, UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -23,17 +33,25 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
+@ApiTags('Orders')
+@ApiBearerAuth('access-token')
+@ApiUnauthorizedResponse({ description: 'Thiếu hoặc sai JWT access token.' })
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
+  @ApiCreatedResponse({ description: 'Tạo đơn hàng thành công.' })
+  @ApiBadRequestResponse({
+    description: 'Giỏ hàng, địa chỉ hoặc thanh toán không hợp lệ.',
+  })
   @Roles(UserRole.CUSTOMER)
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateOrderDto) {
     return this.ordersService.create(user.id, dto);
   }
 
   @Get('my')
+  @ApiOkResponse({ description: 'Danh sách đơn hàng của khách hàng.' })
   @Roles(UserRole.CUSTOMER)
   findMy(
     @CurrentUser() user: AuthUser,
@@ -44,6 +62,8 @@ export class OrdersController {
   }
 
   @Get('my/:id')
+  @ApiOkResponse({ description: 'Chi tiết đơn hàng của khách hàng.' })
+  @ApiNotFoundResponse({ description: 'Không tìm thấy đơn hàng.' })
   @Roles(UserRole.CUSTOMER)
   findMyOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.ordersService.findMyOne(user.id, id);
@@ -61,6 +81,7 @@ export class OrdersController {
   }
 
   @Get()
+  @ApiForbiddenResponse({ description: 'Không có quyền quản lý đơn hàng.' })
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('orders:manage')
@@ -82,6 +103,7 @@ export class OrdersController {
   }
 
   @Patch(':id/status')
+  @ApiForbiddenResponse({ description: 'Không có quyền quản lý đơn hàng.' })
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('orders:manage')

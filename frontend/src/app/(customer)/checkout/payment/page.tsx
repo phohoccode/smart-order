@@ -1,26 +1,49 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
-import { getMyOrders } from "@/features/orders/api";
+import { getMyOrder } from "@/features/orders/api";
 import { getPaymentsByOrder } from "@/features/payments/api";
 import { PaymentPanel } from "@/features/payments/payment-panel";
 import { getPublicSettings } from "@/features/settings/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
 import { noIndexMetadata } from "@/lib/seo";
+
 export const metadata: Metadata = noIndexMetadata(
   "Thanh toán đơn hàng",
   "Trang thanh toán cá nhân yêu cầu đăng nhập.",
 );
 
-export default async function CheckoutPaymentPage() {
-  await requireCustomerSession("/checkout/payment");
-  const orders = await getMyOrders();
-  const latest = orders[0];
+export default async function CheckoutPaymentPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const orderIdParam = params.orderId;
+  const orderId = Array.isArray(orderIdParam) ? orderIdParam[0] : orderIdParam;
+  const callbackUrl = orderId
+    ? `/checkout/payment?orderId=${encodeURIComponent(orderId)}`
+    : "/checkout/payment";
+
+  await requireCustomerSession(callbackUrl);
+
+  if (!orderId) {
+    redirect("/orders");
+  }
+
+  const order = await getMyOrder(orderId).catch(() => null);
+
+  if (!order) {
+    redirect("/orders");
+  }
+
   const [payments, settings] = await Promise.all([
-    latest ? getPaymentsByOrder(latest.id) : Promise.resolve([]),
+    getPaymentsByOrder(order.id),
     getPublicSettings().catch(() => null),
   ]);
 
@@ -31,26 +54,26 @@ export default async function CheckoutPaymentPage() {
           { label: "Trang chủ", href: "/" },
           { label: "Giỏ hàng", href: "/cart" },
           { label: "Thanh toán", href: "/checkout" },
-          { label: "Thanh toán đơn hàng" },
+          {
+            label: order.orderCode ? `#${order.orderCode}` : "Đơn hàng",
+            href: `/orders/${order.id}`,
+          },
+          { label: "Thanh toán" },
         ]}
       />
       <PageHeader
         description="Xem lại thông tin đơn hàng và tiến hành thanh toán."
         title="Thanh toán đơn hàng"
       />
-      {latest ? (
-        <PaymentPanel order={latest} payments={payments} settings={settings} />
-      ) : (
-        <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-          Không tìm thấy đơn hàng.{" "}
-          <Link
-            className={buttonVariants({ className: "ml-2" })}
-            href="/products"
-          >
-            Xem sản phẩm
-          </Link>
-        </div>
-      )}
+      <PaymentPanel order={order} payments={payments} settings={settings} />
+      <div className="flex justify-end">
+        <Link
+          className={buttonVariants({ variant: "outline" })}
+          href={`/orders/${order.id}`}
+        >
+          Xem đơn hàng
+        </Link>
+      </div>
     </div>
   );
 }

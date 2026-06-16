@@ -151,27 +151,25 @@ export default async function CheckoutPage({
           Cửa hàng hiện đang tạm tắt giao hàng.
         </div>
       ) : null}
-      {!cart.items.length ? (
-        <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-          Giỏ hàng đang trống.{" "}
-          <Link className="underline" href="/products">
-            Xem sản phẩm
-          </Link>
-        </div>
-      ) : null}
-      {cart.items.length && !addresses.length ? (
-        <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-          Hãy thêm địa chỉ giao hàng trước khi đặt hàng.{" "}
-          <Link className="underline" href="/profile/addresses">
-            Quản lý địa chỉ
-          </Link>
-        </div>
-      ) : null}
-      {cart.items.length && addresses.length ? (
-        <CheckoutOrderForm
-          action={createOrderAction}
-          className="grid gap-6 lg:grid-cols-[1fr_320px]"
-        >
+      <CheckoutOrderForm action={createOrderAction}>
+        {!cart.items.length ? (
+          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+            Giỏ hàng đang trống.{" "}
+            <Link className="underline" href="/products">
+              Xem sản phẩm
+            </Link>
+          </div>
+        ) : null}
+        {cart.items.length && !addresses.length ? (
+          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+            Hãy thêm địa chỉ giao hàng trước khi đặt hàng.{" "}
+            <Link className="underline" href="/profile/addresses">
+              Quản lý địa chỉ
+            </Link>
+          </div>
+        ) : null}
+        {cart.items.length && addresses.length ? (
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <input
             name="promotionCode"
             type="hidden"
@@ -323,7 +321,7 @@ export default async function CheckoutPage({
             <SubmitButton
               className="w-full"
               disabled={cannotOrder}
-              loadingText="Đang tạo đơn..."
+              loadingText="Đang đặt hàng..."
               type="submit"
             >
               <Banknote className="size-4" />
@@ -356,8 +354,9 @@ export default async function CheckoutPage({
               </div>
             ) : null}
           </aside>
-        </CheckoutOrderForm>
-      ) : null}
+          </div>
+        ) : null}
+      </CheckoutOrderForm>
     </div>
   );
 }

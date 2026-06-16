@@ -45,9 +45,13 @@ export function CustomerHeader({
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
-      const detail = (event as CustomEvent<{ cartItemCount?: number }>).detail;
-      if (typeof detail?.cartItemCount === "number") {
-        setCartItemCount(detail.cartItemCount);
+      const detail = (
+        event as CustomEvent<{ cartItemCount?: number; itemCount?: number }>
+      ).detail;
+      const nextCount = detail?.cartItemCount ?? detail?.itemCount;
+
+      if (typeof nextCount === "number") {
+        setCartItemCount(nextCount);
       }
     }
 

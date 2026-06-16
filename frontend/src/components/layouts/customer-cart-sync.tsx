@@ -27,7 +27,7 @@ export function CustomerCartSync() {
     if (status === "authenticated" && role !== "CUSTOMER") {
       window.dispatchEvent(
         new CustomEvent("smartorder:cart-updated", {
-          detail: { cartItemCount: 0, cartTotalQuantity: 0 },
+          detail: { itemCount: 0, cartItemCount: 0, cartTotalQuantity: 0 },
         }),
       );
       return;

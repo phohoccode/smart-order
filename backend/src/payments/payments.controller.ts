@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -9,10 +10,13 @@ import { PayosWebhookDto } from './dto/payos-webhook.dto';
 import { PaymentsService } from './payments.service';
 
 @Controller('payments')
+@ApiTags('Payments')
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('create-qr')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ description: 'Tạo thanh toán QR.' })
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   createQr(@CurrentUser() user: AuthUser, @Body() dto: CreateQrPaymentDto) {
@@ -20,6 +24,7 @@ export class PaymentsController {
   }
 
   @Get('order/:orderId')
+  @ApiBearerAuth('access-token')
   @UseGuards(JwtAuthGuard)
   findByOrder(
     @CurrentUser() user: AuthUser,
@@ -29,6 +34,7 @@ export class PaymentsController {
   }
 
   @Post('cash')
+  @ApiBearerAuth('access-token')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   payCash(@CurrentUser() user: AuthUser, @Body() dto: CashPaymentDto) {
@@ -36,6 +42,7 @@ export class PaymentsController {
   }
 
   @Post('payos/webhook')
+  @ApiOkResponse({ description: 'Webhook PayOS.' })
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   handlePayosWebhook(@Body() dto: PayosWebhookDto) {
     return this.paymentsService.handlePayosWebhook(dto);

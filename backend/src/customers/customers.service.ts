@@ -29,7 +29,9 @@ export class CustomersService {
 
   async findAll(query: QueryCustomersDto = {}) {
     const isVip =
-      query.vip === undefined || query.vip === '' ? undefined : query.vip === 'true';
+      query.vip === undefined || query.vip === ''
+        ? undefined
+        : query.vip === 'true';
     const search = query.search?.trim();
     const where: Prisma.UserWhereInput = {
       role: UserRole.CUSTOMER,

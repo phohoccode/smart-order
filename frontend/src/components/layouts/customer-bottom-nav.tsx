@@ -33,10 +33,13 @@ export function CustomerBottomNav({
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
-      const detail = (event as CustomEvent<{ cartItemCount?: number }>).detail;
+      const detail = (
+        event as CustomEvent<{ cartItemCount?: number; itemCount?: number }>
+      ).detail;
+      const nextCount = detail?.cartItemCount ?? detail?.itemCount;
 
-      if (typeof detail?.cartItemCount === "number") {
-        setCartItemCount(detail.cartItemCount);
+      if (typeof nextCount === "number") {
+        setCartItemCount(nextCount);
       }
     }
 

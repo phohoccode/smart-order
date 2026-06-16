@@ -304,7 +304,7 @@ export default async function Home() {
                         <Icon className="size-5 text-primary" />
                       </div>
                       <CardTitle>{category.name}</CardTitle>
-                      <CardDescription>
+                      <CardDescription className="line-clamp-3">
                         {category.description ?? "Danh mục đang mở bán"}
                       </CardDescription>
                     </CardHeader>

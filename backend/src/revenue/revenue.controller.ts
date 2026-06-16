@@ -1,4 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -8,6 +9,8 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { RevenueService } from './revenue.service';
 
 @Controller('revenue')
+@ApiTags('Revenue')
+@ApiBearerAuth('access-token')
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 @Permissions('revenue:view')
@@ -15,6 +18,7 @@ export class RevenueController {
   constructor(private readonly revenueService: RevenueService) {}
 
   @Get('summary')
+  @ApiOkResponse({ description: 'Tổng quan doanh thu.' })
   getSummary(@Query('from') from?: string, @Query('to') to?: string) {
     return this.revenueService.getSummary(
       this.revenueService.parseRange(from, to),

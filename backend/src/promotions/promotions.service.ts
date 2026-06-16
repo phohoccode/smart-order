@@ -139,7 +139,9 @@ export class PromotionsService {
         discountType: promotion.discountType,
         discountValue: Number(promotion.discountValue),
         minOrderAmount:
-          promotion.minOrderValue === null ? null : Number(promotion.minOrderValue),
+          promotion.minOrderValue === null
+            ? null
+            : Number(promotion.minOrderValue),
         expiresAt: promotion.endDate.toISOString(),
       })),
     };
