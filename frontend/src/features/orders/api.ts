@@ -1,6 +1,6 @@
-﻿import { API_BASE_URL } from '@/lib/api';
-import { getAuthSession } from '@/lib/auth';
-import type { Order, OrderStatus, PaginatedOrders } from './types';
+import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+import { getAuthSession } from "@/lib/auth";
+import type { Order, OrderStatus, PaginatedOrders } from "./types";
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -11,24 +11,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
-    cache: 'no-store',
+    cache: "no-store",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
 
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
+    throw await createApiRequestError(response);
   }
 
   return response.json() as Promise<T>;
 }
 
 export function createOrder(data: unknown) {
-  return request<Order>('/orders', { method: 'POST', body: JSON.stringify(data) });
+  return request<Order>("/orders", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 }
 
 export function getPaginatedMyOrders({
@@ -71,8 +73,8 @@ export function getPaginatedOrders({
     page: String(page),
   });
 
-  if (status) params.set('status', status);
-  if (search) params.set('search', search);
+  if (status) params.set("status", status);
+  if (search) params.set("search", search);
 
   return request<PaginatedOrders>(`/orders?${params.toString()}`);
 }
@@ -86,23 +88,31 @@ export function getOrder(id: string) {
   return request<Order>(`/orders/${id}`);
 }
 
-export function updateOrderStatus(id: string, status: OrderStatus, note?: string) {
+export function updateOrderStatus(
+  id: string,
+  status: OrderStatus,
+  note?: string,
+) {
   return request<Order>(`/orders/${id}/status`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify({ status, note }),
   });
 }
 
 export function cancelOrder(id: string, reason?: string) {
   return request<Order>(`/orders/${id}/cancel`, {
-    method: 'POST',
+    method: "POST",
     body: JSON.stringify({ reason }),
   });
 }
 
-export function cancelOrderItem(orderId: string, itemId: string, reason: string) {
+export function cancelOrderItem(
+  orderId: string,
+  itemId: string,
+  reason: string,
+) {
   return request<Order>(`/orders/${orderId}/items/${itemId}/cancel`, {
-    method: 'POST',
+    method: "POST",
     body: JSON.stringify({ reason }),
   });
 }

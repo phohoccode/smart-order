@@ -3,12 +3,17 @@
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
 
 const addressInclude = { deliveryZone: true };
 const MAX_CUSTOMER_ADDRESS_COUNT = 10;
+
+type AddressWithDeliveryZone = Prisma.CustomerAddressGetPayload<{
+  include: typeof addressInclude;
+}>;
 
 type PaginationQuery = {
   limit?: string;
@@ -45,7 +50,7 @@ export class AddressesService {
     ]);
 
     return {
-      items,
+      items: items.map((item) => this.withDeliveryZoneAvailability(item)),
       meta: {
         page,
         limit,
@@ -78,7 +83,7 @@ export class AddressesService {
         });
       }
 
-      return tx.customerAddress.create({
+      const created = await tx.customerAddress.create({
         data: {
           customerId,
           receiverName: dto.receiverName,
@@ -90,6 +95,8 @@ export class AddressesService {
         },
         include: addressInclude,
       });
+
+      return this.withDeliveryZoneAvailability(created);
     });
   }
 
@@ -108,22 +115,26 @@ export class AddressesService {
         });
       }
 
-      return tx.customerAddress.update({
+      const updated = await tx.customerAddress.update({
         where: { id: address.id },
         data: dto,
         include: addressInclude,
       });
+
+      return this.withDeliveryZoneAvailability(updated);
     });
   }
 
   async remove(customerId: string, id: string) {
     const address = await this.findOwnedAddress(customerId, id);
 
-    return this.prisma.customerAddress.update({
+    const removed = await this.prisma.customerAddress.update({
       where: { id: address.id },
       data: { isDefault: false, deletedAt: new Date() },
       include: addressInclude,
     });
+
+    return this.withDeliveryZoneAvailability(removed);
   }
 
   async setDefault(customerId: string, id: string) {
@@ -135,11 +146,13 @@ export class AddressesService {
         data: { isDefault: false },
       });
 
-      return tx.customerAddress.update({
+      const updated = await tx.customerAddress.update({
         where: { id: address.id },
         data: { isDefault: true },
         include: addressInclude,
       });
+
+      return this.withDeliveryZoneAvailability(updated);
     });
   }
 
@@ -161,7 +174,20 @@ export class AddressesService {
     });
 
     if (!zone) {
-      throw new BadRequestException('Khu vực giao hàng hiện không hoạt động.');
+      throw new BadRequestException(
+        'Khu vực giao hàng đã ngừng hoạt động. Vui lòng chọn khu vực khác.',
+      );
     }
+  }
+
+  private withDeliveryZoneAvailability<T extends AddressWithDeliveryZone>(
+    address: T,
+  ) {
+    return {
+      ...address,
+      isDeliveryZoneAvailable: Boolean(
+        address.deliveryZone?.isActive && !address.deliveryZone?.deletedAt,
+      ),
+    };
   }
 }

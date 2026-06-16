@@ -12,6 +12,10 @@ type DeliveryZoneSnapshotInput = {
   description: string | null;
   deliveryFee: Prisma.Decimal;
   isActive: boolean;
+  centerAddress: string | null;
+  latitude: Prisma.Decimal | null;
+  longitude: Prisma.Decimal | null;
+  radiusKm: Prisma.Decimal | null;
   deletedAt: Date | null;
 };
 
@@ -29,17 +33,18 @@ export class DeliveryZonesService {
   ) {}
 
   async findAll(query: FindDeliveryZonesQuery = {}) {
+    const hasPagination = query.page !== undefined || query.limit !== undefined;
     const isActive =
       query.active === undefined || query.active === ''
-        ? undefined
+        ? hasPagination
+          ? undefined
+          : true
         : query.active === 'true';
 
     const where: Prisma.DeliveryZoneWhereInput = {
       deletedAt: null,
       isActive,
     };
-
-    const hasPagination = query.page !== undefined || query.limit !== undefined;
 
     if (!hasPagination) {
       return this.prisma.deliveryZone.findMany({
@@ -90,6 +95,10 @@ export class DeliveryZonesService {
         description: dto.description,
         deliveryFee: dto.deliveryFee,
         isActive: dto.isActive ?? true,
+        centerAddress: dto.centerAddress,
+        latitude: dto.latitude,
+        longitude: dto.longitude,
+        radiusKm: dto.radiusKm,
       },
     });
 
@@ -175,6 +184,10 @@ export class DeliveryZonesService {
       description: zone.description,
       deliveryFee: Number(zone.deliveryFee),
       isActive: zone.isActive,
+      centerAddress: zone.centerAddress,
+      latitude: zone.latitude ? Number(zone.latitude) : null,
+      longitude: zone.longitude ? Number(zone.longitude) : null,
+      radiusKm: zone.radiusKm ? Number(zone.radiusKm) : null,
       deletedAt: zone.deletedAt?.toISOString() ?? null,
     };
   }

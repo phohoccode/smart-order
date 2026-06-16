@@ -5,9 +5,38 @@ export type ReverseGeocodeResult = {
   formattedAddress: string;
   latitude: number;
   longitude: number;
+  matchedDeliveryZone: {
+    id: string;
+    name: string;
+    fee: number;
+    distanceKm: number;
+    radiusKm: number;
+  } | null;
   province?: string;
   ward?: string;
 };
+
+export type GeocodeResult = {
+  formattedAddress: string;
+  latitude: number;
+  longitude: number;
+};
+
+export async function geocodeAddress(address: string) {
+  const response = await fetch(`${API_BASE_URL}/locations/geocode`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ address }),
+  });
+
+  if (!response.ok) {
+    throw await createApiRequestError(response);
+  }
+
+  return response.json() as Promise<GeocodeResult>;
+}
 
 export async function reverseGeocodeLocation({
   latitude,

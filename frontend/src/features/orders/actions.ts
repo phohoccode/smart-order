@@ -1,7 +1,6 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
 import {
@@ -17,17 +16,29 @@ function optionalString(value: FormDataEntryValue | null) {
   return text || undefined;
 }
 
-export async function createOrderAction(formData: FormData) {
-  const order = await createOrder({
-    deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
-    note: optionalString(formData.get("note")),
-    paymentMethod: formData.get("paymentMethod")?.toString() || "CASH",
-    promotionCode: optionalString(formData.get("promotionCode")),
-  });
+export async function createOrderAction(
+  _prevState: ActionResult<{ orderId: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ orderId: string }>> {
+  try {
+    const order = await createOrder({
+      deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
+      note: optionalString(formData.get("note")),
+      paymentMethod: formData.get("paymentMethod")?.toString() || "CASH",
+      promotionCode: optionalString(formData.get("promotionCode")),
+    });
 
-  revalidatePath("/cart");
-  revalidatePath("/orders");
-  redirect(`/orders/${order.id}`);
+    revalidatePath("/cart");
+    revalidatePath("/orders");
+
+    return {
+      success: true,
+      data: { orderId: order.id },
+      message: "Đã tạo đơn hàng.",
+    };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
 export async function cancelOrderAction(id: string, formData?: FormData) {
@@ -37,7 +48,10 @@ export async function cancelOrderAction(id: string, formData?: FormData) {
     revalidatePath(`/orders/${id}`);
     revalidatePath("/admin/orders");
     revalidatePath("/staff/orders");
-    return { success: true, message: "Huỷ đơn thành công." } satisfies ActionResult;
+    return {
+      success: true,
+      message: "Huỷ đơn thành công.",
+    } satisfies ActionResult;
   } catch (error) {
     return toActionError(error);
   }
@@ -76,7 +90,10 @@ export async function cancelOrderItemAction(
     );
     revalidatePath(`/admin/orders/${orderId}`);
     revalidatePath(`/staff/orders/${orderId}`);
-    return { success: true, message: "Huỷ món thành công." } satisfies ActionResult;
+    return {
+      success: true,
+      message: "Huỷ món thành công.",
+    } satisfies ActionResult;
   } catch (error) {
     return toActionError(error);
   }

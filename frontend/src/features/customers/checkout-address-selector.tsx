@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Check, MapPin } from "lucide-react";
@@ -20,6 +21,10 @@ function formatCurrency(value: string) {
   return `${new Intl.NumberFormat("vi-VN").format(Number(value))} VND`;
 }
 
+function isAddressAvailable(address: CustomerAddress) {
+  return address.isDeliveryZoneAvailable && address.deliveryZone.isActive;
+}
+
 function AddressSummary({
   address,
   active,
@@ -29,11 +34,15 @@ function AddressSummary({
   active?: boolean;
   address: CustomerAddress;
 }) {
+  const available = isAddressAvailable(address);
+
   return (
     <div
       className={cn(
         "flex min-w-0 flex-1 items-start justify-between gap-3 rounded-lg border p-3 text-sm transition-colors",
-        active && "border-primary bg-accent shadow-sm shadow-primary/10",
+        active &&
+          "border-orange-400 bg-orange-50 shadow-sm shadow-orange-950/10",
+        !available && "bg-muted/40 opacity-70",
       )}
     >
       <div className="min-w-0 space-y-1">
@@ -43,6 +52,9 @@ function AddressSummary({
           </span>
           {address.isDefault ? (
             <StatusBadge tone="success">Mặc định</StatusBadge>
+          ) : null}
+          {!available ? (
+            <StatusBadge tone="warning">Ngừng hỗ trợ</StatusBadge>
           ) : null}
         </div>
         <div className="break-words text-muted-foreground">
@@ -55,6 +67,11 @@ function AddressSummary({
             {formatCurrency(address.deliveryZone.deliveryFee)}
           </span>
         </div>
+        {!available ? (
+          <div className="text-xs text-amber-700">
+            Khu vực giao hàng của địa chỉ này đã ngừng hoạt động.
+          </div>
+        ) : null}
       </div>
       {action}
     </div>
@@ -68,7 +85,11 @@ export function CheckoutAddressSelector({
   addresses: CustomerAddress[];
   initialAddressId?: string;
 }) {
-  const fallbackAddressId = addresses[0]?.id ?? "";
+  const validAddresses = useMemo(
+    () => addresses.filter(isAddressAvailable),
+    [addresses],
+  );
+  const fallbackAddressId = validAddresses[0]?.id ?? "";
   const [selectedAddressId, setSelectedAddressId] = useState(
     initialAddressId ?? fallbackAddressId,
   );
@@ -87,6 +108,9 @@ export function CheckoutAddressSelector({
   const hasMoreAddresses = addresses.length > previewAddresses.length;
 
   function chooseAddress(addressId: string) {
+    const address = addresses.find((item) => item.id === addressId);
+    if (!address || !isAddressAvailable(address)) return;
+
     setSelectedAddressId(addressId);
     setOpen(false);
   }
@@ -96,10 +120,14 @@ export function CheckoutAddressSelector({
       <div className="space-y-2">
         {previewAddresses.map((address) => {
           const active = address.id === selectedAddressId;
+          const available = isAddressAvailable(address);
 
           return (
             <label
-              className="block cursor-pointer"
+              className={cn(
+                "block",
+                available ? "cursor-pointer" : "cursor-not-allowed",
+              )}
               key={address.id}
               htmlFor={`checkout-address-${address.id}`}
             >
@@ -110,6 +138,7 @@ export function CheckoutAddressSelector({
                   <input
                     checked={active}
                     className="mt-1"
+                    disabled={!available}
                     id={`checkout-address-${address.id}`}
                     name="deliveryAddressId"
                     onChange={() => setSelectedAddressId(address.id)}
@@ -135,6 +164,16 @@ export function CheckoutAddressSelector({
         </Button>
       ) : null}
 
+      {!validAddresses.length ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          Bạn chưa có địa chỉ giao hàng hợp lệ. Vui lòng thêm hoặc cập nhật địa
+          chỉ trước khi đặt hàng.{" "}
+          <Link className="underline" href="/profile/addresses">
+            Cập nhật địa chỉ
+          </Link>
+        </div>
+      ) : null}
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -146,10 +185,15 @@ export function CheckoutAddressSelector({
           <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
             {addresses.map((address) => {
               const active = address.id === selectedAddressId;
+              const available = isAddressAvailable(address);
 
               return (
                 <button
-                  className="w-full text-left"
+                  className={cn(
+                    "w-full text-left",
+                    !available && "cursor-not-allowed",
+                  )}
+                  disabled={!available}
                   key={address.id}
                   onClick={() => chooseAddress(address.id)}
                   type="button"
@@ -164,7 +208,7 @@ export function CheckoutAddressSelector({
                         </span>
                       ) : (
                         <span className="mt-1 shrink-0 rounded-md border px-3 py-1 text-xs font-medium">
-                          Chọn
+                          {available ? "Chọn" : "Ngừng hỗ trợ"}
                         </span>
                       )
                     }

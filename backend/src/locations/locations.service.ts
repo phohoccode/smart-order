@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
+import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 
 type NominatimReverseResponse = {
@@ -19,43 +20,77 @@ type NominatimReverseResponse = {
   };
 };
 
+type NominatimSearchResponse = Array<{
+  display_name?: string;
+  lat?: string;
+  lon?: string;
+}>;
+
+type LocationResult = {
+  district?: string;
+  formattedAddress: string;
+  latitude: number;
+  longitude: number;
+  province?: string;
+  ward?: string;
+};
+
+type MatchedDeliveryZone = {
+  id: string;
+  name: string;
+  fee: number;
+  distanceKm: number;
+  radiusKm: number;
+};
+
+function getDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const earthRadiusKm = 6371;
+  const toRad = (value: number) => (value * Math.PI) / 180;
+
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 @Injectable()
 export class LocationsService {
-  private readonly cache = new Map<
-    string,
-    {
-      district?: string;
-      formattedAddress: string;
-      latitude: number;
-      longitude: number;
-      province?: string;
-      ward?: string;
-    }
-  >();
+  private readonly reverseCache = new Map<string, LocationResult>();
+  private readonly geocodeCache = new Map<string, LocationResult>();
 
   constructor(
     private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
     private readonly settingsService: SettingsService,
   ) {}
 
   async reverseGeocode(latitude: number, longitude: number) {
     const cacheKey = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
-    const cached = this.cache.get(cacheKey);
-    if (cached) return cached;
+    const cached = this.reverseCache.get(cacheKey);
+    const location =
+      cached ?? (await this.fetchReverseGeocode(latitude, longitude));
+    if (!cached) this.reverseCache.set(cacheKey, location);
 
-    const settings = await this.settingsService.findPublic().catch(() => null);
-    const contactEmail =
-      this.config.get<string>('NOMINATIM_CONTACT_EMAIL') ||
-      settings?.storeEmail ||
-      'support@example.com';
-    const userAgent = `SmartOrder/1.0 (contact: ${contactEmail})`;
+    return {
+      ...location,
+      matchedDeliveryZone: await this.findMatchedDeliveryZone(
+        latitude,
+        longitude,
+      ),
+    };
+  }
 
+  private async fetchReverseGeocode(latitude: number, longitude: number) {
     try {
       const response = await axios.get<NominatimReverseResponse>(
         'https://nominatim.openstreetmap.org/reverse',
         {
           headers: {
-            'User-Agent': userAgent,
+            'User-Agent': await this.getUserAgent(),
           },
           params: {
             'accept-language': 'vi',
@@ -70,12 +105,10 @@ export class LocationsService {
       const data = response.data;
       const formattedAddress = data.display_name?.trim();
       if (!formattedAddress) {
-        throw new BadRequestException(
-          'Không tìm thấy địa chỉ từ vị trí hiện tại.',
-        );
+        throw new Error('Missing formatted address.');
       }
 
-      const result = {
+      return {
         district:
           data.address?.county ||
           data.address?.municipality ||
@@ -87,8 +120,100 @@ export class LocationsService {
         province: data.address?.province || data.address?.state,
         ward: data.address?.suburb || data.address?.village,
       };
+    } catch {
+      throw new BadRequestException(
+        'Không thể chuyển vị trí thành địa chỉ. Vui lòng nhập thủ công.',
+      );
+    }
+  }
 
-      this.cache.set(cacheKey, result);
+  private async findMatchedDeliveryZone(
+    latitude: number,
+    longitude: number,
+  ): Promise<MatchedDeliveryZone | null> {
+    const zones = await this.prisma.deliveryZone.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+        latitude: { not: null },
+        longitude: { not: null },
+        radiusKm: { not: null },
+      },
+    });
+
+    const matches = zones
+      .map((zone) => {
+        const distanceKm = getDistanceKm(
+          latitude,
+          longitude,
+          Number(zone.latitude),
+          Number(zone.longitude),
+        );
+
+        return {
+          id: zone.id,
+          name: zone.name,
+          fee: Number(zone.deliveryFee),
+          distanceKm: Number(distanceKm.toFixed(2)),
+          radiusKm: Number(zone.radiusKm),
+        };
+      })
+      .filter((zone) => zone.distanceKm <= zone.radiusKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+
+    return matches[0] ?? null;
+  }
+
+  async geocode(address: string) {
+    const normalizedAddress = address.trim();
+    if (!normalizedAddress) {
+      throw new BadRequestException('Vui lòng nhập địa chỉ cần lấy tọa độ.');
+    }
+
+    const cacheKey = normalizedAddress.toLowerCase();
+    const cached = this.geocodeCache.get(cacheKey);
+    if (cached) return cached;
+
+    try {
+      const response = await axios.get<NominatimSearchResponse>(
+        'https://nominatim.openstreetmap.org/search',
+        {
+          headers: {
+            'User-Agent': await this.getUserAgent(),
+          },
+          params: {
+            'accept-language': 'vi',
+            format: 'jsonv2',
+            limit: 1,
+            q: normalizedAddress,
+          },
+          timeout: 5000,
+        },
+      );
+
+      const match = response.data[0];
+      const latitude = Number(match?.lat);
+      const longitude = Number(match?.lon);
+      const formattedAddress = match?.display_name?.trim();
+
+      if (
+        !match ||
+        !formattedAddress ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude)
+      ) {
+        throw new BadRequestException(
+          'Không tìm thấy tọa độ từ địa chỉ đã nhập.',
+        );
+      }
+
+      const result = {
+        formattedAddress,
+        latitude,
+        longitude,
+      };
+
+      this.geocodeCache.set(cacheKey, result);
       return result;
     } catch (error) {
       if (error instanceof BadRequestException) {
@@ -96,8 +221,18 @@ export class LocationsService {
       }
 
       throw new BadRequestException(
-        'Không thể chuyển vị trí thành địa chỉ. Vui lòng nhập thủ công.',
+        'Không tìm thấy tọa độ từ địa chỉ đã nhập.',
       );
     }
+  }
+
+  private async getUserAgent() {
+    const settings = await this.settingsService.findPublic().catch(() => null);
+    const contactEmail =
+      this.config.get<string>('NOMINATIM_CONTACT_EMAIL') ||
+      settings?.storeEmail ||
+      'your-email@example.com';
+
+    return `SmartOrder/1.0 (contact: ${contactEmail})`;
   }
 }

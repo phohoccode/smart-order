@@ -108,8 +108,14 @@ export class OrdersService {
 
     if (!customer) throw new NotFoundException('Customer not found.');
     if (!address) throw new NotFoundException('Address not found.');
-    if (!address.deliveryZone.isActive || address.deliveryZone.deletedAt) {
-      throw new BadRequestException('Delivery zone is not active.');
+    if (
+      !address.deliveryZone ||
+      !address.deliveryZone.isActive ||
+      address.deliveryZone.deletedAt
+    ) {
+      throw new BadRequestException(
+        'Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng cập nhật địa chỉ hoặc chọn địa chỉ khác.',
+      );
     }
     if (!cart?.items.length) throw new BadRequestException('Cart is empty.');
 

@@ -59,7 +59,7 @@ export default async function AdminDeliveryZonesPage({
             <div>
               <CardTitle>Khu vực giao hàng mới</CardTitle>
               <CardDescription>
-                Thêm khu vực mới và thiết lập phí giao hàng mặc định.
+                Thêm khu vực mới, thiết lập phí giao hàng và bán kính phục vụ.
               </CardDescription>
             </div>
           </div>
@@ -104,11 +104,25 @@ export default async function AdminDeliveryZonesPage({
                           {formatCurrency(zone.deliveryFee)}
                         </span>
                       </span>
+                      {zone.radiusKm ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="size-4 text-primary" />
+                          Bán kính:{" "}
+                          <span className="font-medium text-foreground">
+                            {Number(zone.radiusKm).toLocaleString("vi-VN")} km
+                          </span>
+                        </span>
+                      ) : null}
                       {zone.description ? (
                         <span className="break-words">{zone.description}</span>
                       ) : (
                         <span>Chưa có mô tả</span>
                       )}
+                      {zone.centerAddress ? (
+                        <span className="basis-full break-words">
+                          Trung tâm: {zone.centerAddress}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 

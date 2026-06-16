@@ -77,19 +77,19 @@ enum AttendanceStatus {
 }
 
 model User {
-  id           String     @id @default(cuid())
-  name         String
-  email        String?    @unique
-  phone        String?    @unique
-  passwordHash String?
-  provider     AuthProvider @default(LOCAL)
-  googleId     String?    @unique
-  avatarUrl    String?
-  emailVerified Boolean   @default(false)
+  id              String       @id @default(cuid())
+  name            String
+  email           String?      @unique
+  phone           String?      @unique
+  passwordHash    String?
+  provider        AuthProvider @default(LOCAL)
+  googleId        String?      @unique
+  avatarUrl       String?
+  emailVerified   Boolean      @default(false)
   emailVerifiedAt DateTime?
-  role         UserRole   @default(CUSTOMER)
-  status       UserStatus @default(ACTIVE)
-  isVip        Boolean    @default(false)
+  role            UserRole     @default(CUSTOMER)
+  status          UserStatus   @default(ACTIVE)
+  isVip           Boolean      @default(false)
 
   customerProfile      CustomerProfile?
   addresses            CustomerAddress[]
@@ -169,11 +169,15 @@ model CustomerProfile {
 }
 
 model DeliveryZone {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
-  deliveryFee Decimal @default(0) @db.Decimal(12, 2)
-  isActive    Boolean @default(true)
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  deliveryFee   Decimal  @default(0) @db.Decimal(12, 2)
+  isActive      Boolean  @default(true)
+  centerAddress String?
+  latitude      Decimal? @db.Decimal(10, 7)
+  longitude     Decimal? @db.Decimal(10, 7)
+  radiusKm      Decimal? @db.Decimal(8, 2)
 
   addresses CustomerAddress[]
 

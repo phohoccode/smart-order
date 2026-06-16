@@ -13,20 +13,24 @@ const errorMessageMap: Record<string, string> = {
   "Phone already exists.": "Số điện thoại đã được sử dụng.",
   "Delivery zone is not active.":
     "Khu vực giao hàng hiện không hoạt động. Vui lòng chọn địa chỉ khác.",
+  "Vui lòng chọn khu vực giao hàng hợp lệ.":
+    "Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng chọn địa chỉ khác.",
+  "Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng cập nhật địa chỉ hoặc chọn địa chỉ khác.":
+    "Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng chọn địa chỉ khác.",
+  "Khu vực giao hàng đã ngừng hoạt động. Vui lòng chọn khu vực khác.":
+    "Khu vực giao hàng đã ngừng hoạt động. Vui lòng chọn khu vực khác.",
   "Forbidden resource": "Bạn không có quyền thực hiện thao tác này.",
-  Unauthorized: "Vui lòng đăng nhập lại.",
+  Unauthorized: "Vui lòng đăng nhập để tiếp tục.",
   "Invalid authentication token.": "Vui lòng đăng nhập lại.",
   "Requested quantity exceeds stock.": "Số lượng yêu cầu vượt quá tồn kho.",
-  "Số lượng yêu cầu vượt quá tồn kho.":
-    "Số lượng yêu cầu vượt quá tồn kho.",
+  "Số lượng yêu cầu vượt quá tồn kho.": "Số lượng yêu cầu vượt quá tồn kho.",
   "Order is already paid.": "Đơn hàng đã được thanh toán.",
   "Cash received is less than order total.":
     "Số tiền nhận được nhỏ hơn tổng tiền đơn hàng.",
   "Cart is empty.": "Giỏ hàng đang trống.",
   "Product is not available.": "Sản phẩm hiện không khả dụng.",
   "Product is out of stock.": "Sản phẩm hiện đã hết hàng.",
-  "Cancelled order cannot be updated.":
-    "Không thể cập nhật đơn hàng đã huỷ.",
+  "Cancelled order cannot be updated.": "Không thể cập nhật đơn hàng đã huỷ.",
   "Order not found.": "Không tìm thấy đơn hàng.",
   "Order not found": "Không tìm thấy đơn hàng.",
   "Cannot cancel item in this order status.":
@@ -114,7 +118,9 @@ export function getErrorMessage(error: unknown) {
 export function toActionError(
   error: unknown,
 ): Extract<ActionResult, { success: false }> {
-  const payload = parseErrorPayload(error instanceof Error ? error.message : error);
+  const payload = parseErrorPayload(
+    error instanceof Error ? error.message : error,
+  );
   const statusCode =
     error instanceof ApiRequestError
       ? error.status

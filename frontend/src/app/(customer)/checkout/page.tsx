@@ -19,14 +19,27 @@ import { SubmitButton } from "@/components/shared/loading-button";
 import { CheckoutAddressSelector } from "@/features/customers/checkout-address-selector";
 import { getMyAddresses } from "@/features/customers/api";
 import { createOrderAction } from "@/features/orders/actions";
-import { applyPromotion, getAvailablePromotions } from "@/features/promotions/api";
+import { CheckoutOrderForm } from "@/features/orders/checkout-order-form";
+import {
+  applyPromotion,
+  getAvailablePromotions,
+} from "@/features/promotions/api";
 import { PromotionCodeFilter } from "@/features/promotions/promotion-code-filter";
 import { getPublicSettings } from "@/features/settings/api";
 import { getCart } from "@/features/shop/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
 import { noIndexMetadata } from "@/lib/seo";
-export const metadata: Metadata = noIndexMetadata("Thanh toán", "Trang thanh toán cá nhân yêu cầu đăng nhập.");
+export const metadata: Metadata = noIndexMetadata(
+  "Thanh toán",
+  "Trang thanh toán cá nhân yêu cầu đăng nhập.",
+);
+
+type CheckoutAddress = Awaited<ReturnType<typeof getMyAddresses>>[number];
+
+function isAddressAvailable(address: CheckoutAddress) {
+  return address.isDeliveryZoneAvailable && address.deliveryZone.isActive;
+}
 
 export default async function CheckoutPage({
   searchParams,
@@ -40,8 +53,12 @@ export default async function CheckoutPage({
     getMyAddresses(),
     getPublicSettings(),
   ]);
+  const validAddresses = addresses.filter(isAddressAvailable);
+  const invalidDefaultAddress = addresses.some(
+    (address) => address.isDefault && !isAddressAvailable(address),
+  );
   const defaultAddress =
-    addresses.find((address) => address.isDefault) ?? addresses[0];
+    validAddresses.find((address) => address.isDefault) ?? validAddresses[0];
   const zoneDeliveryFee = defaultAddress
     ? Number(defaultAddress.deliveryZone.deliveryFee)
     : 0;
@@ -97,6 +114,7 @@ export default async function CheckoutPage({
     onlineOrderingDisabled ||
     deliveryDisabled ||
     belowMinimum ||
+    validAddresses.length === 0 ||
     paymentOptions.length === 0;
 
   return (
@@ -150,7 +168,7 @@ export default async function CheckoutPage({
         </div>
       ) : null}
       {cart.items.length && addresses.length ? (
-        <form
+        <CheckoutOrderForm
           action={createOrderAction}
           className="grid gap-6 lg:grid-cols-[1fr_320px]"
         >
@@ -173,6 +191,12 @@ export default async function CheckoutPage({
               {deliveryDisabled ? (
                 <div className="mt-3 rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground">
                   Giao hàng đang tạm tắt, bạn chưa thể đặt đơn giao hàng.
+                </div>
+              ) : null}
+              {invalidDefaultAddress ? (
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  Địa chỉ mặc định của bạn đang thuộc khu vực giao hàng đã ngừng
+                  hoạt động. Vui lòng chọn địa chỉ khác hoặc cập nhật địa chỉ.
                 </div>
               ) : null}
               <div className="mt-3">
@@ -332,9 +356,8 @@ export default async function CheckoutPage({
               </div>
             ) : null}
           </aside>
-        </form>
+        </CheckoutOrderForm>
       ) : null}
     </div>
   );
 }
-

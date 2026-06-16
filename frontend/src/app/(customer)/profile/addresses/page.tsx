@@ -76,7 +76,8 @@ export default async function ProfileAddressesPage({
           />
         ) : (
           <div className="rounded-lg border p-6 text-sm text-muted-foreground">
-            Chưa có khu vực giao hàng đang hoạt động.
+            Hiện chưa có khu vực giao hàng nào đang hoạt động. Vui lòng quay lại
+            sau hoặc liên hệ cửa hàng.
           </div>
         )}
       </section>

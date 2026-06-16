@@ -6,6 +6,7 @@ export function AppToaster() {
   return (
     <Toaster
       position="top-center"
+      offset={{ top: 80 }}
       options={{
         duration: 5000,
         roundness: 16,

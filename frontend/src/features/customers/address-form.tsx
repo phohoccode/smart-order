@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LocateFixed, Loader2 } from "lucide-react";
 
 import { SubmitButton } from "@/components/shared/loading-button";
@@ -9,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { reverseGeocodeLocation } from "@/features/locations/api";
+import type { ActionResult } from "@/lib/api-error";
 import { getErrorMessage } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 
@@ -42,14 +44,39 @@ export function AddressForm({
 }: {
   address?: CustomerAddress;
   zones: DeliveryZone[];
-  action: (formData: FormData) => Promise<void>;
+  action: (
+    prevState: ActionResult | null,
+    formData: FormData,
+  ) => Promise<ActionResult>;
   disabled?: boolean;
   disabledMessage?: string;
 }) {
+  const router = useRouter();
+  const [state, formAction] = useActionState(action, null);
   const addressInputRef = useRef<HTMLInputElement>(null);
+  const addressZoneAvailable =
+    !address ||
+    (address.isDeliveryZoneAvailable && address.deliveryZone.isActive);
+  const [selectedDeliveryZoneId, setSelectedDeliveryZoneId] = useState(
+    addressZoneAvailable ? (address?.deliveryZoneId ?? "") : "",
+  );
   const [locating, setLocating] = useState(false);
   const [locationHint, setLocationHint] = useState<string | null>(null);
+  const [zoneLocationHint, setZoneLocationHint] = useState<string | null>(null);
   const formDisabled = disabled || !zones.length;
+  const missingDeliveryZone = !selectedDeliveryZoneId;
+
+  useEffect(() => {
+    if (!state) return;
+
+    if (state.success) {
+      appToast.success(state.message || "Đã lưu địa chỉ giao hàng.");
+      router.refresh();
+      return;
+    }
+
+    appToast.error("Không thể lưu địa chỉ", state.error);
+  }, [router, state]);
 
   async function handleUseCurrentLocation() {
     if (formDisabled || locating) return;
@@ -62,6 +89,7 @@ export function AddressForm({
     try {
       setLocating(true);
       setLocationHint(null);
+      setZoneLocationHint(null);
       const position = await getCurrentPosition();
       const latitude = position.coords.latitude;
       const longitude = position.coords.longitude;
@@ -78,7 +106,23 @@ export function AddressForm({
         .filter(Boolean)
         .join(" • ");
       setLocationHint(details || result.formattedAddress);
-      appToast.success("Đã điền địa chỉ từ vị trí hiện tại.");
+
+      if (result.matchedDeliveryZone) {
+        setSelectedDeliveryZoneId(result.matchedDeliveryZone.id);
+        setZoneLocationHint(
+          "Đã tự chọn khu vực giao hàng dựa trên vị trí hiện tại.",
+        );
+        appToast.success("Đã lấy vị trí và chọn khu vực giao hàng phù hợp.");
+        return;
+      }
+
+      setSelectedDeliveryZoneId("");
+      setZoneLocationHint(
+        "Vui lòng chọn khu vực giao hàng thủ công nếu phù hợp.",
+      );
+      appToast.warning(
+        "Đã lấy địa chỉ, nhưng vị trí này chưa nằm trong khu vực giao hàng đang hỗ trợ.",
+      );
     } catch (error) {
       if (isGeolocationError(error)) {
         if (error.code === 1) {
@@ -92,10 +136,7 @@ export function AddressForm({
         return;
       }
 
-      appToast.error(
-        "Không thể chuyển vị trí thành địa chỉ",
-        getErrorMessage(error),
-      );
+      appToast.error(getErrorMessage(error));
     } finally {
       setLocating(false);
     }
@@ -103,12 +144,28 @@ export function AddressForm({
 
   return (
     <form
-      action={action}
+      action={formAction}
       className="grid gap-4 rounded-lg border p-4 lg:grid-cols-3"
     >
       {disabledMessage ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 lg:col-span-2">
           {disabledMessage}
+        </div>
+      ) : null}
+      {!zones.length ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 lg:col-span-3">
+          Hiện chưa có khu vực giao hàng nào đang hoạt động. Vui lòng quay lại
+          sau hoặc liên hệ cửa hàng.
+        </div>
+      ) : null}
+      {address && !addressZoneAvailable ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 lg:col-span-3">
+          <div className="font-medium">
+            Khu vực giao hàng của địa chỉ này đã ngừng hoạt động.
+          </div>
+          <div>
+            Vui lòng chọn khu vực giao hàng khác trước khi cập nhật địa chỉ.
+          </div>
         </div>
       ) : null}
       <div className="space-y-2">
@@ -150,18 +207,36 @@ export function AddressForm({
         </label>
         <select
           className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
-          defaultValue={address?.deliveryZoneId ?? zones[0]?.id ?? ""}
           id={address ? `deliveryZoneId-${address.id}` : "deliveryZoneId"}
           name="deliveryZoneId"
+          onChange={(event) => {
+            setSelectedDeliveryZoneId(event.target.value);
+            setZoneLocationHint(null);
+          }}
           required
           disabled={formDisabled}
+          value={selectedDeliveryZoneId}
         >
+          <option value="">Chọn khu vực giao hàng</option>
           {zones.map((zone) => (
             <option key={zone.id} value={zone.id}>
               {zone.name} - {Number(zone.deliveryFee).toLocaleString()} VND
             </option>
           ))}
         </select>
+        <p className="text-xs text-muted-foreground">
+          Khu vực này dùng để kiểm tra phạm vi giao hàng và tính phí giao hàng.
+        </p>
+        {zoneLocationHint ? (
+          <p className="rounded-lg border bg-accent/50 px-3 py-2 text-xs text-muted-foreground">
+            {zoneLocationHint}
+          </p>
+        ) : null}
+        {missingDeliveryZone && zones.length ? (
+          <p className="text-xs text-amber-700">
+            Vui lòng chọn khu vực giao hàng hợp lệ trước khi lưu địa chỉ.
+          </p>
+        ) : null}
       </div>
       <div className="space-y-2 lg:col-span-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -230,7 +305,7 @@ export function AddressForm({
       </label>
       <div className="flex justify-end lg:col-span-3">
         <SubmitButton
-          disabled={formDisabled}
+          disabled={formDisabled || missingDeliveryZone}
           loadingText={address ? "Đang cập nhật..." : "Đang thêm..."}
           type="submit"
         >

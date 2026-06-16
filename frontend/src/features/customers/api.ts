@@ -1,5 +1,5 @@
-import { API_BASE_URL, createApiRequestError } from '@/lib/api';
-import { getAuthSession } from '@/lib/auth';
+import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+import { getAuthSession } from "@/lib/auth";
 import type {
   Customer,
   CustomerAddress,
@@ -8,7 +8,7 @@ import type {
   PaginatedCustomer,
   PaginatedCustomerAddress,
   PaginatedDeliveryZone,
-} from './types';
+} from "./types";
 
 async function getAccessToken() {
   const session = await getAuthSession();
@@ -19,9 +19,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
-    cache: 'no-store',
+    cache: "no-store",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
@@ -35,7 +35,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function getCustomers(vip?: string) {
-  const query = vip ? `?vip=${encodeURIComponent(vip)}` : '';
+  const query = vip ? `?vip=${encodeURIComponent(vip)}` : "";
   return request<Customer[]>(`/customers${query}`);
 }
 
@@ -55,8 +55,8 @@ export function getPaginatedCustomers({
     page: String(page),
   });
 
-  if (search) params.set('search', search);
-  if (vip) params.set('vip', vip);
+  if (search) params.set("search", search);
+  if (vip) params.set("vip", vip);
 
   return request<PaginatedCustomer>(`/customers?${params.toString()}`);
 }
@@ -71,31 +71,31 @@ export function getCustomerOrder(id: string) {
 
 export function updateCustomer(id: string, data: unknown) {
   return request<Customer>(`/customers/${id}`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify(data),
   });
 }
 
 export function updateCustomerVip(id: string, isVip: boolean) {
   return request<Customer>(`/customers/${id}/vip`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify({ isVip }),
   });
 }
 
 export function getMyProfile() {
-  return request<Customer>('/customers/me');
+  return request<Customer>("/customers/me");
 }
 
 export function updateMyProfile(data: unknown) {
-  return request<Customer>('/customers/me', {
-    method: 'PATCH',
+  return request<Customer>("/customers/me", {
+    method: "PATCH",
     body: JSON.stringify(data),
   });
 }
 
-export function getDeliveryZones(active?: string) {
-  const query = active ? `?active=${encodeURIComponent(active)}` : '';
+export function getDeliveryZones(active = "true") {
+  const query = active ? `?active=${encodeURIComponent(active)}` : "";
   return request<DeliveryZone[]>(`/delivery-zones${query}`);
 }
 
@@ -113,7 +113,7 @@ export function getPaginatedDeliveryZones({
     page: String(page),
   });
 
-  if (active) params.set('active', active);
+  if (active) params.set("active", active);
 
   return request<PaginatedDeliveryZone>(`/delivery-zones?${params.toString()}`);
 }
@@ -123,28 +123,28 @@ export function getDeliveryZone(id: string) {
 }
 
 export function createDeliveryZone(data: unknown) {
-  return request<DeliveryZone>('/delivery-zones', {
-    method: 'POST',
+  return request<DeliveryZone>("/delivery-zones", {
+    method: "POST",
     body: JSON.stringify(data),
   });
 }
 
 export function updateDeliveryZone(id: string, data: unknown) {
   return request<DeliveryZone>(`/delivery-zones/${id}`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify(data),
   });
 }
 
 export function updateDeliveryZoneStatus(id: string, isActive: boolean) {
   return request<DeliveryZone>(`/delivery-zones/${id}/status`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify({ isActive }),
   });
 }
 
 export function deleteDeliveryZone(id: string) {
-  return request<DeliveryZone>(`/delivery-zones/${id}`, { method: 'DELETE' });
+  return request<DeliveryZone>(`/delivery-zones/${id}`, { method: "DELETE" });
 }
 
 export function getPaginatedMyAddresses({
@@ -159,7 +159,9 @@ export function getPaginatedMyAddresses({
     page: String(page),
   });
 
-  return request<PaginatedCustomerAddress>(`/addresses/my?${params.toString()}`);
+  return request<PaginatedCustomerAddress>(
+    `/addresses/my?${params.toString()}`,
+  );
 }
 
 export async function getMyAddresses() {
@@ -168,25 +170,25 @@ export async function getMyAddresses() {
 }
 
 export function createAddress(data: unknown) {
-  return request<CustomerAddress>('/addresses', {
-    method: 'POST',
+  return request<CustomerAddress>("/addresses", {
+    method: "POST",
     body: JSON.stringify(data),
   });
 }
 
 export function updateAddress(id: string, data: unknown) {
   return request<CustomerAddress>(`/addresses/${id}`, {
-    method: 'PATCH',
+    method: "PATCH",
     body: JSON.stringify(data),
   });
 }
 
 export function deleteAddress(id: string) {
-  return request<CustomerAddress>(`/addresses/${id}`, { method: 'DELETE' });
+  return request<CustomerAddress>(`/addresses/${id}`, { method: "DELETE" });
 }
 
 export function setDefaultAddress(id: string) {
-  return request<CustomerAddress>(`/addresses/${id}/default`, { method: 'PATCH' });
+  return request<CustomerAddress>(`/addresses/${id}/default`, {
+    method: "PATCH",
+  });
 }
-
-

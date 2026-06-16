@@ -1,4 +1,4 @@
-﻿export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
+﻿export type UserStatus = "ACTIVE" | "INACTIVE" | "LOCKED";
 
 export type DeliveryZone = {
   id: string;
@@ -6,6 +6,10 @@ export type DeliveryZone = {
   description: string | null;
   deliveryFee: string;
   isActive: boolean;
+  centerAddress: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  radiusKm: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -28,6 +32,7 @@ export type CustomerAddress = {
   isDefault: boolean;
   deliveryZoneId: string;
   deliveryZone: DeliveryZone;
+  isDeliveryZoneAvailable: boolean;
   createdAt: string;
   updatedAt: string;
 };
