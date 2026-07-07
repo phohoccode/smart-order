@@ -33,37 +33,59 @@ const publicSettingKeys: Array<keyof SystemSettings> = [
   'aiRecommendationEnabled',
 ];
 
+const SETTINGS_CACHE_TTL_MS = 30_000;
+
+type SettingsCacheEntry<T> = {
+  expiresAt: number;
+  value: T;
+};
+
 @Injectable()
 export class SettingsService {
+  private allSettingsCache?: SettingsCacheEntry<SystemSettings>;
+  private publicSettingsCache?: SettingsCacheEntry<Partial<SystemSettings>>;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
   ) {}
 
   async findAll(): Promise<SystemSettings> {
+    const cached = this.readCache(this.allSettingsCache);
+    if (cached) return cached;
+
     const rows = await this.prisma.setting.findMany({
       where: { key: { in: settingKeys } },
     });
 
-    return rows.reduce<SystemSettings>(
+    const settings = rows.reduce<SystemSettings>(
       (settings, row) => ({
         ...settings,
         [row.key]: row.value,
       }),
       { ...defaultSystemSettings },
     );
+
+    this.allSettingsCache = this.writeCache(settings);
+    return settings;
   }
 
   async findPublic(): Promise<Partial<SystemSettings>> {
+    const cached = this.readCache(this.publicSettingsCache);
+    if (cached) return cached;
+
     const settings = await this.findAll();
 
-    return publicSettingKeys.reduce<Partial<SystemSettings>>(
+    const publicSettings = publicSettingKeys.reduce<Partial<SystemSettings>>(
       (publicSettings, key) => ({
         ...publicSettings,
         [key]: settings[key],
       }),
       {},
     );
+
+    this.publicSettingsCache = this.writeCache(publicSettings);
+    return publicSettings;
   }
 
   async update(
@@ -86,6 +108,7 @@ export class SettingsService {
         }),
       ),
     );
+    this.clearCache();
 
     const after = await this.findAll();
     await this.auditLogs.record({
@@ -123,5 +146,22 @@ export class SettingsService {
     }
 
     return next;
+  }
+
+  private readCache<T>(entry?: SettingsCacheEntry<T>) {
+    if (!entry || entry.expiresAt <= Date.now()) return null;
+    return entry.value;
+  }
+
+  private writeCache<T>(value: T): SettingsCacheEntry<T> {
+    return {
+      expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS,
+      value,
+    };
+  }
+
+  private clearCache() {
+    this.allSettingsCache = undefined;
+    this.publicSettingsCache = undefined;
   }
 }

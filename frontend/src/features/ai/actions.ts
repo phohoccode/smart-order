@@ -16,7 +16,7 @@ export async function recommendProductAction(
       : { ...input, message: input.message.trim() };
 
   if (payload.message.length < 3) {
-    throw new Error('Vui lÃ²ng mÃ´ táº£ mÃ³n Äƒn hoáº·c Ä‘á»“ uá»‘ng báº¡n muá»‘n.');
+    throw new Error('Vui lòng mô tả món ăn hoặc đồ uống bạn muốn.');
   }
 
   const session = await getAuthSession();

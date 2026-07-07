@@ -17,8 +17,12 @@ export class PublicCatalogService {
     limit?: string;
     sort?: string;
   }) {
-    const page = Number(query.page ?? 1);
-    const limit = Number(query.limit ?? 12);
+    const page = Math.max(Number(query.page ?? 1), 1);
+    const requestedLimit = Number(query.limit ?? 12);
+    const limit =
+      Number.isFinite(requestedLimit) && requestedLimit > 0
+        ? Math.min(requestedLimit, 100)
+        : 12;
     const skip = (page - 1) * limit;
     const orderBy = this.buildProductOrderBy(query.sort);
 

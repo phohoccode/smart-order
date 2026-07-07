@@ -1,4 +1,5 @@
 ﻿import Link from 'next/link';
+import Image from 'next/image';
 import { Banknote, CreditCard, ExternalLink, QrCode, ReceiptText } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,7 +54,16 @@ export function PaymentPanel({
           </form>
         ) : (
           <div className="space-y-4">
-            {latestQr.qrCodeUrl ? <img alt="Mã QR thanh toán" className="size-60 rounded-lg border object-cover" src={latestQr.qrCodeUrl} /> : null}
+            {latestQr.qrCodeUrl ? (
+              <Image
+                alt="Mã QR thanh toán"
+                className="size-60 rounded-lg border object-cover"
+                height={240}
+                src={latestQr.qrCodeUrl}
+                unoptimized
+                width={240}
+              />
+            ) : null}
             <div className="space-y-1 text-sm text-muted-foreground">
               <div>Provider ref: {latestQr.providerRef}</div>
               <div>Transaction: {latestQr.transactionId}</div>

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +21,7 @@ import { appToast } from "@/lib/toast";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -106,28 +108,63 @@ export function ProductClient({
     () => new Set(Object.keys(cartProduct)),
     [cartProduct],
   );
+  const activeLimit = products.meta.limit || Number(initialLimit) || 12;
+
+  function buildProductParams(page: number, limit = activeLimit) {
+    const params: Record<string, string> = {
+      page: String(page),
+      limit: String(limit),
+      sort,
+    };
+    if (search.trim()) params.search = search.trim();
+    if (categoryId) params.categoryId = categoryId;
+
+    return params;
+  }
+
+  function replaceProductUrl(params: Record<string, string>) {
+    const query = new URLSearchParams(params).toString();
+    router.replace(`/products${query ? `?${query}` : ""}`, {
+      scroll: false,
+    });
+  }
 
   function applyFilter() {
     startFilterTransition(async () => {
       setError(null);
-      const params: Record<string, string> = {
-        page: "1",
-        limit: initialLimit,
-        sort,
-      };
-      if (search.trim()) params.search = search.trim();
-      if (categoryId) params.categoryId = categoryId;
+      const params = buildProductParams(1);
 
       try {
         const nextProduct = await fetchProduct(params);
         setProduct(nextProduct);
-        const query = new URLSearchParams(params).toString();
-        router.replace(`/products${query ? `?${query}` : ""}`, {
-          scroll: false,
-        });
+        replaceProductUrl(params);
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Không thể lọc sản phẩm.";
+        setError(message);
+        appToast.error(message);
+      }
+    });
+  }
+
+  function changePagination({
+    limit,
+    page,
+  }: {
+    limit: number;
+    page: number;
+  }) {
+    startFilterTransition(async () => {
+      setError(null);
+      const params = buildProductParams(page, limit);
+
+      try {
+        const nextProduct = await fetchProduct(params);
+        setProduct(nextProduct);
+        replaceProductUrl(params);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Không thể chuyển trang.";
         setError(message);
         appToast.error(message);
       }
@@ -262,9 +299,23 @@ export function ProductClient({
       ) : null}
 
       {isFiltering ? (
-        <div className="flex min-h-56 items-center justify-center rounded-lg border bg-card text-sm text-muted-foreground shadow-sm shadow-stone-950/5">
-          <Loader2 className="mr-2 size-4 animate-spin" />
-          Đang tải sản phẩm...
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div
+              className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5"
+              key={index}
+            >
+              <div className="aspect-[4/3] animate-pulse bg-muted" />
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+                  <div className="h-9 w-24 animate-pulse rounded bg-muted" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : products.items.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -281,8 +332,17 @@ export function ProductClient({
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed bg-card p-10 text-center text-sm text-muted-foreground shadow-sm shadow-stone-950/5">
-          Không tìm thấy sản phẩm phù hợp.
+        <div className="rounded-lg border border-dashed bg-card p-10 text-center shadow-sm shadow-stone-950/5">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+            <Package className="size-6" />
+          </div>
+          <h2 className="font-semibold text-foreground">Không tìm thấy sản phẩm</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+            Hãy thử đổi từ khóa, danh mục hoặc sắp xếp để xem thêm sản phẩm phù hợp.
+          </p>
+          <Link className={cn(buttonVariants({ variant: "outline" }), "mt-5")} href="/products">
+            Xem tất cả sản phẩm
+          </Link>
         </div>
       )}
       <ConfirmDeleteDialog
@@ -305,12 +365,16 @@ export function ProductClient({
         successText={null}
       />
       {aiEnabled ? <AiChatWidget /> : null}
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>
-          Trang {products.meta.page} / {Math.max(products.meta.totalPages, 1)} -{" "}
-          {products.meta.total} sản phẩm
-        </span>
-      </div>
+      <CustomerPagination
+        isLoading={isFiltering}
+        itemLabel="sản phẩm"
+        limit={products.meta.limit}
+        limitOptions={[12, 24, 48]}
+        onPaginationChange={changePagination}
+        page={products.meta.page}
+        total={products.meta.total}
+        totalPages={products.meta.totalPages}
+      />
     </div>
   );
 }
@@ -337,14 +401,17 @@ export function ProductCard({
   return (
     <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
       <Link
-        className="block aspect-[4/3] bg-muted/70"
+        className="relative block aspect-[4/3] overflow-hidden bg-muted/70"
         href={`/products/${product.slug}`}
       >
         {imageUrl ? (
-          <img
+          <Image
             alt={product.name}
-            className="h-full w-full object-cover"
+            className="object-cover"
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             src={imageUrl}
+            unoptimized
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">

@@ -8,7 +8,34 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
-  app.use(helmet());
+  const isProduction = configService.get<string>('NODE_ENV') === 'production';
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              baseUri: ["'self'"],
+              frameAncestors: ["'none'"],
+              imgSrc: ["'self'", 'data:', 'https:'],
+              objectSrc: ["'none'"],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+            },
+          }
+        : false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      hsts: isProduction
+        ? {
+            maxAge: 15552000,
+            includeSubDomains: true,
+            preload: false,
+          }
+        : false,
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
 
   const allowedOrigins = (
     configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000'
@@ -17,9 +44,16 @@ async function bootstrap() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  if (isProduction && allowedOrigins.includes('*')) {
+    throw new Error('FRONTEND_URL must not contain * in production.');
+  }
+
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Requested-With'],
+    maxAge: 600,
   });
 
   app.useGlobalPipes(

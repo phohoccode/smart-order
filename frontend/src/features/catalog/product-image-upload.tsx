@@ -30,13 +30,13 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
     if (!file) return;
 
     if (!allowedTypes.includes(file.type)) {
-      setError('Chá»‰ cho phÃ©p áº£nh JPG, PNG hoáº·c WEBP.');
+      setError('Chỉ cho phép ảnh JPG, PNG hoặc WEBP.');
       event.target.value = '';
       return;
     }
 
     if (file.size > maxFileSize) {
-      setError('áº¢nh pháº£i cÃ³ dung lÆ°á»£ng tá»‘i Ä‘a 5MB.');
+      setError('Ảnh phải có dung lượng tối đa 5MB.');
       event.target.value = '';
       return;
     }
@@ -66,7 +66,7 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
       setImageUrl(data.imageUrl);
       setLocalPreview('');
     } catch {
-      setError('Táº£i áº£nh tháº¥t báº¡i. Vui lÃ²ng kiá»ƒm tra cáº¥u hÃ¬nh R2 vÃ  thá»­ láº¡i.');
+      setError('Tải ảnh thất bại. Vui lòng kiểm tra cấu hình R2 và thử lại.');
     } finally {
       setIsUploading(false);
       event.target.value = '';
@@ -80,7 +80,7 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
       <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border bg-muted/60">
         {previewUrl ? (
           <Image
-            alt="Xem trÆ°á»›c sáº£n pháº©m"
+            alt="Xem trước sản phẩm"
             className="object-cover"
             fill
             sizes="(min-width: 1280px) 332px, 100vw"
@@ -93,8 +93,8 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
               <ImageIcon className="size-7" />
             </div>
             <div>
-              <div className="font-medium text-foreground">ChÆ°a cÃ³ áº£nh sáº£n pháº©m</div>
-              <div className="mt-1 text-sm">Chá»n áº£nh JPG, PNG hoáº·c WEBP.</div>
+              <div className="font-medium text-foreground">Chưa có ảnh sản phẩm</div>
+              <div className="mt-1 text-sm">Chọn ảnh JPG, PNG hoặc WEBP.</div>
             </div>
           </div>
         )}
@@ -102,7 +102,7 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
         {isUploading ? (
           <div className="absolute inset-0 flex items-center justify-center bg-background/70 text-sm font-medium">
             <Loader2 className="mr-2 size-4 animate-spin" />
-            Äang táº£i áº£nh...
+            Đang tải ảnh...
           </div>
         ) : null}
       </div>
@@ -124,13 +124,13 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
           htmlFor="product-image"
         >
           <UploadCloud className="size-4" />
-          {imageUrl || localPreview ? 'Thay áº£nh' : 'Chá»n áº£nh'}
+          {imageUrl || localPreview ? 'Thay ảnh' : 'Chọn ảnh'}
         </label>
 
         <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-          <div className="font-medium text-foreground">áº¢nh sáº£n pháº©m</div>
+          <div className="font-medium text-foreground">Ảnh sản phẩm</div>
           <div className="mt-1 truncate">
-            {fileName || imageUrl || 'PNG, JPG hoáº·c WEBP. Tá»‘i Ä‘a 5MB.'}
+            {fileName || imageUrl || 'PNG, JPG hoặc WEBP. Tối đa 5MB.'}
           </div>
         </div>
 

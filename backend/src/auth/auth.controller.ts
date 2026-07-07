@@ -14,6 +14,8 @@ import { AuthService } from './auth.service';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
 import { LoginDto } from './dto/login.dto';
+import { LogoutDto } from './dto/logout.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 
@@ -42,7 +44,7 @@ export class AuthController {
   @ApiOkResponse({
     description: 'Gửi email đặt lại mật khẩu nếu tài khoản tồn tại.',
   })
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 3, ttl: 600_000 } })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto);
   }
@@ -63,6 +65,18 @@ export class AuthController {
     return this.authService.loginWithGoogle(dto);
   }
 
+  @Post('refresh')
+  @ApiOkResponse({
+    description: 'Làm mới access token bằng refresh token hợp lệ.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Refresh token không hợp lệ hoặc đã hết hạn.',
+  })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshToken(dto.refreshToken);
+  }
+
   @Get('me')
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ description: 'Thông tin người dùng hiện tại.' })
@@ -77,7 +91,12 @@ export class AuthController {
   @ApiOkResponse({ description: 'Đăng xuất thành công.' })
   @ApiUnauthorizedResponse({ description: 'Thiếu hoặc sai JWT access token.' })
   @UseGuards(JwtAuthGuard)
-  logout() {
-    return this.authService.logout();
+  logout(@CurrentUser() user: AuthUser, @Body() dto: LogoutDto) {
+    return this.authService.logout(
+      user.id,
+      dto.refreshToken,
+      user.accessTokenId,
+      user.accessTokenExpiresAt,
+    );
   }
 }

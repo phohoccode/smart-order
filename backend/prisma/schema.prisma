@@ -103,6 +103,8 @@ model User {
   promotionUsages      PromotionUsage[]
   aiRecommendationLogs AiRecommendationLog[]
   passwordResetTokens  PasswordResetToken[]
+  refreshTokens        RefreshToken[]
+  revokedAccessTokens  RevokedAccessToken[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -127,6 +129,36 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+model RefreshToken {
+  id                  String    @id @default(cuid())
+  user                User      @relation(fields: [userId], references: [id])
+  userId              String
+  tokenHash           String    @unique
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedByTokenHash String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@map("refresh_tokens")
+}
+
+model RevokedAccessToken {
+  id        String   @id @default(cuid())
+  tokenId   String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("revoked_access_tokens")
 }
 
 model Permission {
@@ -270,6 +302,7 @@ model Product {
   @@index([categoryId])
   @@index([status])
   @@index([isFeatured])
+  @@index([status, deletedAt, categoryId, isFeatured, createdAt])
   @@map("products")
 }
 
@@ -368,6 +401,8 @@ model Order {
   @@index([status])
   @@index([paymentStatus])
   @@index([createdAt])
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
   @@map("orders")
 }
 

@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { ArrowLeft, PackageCheck, Star, Tag } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -322,12 +323,15 @@ function RelatedProducts({ products }: { products: Product[] }) {
               href={`/products/${product.slug}`}
               key={product.id}
             >
-              <div className="aspect-[4/3] bg-muted/70">
+              <div className="relative aspect-[4/3] overflow-hidden bg-muted/70">
                 {imageUrl ? (
-                  <img
+                  <Image
                     alt={product.name}
-                    className="h-full w-full object-cover"
+                    className="object-cover"
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     src={imageUrl}
+                    unoptimized
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-muted-foreground">

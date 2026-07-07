@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
   AttendanceStatus,
   AuthProvider,
@@ -33,6 +33,9 @@ const authUserInclude = {
     },
   },
 };
+
+const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_REFRESH_TOKEN_DAYS = 30;
 
 @Injectable()
 export class AuthService {
@@ -70,10 +73,7 @@ export class AuthService {
       await this.recordStaffAttendance(authUser.id);
     }
 
-    return {
-      user: authUser,
-      accessToken: await this.signAccessToken(authUser),
-    };
+    return this.createAuthSession(authUser);
   }
 
   async register(dto: RegisterDto) {
@@ -132,10 +132,7 @@ export class AuthService {
       await this.recordStaffAttendance(authUser.id);
     }
 
-    return {
-      user: authUser,
-      accessToken: await this.signAccessToken(authUser),
-    };
+    return this.createAuthSession(authUser);
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -228,28 +225,184 @@ export class AuthService {
     };
   }
 
-  async me(userId: string): Promise<AuthUser> {
-    const user = await this.usersService.findById(userId);
+  async validateAccessToken(payload: JwtPayload): Promise<AuthUser> {
+    if (!payload.jti) {
+      throw new UnauthorizedException('Invalid token payload.');
+    }
+
+    const revokedToken = await this.prisma.revokedAccessToken.findUnique({
+      where: { tokenId: payload.jti },
+    });
+
+    if (revokedToken) {
+      throw new UnauthorizedException('Access token has been revoked.');
+    }
+
+    const user = await this.usersService.findById(payload.sub);
 
     if (!user || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('User account is not active.');
     }
 
-    return this.usersService.toAuthUser(user);
+    return {
+      ...(await this.usersService.toAuthUser(user)),
+      accessTokenExpiresAt: payload.exp
+        ? new Date(payload.exp * 1000).toISOString()
+        : undefined,
+      accessTokenId: payload.jti,
+    };
   }
 
-  logout() {
+  async refreshToken(refreshToken: string) {
+    const tokenHash = this.hashRefreshToken(refreshToken);
+    const storedToken = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: { user: { include: authUserInclude } },
+    });
+
+    if (
+      !storedToken ||
+      storedToken.revokedAt ||
+      storedToken.expiresAt.getTime() < Date.now() ||
+      storedToken.user.deletedAt ||
+      storedToken.user.status !== UserStatus.ACTIVE
+    ) {
+      if (storedToken?.userId) {
+        await this.revokeRefreshTokens(storedToken.userId);
+      }
+      throw new UnauthorizedException(
+        'Refresh token không hợp lệ hoặc đã hết hạn.',
+      );
+    }
+
+    const authUser = await this.usersService.toAuthUser(storedToken.user);
+    const nextRefreshToken = this.generateRefreshToken();
+    const nextRefreshTokenHash = this.hashRefreshToken(nextRefreshToken);
+    const refreshTokenExpiresAt = this.getRefreshTokenExpiry();
+
+    await this.prisma.$transaction([
+      this.prisma.refreshToken.update({
+        where: { id: storedToken.id },
+        data: {
+          revokedAt: new Date(),
+          replacedByTokenHash: nextRefreshTokenHash,
+        },
+      }),
+      this.prisma.refreshToken.create({
+        data: {
+          userId: authUser.id,
+          tokenHash: nextRefreshTokenHash,
+          expiresAt: refreshTokenExpiresAt,
+        },
+      }),
+    ]);
+
+    return {
+      user: authUser,
+      accessToken: await this.signAccessToken(authUser),
+      accessTokenExpiresAt: this.getAccessTokenExpiry().toISOString(),
+      refreshToken: nextRefreshToken,
+      refreshTokenExpiresAt: refreshTokenExpiresAt.toISOString(),
+    };
+  }
+
+  async logout(
+    userId: string,
+    refreshToken?: string,
+    accessTokenId?: string,
+    accessTokenExpiresAt?: string,
+  ) {
+    if (refreshToken) {
+      await this.prisma.refreshToken.updateMany({
+        where: {
+          userId,
+          tokenHash: this.hashRefreshToken(refreshToken),
+          revokedAt: null,
+        },
+        data: { revokedAt: new Date() },
+      });
+    } else {
+      await this.revokeRefreshTokens(userId);
+    }
+
+    if (accessTokenId && accessTokenExpiresAt) {
+      await this.prisma.revokedAccessToken.upsert({
+        where: { tokenId: accessTokenId },
+        update: {},
+        create: {
+          tokenId: accessTokenId,
+          userId,
+          expiresAt: new Date(accessTokenExpiresAt),
+        },
+      });
+    }
+
     return { success: true };
   }
 
   private signAccessToken(user: AuthUser): Promise<string> {
     const payload: JwtPayload = {
+      jti: randomUUID(),
       sub: user.id,
       role: user.role,
       permissions: user.permissions,
     };
 
     return this.jwtService.signAsync(payload);
+  }
+
+  private async createAuthSession(authUser: AuthUser) {
+    const refreshToken = this.generateRefreshToken();
+    const refreshTokenExpiresAt = this.getRefreshTokenExpiry();
+
+    await this.prisma.refreshToken.create({
+      data: {
+        userId: authUser.id,
+        tokenHash: this.hashRefreshToken(refreshToken),
+        expiresAt: refreshTokenExpiresAt,
+      },
+    });
+
+    return {
+      user: authUser,
+      accessToken: await this.signAccessToken(authUser),
+      accessTokenExpiresAt: this.getAccessTokenExpiry().toISOString(),
+      refreshToken,
+      refreshTokenExpiresAt: refreshTokenExpiresAt.toISOString(),
+    };
+  }
+
+  private generateRefreshToken() {
+    return randomBytes(64).toString('hex');
+  }
+
+  private hashRefreshToken(token: string) {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
+  private getAccessTokenExpiry() {
+    return new Date(Date.now() + ACCESS_TOKEN_TTL_MS);
+  }
+
+  private getRefreshTokenExpiry() {
+    const configuredDays = Number(
+      this.configService.get<string>('REFRESH_TOKEN_EXPIRES_IN_DAYS'),
+    );
+    const days =
+      Number.isFinite(configuredDays) &&
+      configuredDays >= 7 &&
+      configuredDays <= 30
+        ? configuredDays
+        : DEFAULT_REFRESH_TOKEN_DAYS;
+
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  }
+
+  private revokeRefreshTokens(userId: string) {
+    return this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   private async recordStaffAttendance(staffId: string) {

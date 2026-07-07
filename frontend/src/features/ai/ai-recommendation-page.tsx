@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useState, useTransition } from 'react';
 import { appToast } from '@/lib/toast';
 import {
@@ -107,12 +108,14 @@ function ProductImage({ product }: { product: AiRecommendedProduct }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-muted">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+    <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+      <Image
         alt={product.name}
-        className="aspect-[4/3] h-full w-full object-cover transition-transform duration-200 group-hover/card:scale-[1.03]"
+        className="object-cover transition-transform duration-200 group-hover/card:scale-[1.03]"
+        fill
+        sizes="(min-width: 768px) 50vw, 100vw"
         src={product.imageUrl}
+        unoptimized
       />
     </div>
   );

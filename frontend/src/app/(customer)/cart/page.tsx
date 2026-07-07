@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -69,14 +70,17 @@ export default async function CartPage() {
                   key={item.id}
                 >
                   <Link
-                    className="block aspect-square overflow-hidden rounded-md bg-muted"
+                    className="relative block aspect-square overflow-hidden rounded-md bg-muted"
                     href={`/products/${item.product.slug}`}
                   >
                     {imageUrl ? (
-                      <img
+                      <Image
                         alt={item.product.name}
-                        className="h-full w-full object-cover"
+                        className="object-cover"
+                        fill
+                        sizes="112px"
                         src={imageUrl}
+                        unoptimized
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-xs text-muted-foreground">

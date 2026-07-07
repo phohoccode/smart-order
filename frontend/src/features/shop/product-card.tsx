@@ -1,4 +1,5 @@
 ﻿import Link from 'next/link';
+import Image from 'next/image';
 import { CheckCircle, CircleDollarSign, CircleSlash, Eye, ShoppingCart, Star, Tag } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { SubmitButton } from '@/components/shared/loading-button';
@@ -12,9 +13,16 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
-      <Link className="block aspect-[4/3] bg-muted/70" href={`/products/${product.slug}`}>
+      <Link className="relative block aspect-[4/3] overflow-hidden bg-muted/70" href={`/products/${product.slug}`}>
         {imageUrl ? (
-          <img alt={product.name} className="h-full w-full object-cover" src={imageUrl} />
+          <Image
+            alt={product.name}
+            className="object-cover"
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            src={imageUrl}
+            unoptimized
+          />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Chưa có ảnh</div>
         )}

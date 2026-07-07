@@ -24,6 +24,17 @@ type ApiResponse<T> = {
   path: string;
 };
 
+const SENSITIVE_KEYS = new Set([
+  'password',
+  'passwordHash',
+  'accessTokenId',
+  'tokenHash',
+  'googleAccessToken',
+  'secret',
+  'otp',
+  'resetToken',
+]);
+
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
@@ -39,7 +50,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<
       map((data) => ({
         success: true,
         message: this.resolveMessage(request.method),
-        data: this.withPaginationFlags(data),
+        data: this.sanitize(this.withPaginationFlags(data)),
         timestamp: new Date().toISOString(),
         path: request.originalUrl || request.url,
       })),
@@ -88,4 +99,33 @@ export class ResponseInterceptor<T> implements NestInterceptor<
       },
     };
   }
+
+  private sanitize(value: T): T {
+    return sanitizeSensitiveData(value) as T;
+  }
+}
+
+function sanitizeSensitiveData(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeSensitiveData(item));
+  }
+
+  if (!value || typeof value !== 'object' || value instanceof Date) {
+    return value;
+  }
+
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  if (prototype && prototype !== Object.prototype) {
+    return value;
+  }
+
+  const record = value as Record<string, unknown>;
+  const output: Record<string, unknown> = {};
+
+  for (const [key, nestedValue] of Object.entries(record)) {
+    if (SENSITIVE_KEYS.has(key)) continue;
+    output[key] = sanitizeSensitiveData(nestedValue);
+  }
+
+  return output;
 }

@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import { ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ProductImage } from './types';
@@ -21,12 +22,16 @@ export function ProductImageGallery({
 
   return (
     <section className="space-y-3">
-      <div className="overflow-hidden rounded-xl border bg-muted/60 shadow-sm shadow-stone-950/5">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted/60 shadow-sm shadow-stone-950/5">
         {activeImage ? (
-          <img
+          <Image
             alt={activeImage.alt ?? productName}
-            className="aspect-[4/3] w-full object-cover"
+            className="object-cover"
+            fill
+            priority
+            sizes="(min-width: 1024px) 50vw, 100vw"
             src={activeImage.imageUrl}
+            unoptimized
           />
         ) : (
           <div className="flex aspect-[4/3] flex-col items-center justify-center gap-3 bg-muted/70 text-center text-muted-foreground">
@@ -47,17 +52,20 @@ export function ProductImageGallery({
             <button
               aria-label={`Xem ảnh ${index + 1}`}
               className={cn(
-                'overflow-hidden rounded-lg border bg-muted transition-all hover:border-primary/50',
+                'relative aspect-square overflow-hidden rounded-lg border bg-muted transition-all hover:border-primary/50',
                 index === activeIndex && 'border-primary ring-2 ring-primary/20',
               )}
               key={image.id ?? image.imageUrl}
               onClick={() => setActiveIndex(index)}
               type="button"
             >
-              <img
+              <Image
                 alt={image.alt ?? `${productName} ${index + 1}`}
-                className="aspect-square w-full object-cover"
+                className="object-cover"
+                fill
+                sizes="96px"
                 src={image.imageUrl}
+                unoptimized
               />
             </button>
           ))}

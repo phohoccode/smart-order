@@ -6,6 +6,42 @@ import { API_BASE_URL, readApiResponse } from "./api";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const ACCESS_TOKEN_REFRESH_BUFFER_MS = 60_000;
+
+async function refreshAccessToken(token: {
+  accessToken?: string;
+  accessTokenExpiresAt?: string;
+  authError?: string;
+  refreshToken?: string;
+}) {
+  if (!token.refreshToken) {
+    return { ...token, authError: "RefreshAccessTokenError" };
+  }
+
+  const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken: token.refreshToken }),
+  });
+
+  if (!response.ok) {
+    return {
+      ...token,
+      accessToken: undefined,
+      authError: "RefreshAccessTokenError",
+    };
+  }
+
+  const data = await readApiResponse<LoginResponse>(response);
+
+  return {
+    ...token,
+    accessToken: data.accessToken,
+    accessTokenExpiresAt: data.accessTokenExpiresAt,
+    authError: undefined,
+    refreshToken: data.refreshToken,
+  };
+}
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -18,8 +54,8 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "Credentials",
       credentials: {
-        identifier: { label: "Email hoáº·c sá»‘ Ä‘iá»‡n thoáº¡i", type: "text" },
-        password: { label: "Máº­t kháº©u", type: "password" },
+        identifier: { label: "Email hoặc số điện thoại", type: "text" },
+        password: { label: "Mật khẩu", type: "password" },
       },
       async authorize(credentials) {
         if (!credentials?.identifier || !credentials.password) {
@@ -50,6 +86,8 @@ export const authOptions: NextAuthOptions = {
           isVip: data.user.isVip,
           permissions: data.user.permissions,
           accessToken: data.accessToken,
+          accessTokenExpiresAt: data.accessTokenExpiresAt,
+          refreshToken: data.refreshToken,
         };
       },
     }),
@@ -94,10 +132,12 @@ export const authOptions: NextAuthOptions = {
       user.isVip = data.user.isVip;
       user.permissions = data.user.permissions;
       user.accessToken = data.accessToken;
+      user.accessTokenExpiresAt = data.accessTokenExpiresAt;
+      user.refreshToken = data.refreshToken;
 
       return true;
     },
-    jwt({ token, user }) {
+    async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
@@ -105,9 +145,19 @@ export const authOptions: NextAuthOptions = {
         token.isVip = user.isVip;
         token.permissions = user.permissions;
         token.accessToken = user.accessToken;
+        token.accessTokenExpiresAt = user.accessTokenExpiresAt;
+        token.refreshToken = user.refreshToken;
       }
 
-      return token;
+      const expiresAt = token.accessTokenExpiresAt
+        ? new Date(token.accessTokenExpiresAt).getTime()
+        : 0;
+
+      if (expiresAt && Date.now() < expiresAt - ACCESS_TOKEN_REFRESH_BUFFER_MS) {
+        return token;
+      }
+
+      return refreshAccessToken(token);
     },
     session({ session, token }) {
       if (token.id && token.role) {
@@ -132,6 +182,21 @@ export const authOptions: NextAuthOptions = {
       }
 
       return baseUrl;
+    },
+  },
+  events: {
+    async signOut(message) {
+      const token = "token" in message ? message.token : undefined;
+      if (!token?.accessToken) return;
+
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token.accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ refreshToken: token.refreshToken }),
+      }).catch(() => undefined);
     },
   },
 };

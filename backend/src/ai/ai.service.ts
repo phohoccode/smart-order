@@ -61,21 +61,6 @@ export class AiService {
       throw new BadRequestException('Tính năng AI tư vấn hiện đang tạm tắt.');
     }
 
-    const products = await this.prisma.product.findMany({
-      where: {
-        deletedAt: null,
-        status: ProductStatus.ACTIVE,
-        stock: { gt: 0 },
-        category: { isActive: true, deletedAt: null },
-      },
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-      },
-      orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
-    });
-
     const message = this.normalize(dto.message);
     const requestedMaxPrice =
       this.getBudgetMaxPrice(dto.budget) ?? this.extractMaxPrice(message);
@@ -85,6 +70,35 @@ export class AiService {
     );
     const peopleCount = this.resolvePeopleCount(dto.peopleCount, message);
     const keywords = this.extractKeywords(message);
+
+    const products = await this.prisma.product.findMany({
+      where: {
+        deletedAt: null,
+        status: ProductStatus.ACTIVE,
+        stock: { gt: 0 },
+        price:
+          requestedMaxPrice === null ? undefined : { lte: requestedMaxPrice },
+        category: { isActive: true, deletedAt: null },
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        price: true,
+        stock: true,
+        status: true,
+        isFeatured: true,
+        category: { select: { name: true } },
+        images: {
+          orderBy: { sortOrder: 'asc' },
+          select: { imageUrl: true },
+          take: 1,
+        },
+      },
+      orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+    });
 
     const ranked = products
       .map((product) => {

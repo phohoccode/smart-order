@@ -7,16 +7,20 @@ import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 
 export function CustomerPagination({
+  isLoading = false,
   itemLabel,
   limit,
   limitOptions,
+  onPaginationChange,
   page,
   total,
   totalPages,
 }: {
+  isLoading?: boolean;
   itemLabel: string;
   limit: number;
   limitOptions?: number[];
+  onPaginationChange?: (params: { limit: number; page: number }) => void;
   page: number;
   total: number;
   totalPages: number;
@@ -31,17 +35,29 @@ export function CustomerPagination({
   const to = Math.min(safePage * limit, total);
   const canGoPrevious = safePage > 1;
   const canGoNext = safePage < safeTotalPages;
+  const isDisabled = isPending || isLoading;
+
+  function parsePositiveInt(value: string | null, fallback: number) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0
+      ? Math.trunc(parsed)
+      : fallback;
+  }
 
   function updateParams(values: Record<string, string>) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(values).forEach(([key, value]) => {
+      params.set(key, value);
+    });
+
+    const nextPage = parsePositiveInt(params.get("page"), safePage);
+    const nextLimit = parsePositiveInt(params.get("limit"), limit);
+
     startTransition(() => {
-      const params = new URLSearchParams(searchParams.toString());
-
-      Object.entries(values).forEach(([key, value]) => {
-        params.set(key, value);
-      });
-
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     });
+    onPaginationChange?.({ limit: nextLimit, page: nextPage });
   }
 
   return (
@@ -55,7 +71,7 @@ export function CustomerPagination({
             <span>Số dòng</span>
             <select
               className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
-              disabled={isPending}
+              disabled={isDisabled}
               onChange={(event) =>
                 updateParams({ limit: event.target.value, page: "1" })
               }
@@ -71,7 +87,7 @@ export function CustomerPagination({
         ) : null}
         <div className="flex items-center justify-between gap-3">
           <Button
-            disabled={!canGoPrevious || isPending}
+            disabled={!canGoPrevious || isDisabled}
             onClick={() => updateParams({ page: String(safePage - 1) })}
             size="sm"
             type="button"
@@ -84,7 +100,7 @@ export function CustomerPagination({
             Trang {safePage} / {safeTotalPages}
           </span>
           <Button
-            disabled={!canGoNext || isPending}
+            disabled={!canGoNext || isDisabled}
             onClick={() => updateParams({ page: String(safePage + 1) })}
             size="sm"
             type="button"

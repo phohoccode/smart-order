@@ -7,7 +7,9 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
+import { extname } from 'node:path';
 import { UserRole } from '@prisma/client';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -22,12 +24,37 @@ const allowedMimeTypes = new Set([
   'image/png',
   'image/webp',
 ]);
+const allowedExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
+function hasAllowedImageSignature(file: Express.Multer.File) {
+  const buffer = file.buffer;
+
+  if (file.mimetype === 'image/png') {
+    return buffer
+      .subarray(0, 8)
+      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  }
+
+  if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+
+  if (file.mimetype === 'image/webp') {
+    return (
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+
+  return false;
+}
 
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly r2Service: R2Service) {}
 
   @Post('product-images')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('products:manage')
@@ -36,10 +63,15 @@ export class UploadsController {
       storage: memoryStorage(),
       limits: { fileSize: 5 * 1024 * 1024 },
       fileFilter: (_request, file, callback) => {
-        if (!allowedMimeTypes.has(file.mimetype)) {
+        const extension = extname(file.originalname).toLowerCase();
+
+        if (
+          !allowedMimeTypes.has(file.mimetype) ||
+          !allowedExtensions.has(extension)
+        ) {
           callback(
             new BadRequestException(
-              'Only jpg, jpeg, png, and webp files are allowed.',
+              'Chỉ cho phép tải lên ảnh jpg, jpeg, png hoặc webp.',
             ),
             false,
           );
@@ -52,7 +84,13 @@ export class UploadsController {
   )
   async uploadProductImage(@UploadedFile() file?: Express.Multer.File) {
     if (!file) {
-      throw new BadRequestException('Product image file is required.');
+      throw new BadRequestException('Vui lòng chọn ảnh sản phẩm.');
+    }
+
+    if (!hasAllowedImageSignature(file)) {
+      throw new BadRequestException(
+        'Nội dung file không khớp định dạng ảnh được phép.',
+      );
     }
 
     return this.r2Service.uploadProductImage(file);
