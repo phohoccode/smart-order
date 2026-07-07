@@ -24,7 +24,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, readApiResponse } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { addToCartAction, removeCartItemAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
@@ -60,7 +60,7 @@ async function fetchProduct(params: Record<string, string>) {
     throw new Error(message || "Không thể tải danh sách sản phẩm.");
   }
 
-  return response.json() as Promise<PaginatedProduct>;
+  return readApiResponse<PaginatedProduct>(response);
 }
 
 export function ProductClient({

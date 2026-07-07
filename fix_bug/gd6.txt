@@ -1,0 +1,595 @@
+# GIAI ĐOẠN 6 - PERFORMANCE OPTIMIZATION (Production Performance)
+
+# MỤC TIÊU
+
+Đưa toàn bộ hệ thống SmartOrder đạt hiệu năng Production.
+
+Sau khi hoàn thành:
+
+* Không còn N+1 Query.
+* Không còn query dư.
+* Không còn render thừa.
+* Không còn API trả dữ liệu không sử dụng.
+* Không còn request lặp.
+* Thời gian phản hồi API được cải thiện.
+* Frontend tải nhanh hơn.
+* Backend chịu tải tốt hơn.
+
+Không thay đổi Business Logic.
+
+Không thêm tính năng mới.
+
+Không thay đổi UI.
+
+Chỉ tối ưu hiệu năng.
+
+---
+
+# QUY TẮC
+
+Không được:
+
+* Thay đổi API Contract.
+* Thay đổi Database Schema nếu không cần.
+* Refactor lớn.
+* Thay đổi Flow.
+
+Được phép:
+
+* Tối ưu Query.
+* Tối ưu React Render.
+* Thêm Cache.
+* Thêm Index.
+* Lazy Load.
+* Memoization.
+* Image Optimization.
+
+Mọi thay đổi phải benchmark trước và sau.
+
+---
+
+# PHẦN 1 — DATABASE
+
+Audit toàn bộ Prisma Query.
+
+Kiểm tra:
+
+findMany
+
+findUnique
+
+include
+
+select
+
+count
+
+aggregate
+
+groupBy
+
+transaction
+
+Mục tiêu:
+
+Không query dữ liệu không dùng.
+
+Ví dụ:
+
+Không include payments nếu UI không sử dụng.
+
+Không include customer nếu chỉ cần customerId.
+
+Không select toàn bộ bảng.
+
+Ưu tiên:
+
+select
+
+thay vì
+
+include
+
+nếu chỉ cần vài field.
+
+---
+
+# PHẦN 2 — N+1 QUERY
+
+Kiểm tra:
+
+Orders
+
+Products
+
+Categories
+
+Customers
+
+Payments
+
+Reviews
+
+Promotion
+
+Delivery Zone
+
+Staff
+
+Attendance
+
+Audit Logs
+
+Kiểm tra:
+
+Có query trong vòng lặp không.
+
+Nếu có:
+
+Gộp query.
+
+Sử dụng include/select hợp lý.
+
+Batch query nếu cần.
+
+Không để:
+
+100 Order
+
+↓
+
+100 Query.
+
+---
+
+# PHẦN 3 — DATABASE INDEX
+
+Audit toàn bộ Prisma Schema.
+
+Kiểm tra:
+
+@id
+
+@unique
+
+@@index
+
+@@unique
+
+Các trường thường filter:
+
+email
+
+phone
+
+status
+
+createdAt
+
+updatedAt
+
+categoryId
+
+productId
+
+customerId
+
+orderId
+
+paymentStatus
+
+deliveryZoneId
+
+promotionCode
+
+GoogleId
+
+Nếu thiếu index.
+
+Thêm migration.
+
+Không tạo index dư thừa.
+
+Giải thích lý do mỗi index.
+
+---
+
+# PHẦN 4 — PAGINATION
+
+Không API nào:
+
+Trả toàn bộ dữ liệu.
+
+Mọi List API phải hỗ trợ:
+
+page
+
+limit
+
+sort
+
+search
+
+filter
+
+Kiểm tra:
+
+Admin
+
+Staff
+
+Customer
+
+Không dùng:
+
+slice()
+
+ở frontend để giả lập phân trang.
+
+---
+
+# PHẦN 5 — CACHE
+
+Kiểm tra dữ liệu ít thay đổi.
+
+Ví dụ:
+
+Categories
+
+Settings
+
+Delivery Zones
+
+Public Products
+
+Store Info
+
+Banner
+
+Policy
+
+Sử dụng cache phù hợp (ví dụ cache phía server hoặc cache HTTP nếu thích hợp).
+
+Không cache:
+
+Checkout
+
+Payment
+
+Order
+
+Cart
+
+Session
+
+Thông tin thời gian thực.
+
+---
+
+# PHẦN 6 — NEXT.JS
+
+Audit toàn bộ Frontend.
+
+Kiểm tra:
+
+Server Component
+
+Client Component
+
+Server Action
+
+Dynamic Route
+
+Static Route
+
+Chỉ dùng:
+
+"use client"
+
+khi thực sự cần.
+
+Giảm số lượng Client Component.
+
+Tăng Server Component nếu phù hợp.
+
+---
+
+# PHẦN 7 — REACT RENDER
+
+Kiểm tra:
+
+Re-render.
+
+Component Tree.
+
+Props.
+
+Context.
+
+Hook.
+
+Không dùng:
+
+useMemo
+
+useCallback
+
+React.memo
+
+một cách máy móc.
+
+Chỉ tối ưu khi đã xác định có re-render không cần thiết.
+
+---
+
+# PHẦN 8 — IMAGE
+
+Audit toàn bộ ảnh.
+
+Sử dụng:
+
+next/image
+
+nếu phù hợp.
+
+Kiểm tra:
+
+width
+
+height
+
+placeholder
+
+lazy loading
+
+priority
+
+Không preload ảnh không quan trọng.
+
+Ảnh banner đầu trang có thể priority.
+
+Ảnh danh sách:
+
+lazy.
+
+---
+
+# PHẦN 9 — REQUEST
+
+Kiểm tra toàn bộ Frontend.
+
+Không gọi API:
+
+2 lần.
+
+3 lần.
+
+4 lần.
+
+cho cùng dữ liệu.
+
+Kiểm tra:
+
+useEffect.
+
+Server Action.
+
+Router Refresh.
+
+Prefetch.
+
+Loại bỏ request dư.
+
+---
+
+# PHẦN 10 — BUNDLE SIZE
+
+Audit.
+
+Kiểm tra:
+
+Library.
+
+Icon.
+
+Chart.
+
+AI.
+
+Editor.
+
+Upload.
+
+Dynamic Import.
+
+Chỉ tải khi cần.
+
+Không import toàn bộ package nếu chỉ dùng vài component.
+
+---
+
+# PHẦN 11 — FILE UPLOAD
+
+Kiểm tra:
+
+Compression.
+
+Resize.
+
+Preview.
+
+Không upload ảnh gốc quá lớn nếu không cần.
+
+Nếu upload ảnh sản phẩm.
+
+Resize trước khi lưu (nếu phù hợp với yêu cầu nghiệp vụ).
+
+---
+
+# PHẦN 12 — API RESPONSE
+
+Không trả:
+
+Field không dùng.
+
+Ví dụ:
+
+passwordHash
+
+permission không dùng
+
+relationship không dùng
+
+createdBy nếu UI không dùng
+
+Response càng nhỏ càng tốt.
+
+---
+
+# PHẦN 13 — SEARCH
+
+Kiểm tra:
+
+Product Search.
+
+Order Search.
+
+Customer Search.
+
+Promotion Search.
+
+Category Search.
+
+Delivery Zone Search.
+
+Nếu tìm kiếm bằng LIKE trên dữ liệu lớn gây chậm, đề xuất hướng tối ưu (index phù hợp hoặc Full-text Search khi cần).
+
+Không thay đổi nghiệp vụ hiện tại.
+
+---
+
+# PHẦN 14 — AI
+
+Hiện AI Recommendation.
+
+Audit.
+
+Không load:
+
+Toàn bộ Product.
+
+Giới hạn.
+
+Filter.
+
+Select.
+
+Cache Prompt nếu phù hợp.
+
+Không query nhiều lần.
+
+---
+
+# PHẦN 15 — PAYMENT
+
+Kiểm tra.
+
+Không query Order nhiều lần.
+
+Không query Payment nhiều lần.
+
+Không verify webhook lặp.
+
+Giảm transaction không cần thiết.
+
+---
+
+# PHẦN 16 — CHECKOUT
+
+Audit.
+
+Không request:
+
+Address
+
+Promotion
+
+Settings
+
+Delivery Zone
+
+nhiều lần khi không thay đổi.
+
+Giảm Router Refresh không cần thiết.
+
+---
+
+# PHẦN 17 — METRICS
+
+Đo trước và sau tối ưu:
+
+* Thời gian phản hồi API.
+* Thời gian render Dashboard.
+* Thời gian tải Product List.
+* Thời gian Checkout.
+* Thời gian AI Recommendation.
+
+Nếu không cải thiện hoặc cải thiện không đáng kể, không giữ những tối ưu làm tăng độ phức tạp của code.
+
+---
+
+# PHẦN 18 — BUILD
+
+Chạy:
+
+backend
+
+npm run build
+
+frontend
+
+npm run build
+
+frontend
+
+npm run lint
+
+backend
+
+npm test
+
+backend
+
+npm run test:e2e
+
+Không phát sinh lỗi mới.
+
+---
+
+# BÁO CÁO
+
+Xuất báo cáo:
+
+1. Query đã tối ưu.
+
+2. Index đã thêm.
+
+3. Cache đã thêm.
+
+4. Component đã tối ưu.
+
+5. Request đã giảm.
+
+6. Bundle đã giảm.
+
+7. Image đã tối ưu.
+
+8. API Response đã tối ưu.
+
+9. Benchmark trước/sau.
+
+10. Build/Test/Lint PASS hoặc FAIL.
+
+11. Những điểm chưa nên tối ưu và lý do.
+
+Chỉ đánh dấu hoàn thành khi đã chứng minh được hiệu quả bằng số liệu hoặc phân tích rõ ràng, không tối ưu theo cảm tính.

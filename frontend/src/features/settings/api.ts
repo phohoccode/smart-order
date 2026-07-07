@@ -1,4 +1,4 @@
-import { API_BASE_URL, createApiRequestError } from '@/lib/api';
+﻿import { API_BASE_URL, createApiRequestError, readApiResponse } from '@/lib/api';
 import type { SystemSettings } from './types';
 
 async function request<T>(
@@ -20,7 +20,7 @@ async function request<T>(
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<T>;
+  return readApiResponse<T>(response);
 }
 
 export function getSettings(token: string) {
@@ -37,7 +37,7 @@ export async function getPublicSettings() {
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<SystemSettings>;
+  return readApiResponse<SystemSettings>(response);
 }
 
 export function updateSettings(token: string, data: SystemSettings) {

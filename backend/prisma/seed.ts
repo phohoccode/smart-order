@@ -208,6 +208,29 @@ async function seedPermissions() {
   await prisma.rolePermission.deleteMany({ where: { role: UserRole.STAFF } });
 }
 
+async function seedStaffDemoPermissions() {
+  const [staff, posPermission] = await Promise.all([
+    prisma.user.findUnique({ where: { email: 'staff@example.com' } }),
+    prisma.permission.findUnique({ where: { code: 'pos:use' } }),
+  ]);
+
+  if (!staff || !posPermission) return;
+
+  await prisma.userPermission.upsert({
+    where: {
+      userId_permissionId: {
+        userId: staff.id,
+        permissionId: posPermission.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: staff.id,
+      permissionId: posPermission.id,
+    },
+  });
+}
+
 async function seedCatalog() {
   for (const category of categories) {
     await prisma.category.upsert({
@@ -317,6 +340,7 @@ async function main() {
 
   await seedUsers(passwordHash);
   await seedPermissions();
+  await seedStaffDemoPermissions();
   await seedDeliveryZones();
   await seedCatalog();
   await seedPromotions();

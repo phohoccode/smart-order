@@ -1,4 +1,4 @@
-import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+﻿import { API_BASE_URL, createApiRequestError, readApiResponse } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type { Order, OrderStatus, PaginatedOrders } from "./types";
 
@@ -23,7 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<T>;
+  return readApiResponse<T>(response);
 }
 
 export function createOrder(data: unknown) {

@@ -78,6 +78,10 @@ export function LoginForm({
       appToast.success("Đăng ký thành công. Vui lòng đăng nhập.");
     }
 
+    if (searchParams.get("reset") === "1") {
+      appToast.success("Mật khẩu đã được đặt lại. Vui lòng đăng nhập.");
+    }
+
     if (searchParams.get("error") === "google") {
       if (searchParams.get("error_code") === "google_link_not_allowed") {
         appToast.error(ERROR_TYPES["google_link_not_allowed"]);
@@ -234,6 +238,15 @@ export function LoginForm({
                   )}
                 </button>
               </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Link
+                className="text-sm font-medium text-primary hover:underline"
+                href="/forgot-password"
+              >
+                Quên mật khẩu?
+              </Link>
             </div>
 
             {error ? (

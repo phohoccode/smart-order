@@ -10,7 +10,7 @@ type RoutePolicy = {
 
 const routePolicies: RoutePolicy[] = [
   { prefix: '/admin', roles: ['ADMIN'] },
-  { prefix: '/staff', roles: ['STAFF', 'ADMIN'] },
+  { prefix: '/staff', roles: ['STAFF'] },
   { prefix: '/cart', roles: ['CUSTOMER'] },
   { prefix: '/checkout', roles: ['CUSTOMER'] },
   { prefix: '/orders', roles: ['CUSTOMER'] },

@@ -58,8 +58,22 @@ export class MailService {
     const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: `Tài khoản nhân viên ${brandName} đã sẵn sàng`,
+      subject: `${brandName} staff account is ready`,
       text: `Xin chào ${name}, tài khoản nhân viên ${brandName} của bạn đã được tạo.${password ? ` Mật khẩu tạm thời: ${password}` : ''}`,
+    });
+  }
+
+  async sendPasswordReset(
+    to: string | null | undefined,
+    name: string,
+    resetUrl: string,
+  ) {
+    const brandName = await this.getBrandName();
+    return this.send({
+      to,
+      subject: `${brandName} password reset`,
+      text: `Xin chào ${name}, dùng liên kết sau để đặt lại mật khẩu trong 15 phút: ${resetUrl}`,
+      html: `<p>Xin chào ${name},</p><p>Dùng liên kết sau để đặt lại mật khẩu trong 15 phút:</p><p><a href="${resetUrl}">Đặt lại mật khẩu</a></p>`,
     });
   }
 

@@ -1,0 +1,705 @@
+# GIAI ĐOẠN 4 - CHUẨN HÓA FRONTEND (Production UI/UX)
+
+# MỤC TIÊU
+
+Sau khi hoàn thành giai đoạn này:
+
+* Giao diện đồng nhất trên toàn hệ thống.
+* UI/UX chuyên nghiệp.
+* Không còn loading trắng.
+* Không còn toast không thống nhất.
+* Không còn dialog mỗi nơi một kiểu.
+* Không còn pagination khác nhau.
+* Không còn tiếng Anh sót lại.
+* Responsive đầy đủ Desktop/Tablet/Mobile.
+* Frontend đạt chất lượng Production.
+
+Không thay đổi Business Logic.
+
+Không sửa Backend.
+
+Chỉ chuẩn hóa Frontend.
+
+---
+
+# QUY TẮC
+
+Không được:
+
+* Đổi API.
+* Đổi database.
+* Refactor Backend.
+* Thay đổi nghiệp vụ.
+
+Được phép:
+
+* Refactor Component.
+* Tách Component.
+* Tạo Hook.
+* Tạo Shared UI.
+* Đồng bộ Design System.
+* Sửa Responsive.
+
+Không làm thay đổi kết quả nghiệp vụ.
+
+---
+
+# PHẦN 1 — DESIGN SYSTEM
+
+Audit toàn bộ component.
+
+Chuẩn hóa:
+
+Button
+
+Input
+
+Textarea
+
+Select
+
+Combobox
+
+Dialog
+
+Drawer
+
+Popover
+
+Dropdown
+
+Badge
+
+Card
+
+Alert
+
+Skeleton
+
+Table
+
+Pagination
+
+Tabs
+
+Tooltip
+
+Avatar
+
+Toast
+
+Không để:
+
+Một component có nhiều style khác nhau.
+
+Mọi component đều dùng chung Design System.
+
+---
+
+# PHẦN 2 — TOAST
+
+Hiện dự án đã dùng Sileo.
+
+Kiểm tra toàn bộ project.
+
+Không còn:
+
+alert()
+
+console.error()
+
+throw Error()
+
+toast cũ
+
+toast của thư viện khác
+
+Tất cả phải dùng:
+
+appToast
+
+Chuẩn hóa:
+
+Success
+
+Error
+
+Warning
+
+Info
+
+Loading
+
+Toast:
+
+* chiều rộng phù hợp
+* tự xuống dòng
+* icon thống nhất
+* animation đồng nhất
+* thời gian hiển thị hợp lý
+
+Không để toast che nút quan trọng.
+
+---
+
+# PHẦN 3 — LOADING
+
+Audit toàn bộ.
+
+Không được:
+
+Trang trắng.
+
+Spinner giữa màn hình.
+
+Thêm:
+
+Skeleton.
+
+Loading Button.
+
+Loading Table.
+
+Loading Card.
+
+Loading Image.
+
+Loading AI.
+
+Loading Payment.
+
+Loading Checkout.
+
+Loading Dashboard.
+
+Mọi request đều có trạng thái Loading.
+
+---
+
+# PHẦN 4 — EMPTY STATE
+
+Không để:
+
+"No Data"
+
+hay bảng trắng.
+
+Mọi danh sách phải có:
+
+Icon
+
+Tiêu đề
+
+Mô tả
+
+Nút hành động
+
+Ví dụ:
+
+Không có sản phẩm.
+
+↓
+
+"Nếu chưa có sản phẩm, hãy tạo sản phẩm đầu tiên."
+
+Áp dụng:
+
+Products
+
+Orders
+
+Customers
+
+Categories
+
+Promotion
+
+Reviews
+
+Banner
+
+Delivery Zones
+
+Attendance
+
+POS
+
+History
+
+---
+
+# PHẦN 5 — ERROR UI
+
+Không crash.
+
+Nếu API lỗi.
+
+Hiển thị:
+
+Toast.
+
+Nếu lỗi toàn trang.
+
+Hiển thị:
+
+Error State.
+
+Có nút:
+
+Thử lại.
+
+Không hiển thị stack trace.
+
+Không hiển thị lỗi tiếng Anh.
+
+---
+
+# PHẦN 6 — FORM
+
+Chuẩn hóa toàn bộ Form.
+
+Button Submit:
+
+Loading.
+
+Disable.
+
+Không double submit.
+
+Validation:
+
+Realtime.
+
+Error dưới Input.
+
+Focus vào field lỗi đầu tiên.
+
+Tất cả Form:
+
+Đăng nhập
+
+Đăng ký
+
+Profile
+
+Địa chỉ
+
+Checkout
+
+Promotion
+
+Admin
+
+Staff
+
+Settings
+
+Đều thống nhất.
+
+---
+
+# PHẦN 7 — TABLE
+
+Chuẩn hóa.
+
+Table:
+
+Sticky Header.
+
+Loading.
+
+Skeleton.
+
+Empty State.
+
+Pagination.
+
+Search.
+
+Filter.
+
+Sort.
+
+Responsive.
+
+Không còn:
+
+Table mỗi nơi một kiểu.
+
+---
+
+# PHẦN 8 — PAGINATION
+
+Theo audit:
+
+Một số trang vẫn chưa thống nhất.
+
+Chuẩn hóa:
+
+AdminPagination
+
+StaffPagination
+
+CustomerPagination
+
+Hoặc
+
+Pagination dùng chung.
+
+Thống nhất:
+
+Page Size.
+
+Previous.
+
+Next.
+
+Jump.
+
+Total.
+
+Không dùng:
+
+slice()
+
+ở frontend.
+
+---
+
+# PHẦN 9 — RESPONSIVE
+
+Kiểm tra:
+
+Desktop
+
+Laptop
+
+Tablet
+
+Mobile
+
+Đặc biệt:
+
+Header.
+
+Footer.
+
+Sidebar.
+
+Checkout.
+
+Cart.
+
+POS.
+
+Dashboard.
+
+Tables.
+
+Forms.
+
+Dialog.
+
+Drawer.
+
+Không có:
+
+Horizontal Scroll.
+
+Text vỡ.
+
+Button đè nhau.
+
+---
+
+# PHẦN 10 — HEADER
+
+Audit.
+
+Customer.
+
+Staff.
+
+Admin.
+
+Thống nhất:
+
+Avatar.
+
+Notification.
+
+Cart Badge.
+
+Search.
+
+Breadcrumb.
+
+Profile Menu.
+
+Không mỗi Layout một kiểu.
+
+---
+
+# PHẦN 11 — SIDEBAR
+
+Admin.
+
+Staff.
+
+Kiểm tra:
+
+Permission.
+
+Collapse.
+
+Active.
+
+Scroll.
+
+Sticky.
+
+Không cuộn theo content.
+
+Đồng bộ.
+
+---
+
+# PHẦN 12 — DIALOG
+
+Chuẩn hóa.
+
+Delete Confirm.
+
+Edit.
+
+Preview.
+
+Payment.
+
+Delivery.
+
+Address.
+
+Promotion.
+
+Dialog:
+
+Kích thước hợp lý.
+
+Responsive.
+
+ESC.
+
+Click Outside.
+
+Loading.
+
+Không dùng window.confirm().
+
+---
+
+# PHẦN 13 — IMAGE
+
+Theo audit:
+
+Còn warning:
+
+<img>
+
+Thay:
+
+next/image
+
+Nếu ảnh động hoặc ảnh từ nguồn không phù hợp với `next/image`, giữ nguyên `<img>` nhưng ghi rõ lý do trong báo cáo.
+
+Kiểm tra:
+
+Lazy.
+
+Placeholder.
+
+Error.
+
+Fallback.
+
+Không ảnh bị méo.
+
+---
+
+# PHẦN 14 — SEO FRONTEND
+
+Kiểm tra:
+
+Metadata.
+
+Title.
+
+Description.
+
+OpenGraph.
+
+Twitter.
+
+Canonical.
+
+Breadcrumb.
+
+JSON-LD.
+
+robots.
+
+sitemap.
+
+Từng trang.
+
+Không chỉ Home.
+
+---
+
+# PHẦN 15 — ACCESSIBILITY
+
+Kiểm tra:
+
+aria-label
+
+alt
+
+tabIndex
+
+Keyboard Navigation
+
+Focus
+
+Contrast
+
+Không để:
+
+Button.
+
+Input.
+
+Image.
+
+thiếu accessibility.
+
+---
+
+# PHẦN 16 — I18N
+
+Theo audit.
+
+Loại bỏ toàn bộ:
+
+Text tiếng Anh.
+
+Message tiếng Anh.
+
+Placeholder tiếng Anh.
+
+Toast tiếng Anh.
+
+Chuẩn hóa tiếng Việt.
+
+Dùng mapping chung.
+
+---
+
+# PHẦN 17 — PERFORMANCE UI
+
+Giảm:
+
+Re-render.
+
+Không tạo:
+
+Component không cần thiết.
+
+Dùng:
+
+memo
+
+useMemo
+
+useCallback
+
+chỉ khi thực sự mang lại lợi ích và đã xác nhận có vấn đề về hiệu năng.
+
+Không tối ưu quá mức.
+
+---
+
+# PHẦN 18 — BUILD
+
+Chạy:
+
+frontend
+
+npm run build
+
+frontend
+
+npm run lint
+
+Không còn Warning nghiêm trọng.
+
+Nếu còn:
+
+Giải thích.
+
+Không bỏ qua.
+
+---
+
+# PHẦN 19 — REGRESSION TEST
+
+Kiểm tra:
+
+Customer.
+
+Admin.
+
+Staff.
+
+Desktop.
+
+Mobile.
+
+Tablet.
+
+Không để:
+
+Fix UI
+
+↓
+
+Làm hỏng Flow.
+
+---
+
+# BÁO CÁO
+
+Xuất:
+
+1. Component đã chuẩn hóa.
+
+2. Layout đã sửa.
+
+3. Responsive đã sửa.
+
+4. Toast đã chuẩn hóa.
+
+5. Dialog đã chuẩn hóa.
+
+6. Table đã chuẩn hóa.
+
+7. Form đã chuẩn hóa.
+
+8. next/image đã thay.
+
+9. Accessibility đã bổ sung.
+
+10. SEO đã bổ sung.
+
+11. Build/Lint PASS hoặc FAIL.
+
+12. Warning còn lại (nếu có) và lý do.

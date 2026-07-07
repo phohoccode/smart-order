@@ -1,4 +1,4 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -21,6 +21,34 @@ export class ApiRequestError extends Error {
   }
 }
 
+export type ApiEnvelope<T> = {
+  success: boolean;
+  message?: string;
+  data?: T;
+  errors?: string[];
+  statusCode?: number;
+  timestamp?: string;
+  path?: string;
+};
+
+export function unwrapApiResponse<T>(payload: unknown): T {
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'success' in payload &&
+    'data' in payload
+  ) {
+    return (payload as ApiEnvelope<T>).data as T;
+  }
+
+  return payload as T;
+}
+
+export async function readApiResponse<T>(response: Response): Promise<T> {
+  const payload = (await response.json()) as unknown;
+  return unwrapApiResponse<T>(payload);
+}
+
 function getMessageFromPayload(payload: unknown, fallback: string) {
   if (typeof payload === 'string') return payload || fallback;
 
@@ -29,6 +57,11 @@ function getMessageFromPayload(payload: unknown, fallback: string) {
 
     if (Array.isArray(message)) return message.join(', ');
     if (typeof message === 'string') return message;
+  }
+
+  if (payload && typeof payload === 'object' && 'errors' in payload) {
+    const errors = (payload as { errors?: unknown }).errors;
+    if (Array.isArray(errors)) return errors.map(String).join(', ');
   }
 
   return fallback;

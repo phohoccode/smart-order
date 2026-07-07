@@ -1,6 +1,6 @@
-'use server';
+﻿'use server';
 
-import { API_BASE_URL, createApiRequestError } from '@/lib/api';
+import { API_BASE_URL, createApiRequestError, readApiResponse } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type {
   AiRecommendationRequest,
@@ -16,7 +16,7 @@ export async function recommendProductAction(
       : { ...input, message: input.message.trim() };
 
   if (payload.message.length < 3) {
-    throw new Error('Vui lòng mô tả món ăn hoặc đồ uống bạn muốn.');
+    throw new Error('Vui lÃ²ng mÃ´ táº£ mÃ³n Äƒn hoáº·c Ä‘á»“ uá»‘ng báº¡n muá»‘n.');
   }
 
   const session = await getAuthSession();
@@ -36,5 +36,5 @@ export async function recommendProductAction(
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<AiRecommendationResponse>;
+  return readApiResponse<AiRecommendationResponse>(response);
 }

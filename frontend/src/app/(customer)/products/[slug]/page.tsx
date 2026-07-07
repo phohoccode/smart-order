@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, PackageCheck, Tag } from "lucide-react";
+import { ArrowLeft, PackageCheck, Star, Tag } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
@@ -144,6 +144,15 @@ export default async function ProductDetailPage({
               ? "https://schema.org/InStock"
               : "https://schema.org/OutOfStock",
           },
+          ...(product.reviewCount
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: Number(product.averageRating ?? 0).toFixed(1),
+                  reviewCount: product.reviewCount,
+                },
+              }
+            : {}),
         }}
       />
       <AppBreadcrumb
@@ -183,6 +192,12 @@ export default async function ProductDetailPage({
                 </CardTitle>
                 <div className="text-3xl font-semibold tracking-normal text-primary sm:text-4xl">
                   {formatPrice(product.price)}
+                </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Star className="size-4 fill-amber-400 text-amber-500" />
+                  {product.reviewCount
+                    ? `${Number(product.averageRating ?? 0).toFixed(1)} / 5 từ ${product.reviewCount} đánh giá`
+                    : "Chưa có đánh giá"}
                 </div>
               </div>
             </CardHeader>
@@ -229,7 +244,54 @@ export default async function ProductDetailPage({
       {relatedProducts.length ? (
         <RelatedProducts products={relatedProducts} />
       ) : null}
+
+      <ProductReviews product={product} />
     </div>
+  );
+}
+
+function ProductReviews({ product }: { product: Product }) {
+  const reviews = product.reviews ?? [];
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        <Star className="size-5 fill-amber-400 text-amber-500" />
+        <h2 className="text-xl font-semibold tracking-normal">Đánh giá</h2>
+        <span className="text-sm text-muted-foreground">
+          {product.reviewCount ?? 0} lượt
+        </span>
+      </div>
+      {reviews.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {reviews.map((review) => (
+            <article className="rounded-lg border bg-card p-4" key={review.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-medium">{review.customer.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {new Date(review.createdAt).toLocaleDateString("vi-VN")}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 text-sm font-medium text-amber-600">
+                  <Star className="size-4 fill-amber-400 text-amber-500" />
+                  {review.rating}/5
+                </div>
+              </div>
+              {review.comment ? (
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  {review.comment}
+                </p>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+          Sản phẩm chưa có đánh giá.
+        </div>
+      )}
+    </section>
   );
 }
 

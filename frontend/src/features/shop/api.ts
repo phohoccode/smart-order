@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers';
-import { API_BASE_URL, createApiRequestError } from '@/lib/api';
+﻿import { cookies } from 'next/headers';
+import { API_BASE_URL, createApiRequestError, readApiResponse } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Cart, Category, PaginatedProduct, Product } from './types';
 
@@ -42,7 +42,7 @@ async function request<T>(path: string, init?: RequestInit & { includeCartSessio
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<T>;
+  return readApiResponse<T>(response);
 }
 
 export function getPublicCategories() {

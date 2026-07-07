@@ -1,0 +1,651 @@
+# GIAI ĐOẠN 2 - HOÀN THIỆN CHỨC NĂNG (Feature Completion)
+
+## Mục tiêu
+
+Sau khi Giai đoạn 1 đã ổn định toàn bộ bug Critical/High, giai đoạn này tập trung hoàn thiện các chức năng còn thiếu để hệ thống đạt mức MVP hoàn chỉnh.
+
+Không refactor lớn.
+
+Không tối ưu performance.
+
+Không thay đổi kiến trúc.
+
+Chỉ bổ sung các chức năng còn thiếu theo audit.
+
+---
+
+# QUY TẮC
+
+Không được:
+
+* Đổi Database Schema nếu không cần.
+* Đổi API contract.
+* Refactor module lớn.
+* Thay đổi UI đang ổn định.
+
+Được phép:
+
+* Thêm module.
+* Thêm API.
+* Thêm trang.
+* Thêm validation.
+* Thêm migration nếu bắt buộc.
+
+Sau mỗi module:
+
+* Build phải pass.
+* Không làm hỏng flow cũ.
+
+---
+
+# PHẦN 1 — FORGOT PASSWORD
+
+Theo audit:
+
+❌ Chưa có.
+
+Xây dựng đầy đủ:
+
+## API
+
+POST
+
+/auth/forgot-password
+
+POST
+
+/auth/reset-password
+
+## Chức năng
+
+Nhập email
+
+↓
+
+Sinh reset token
+
+↓
+
+Lưu DB
+
+↓
+
+Gửi email
+
+↓
+
+Link reset
+
+↓
+
+Đặt mật khẩu mới
+
+↓
+
+Đăng nhập lại
+
+Không lưu token dạng plain text.
+
+Hash token.
+
+Có thời gian hết hạn.
+
+Ví dụ:
+
+15 phút.
+
+Token dùng 1 lần.
+
+Sau reset:
+
+Token bị revoke.
+
+Không cho dùng lại.
+
+---
+
+# PHẦN 2 — REVIEW / RATING
+
+Theo audit:
+
+Chưa có.
+
+Tạo module:
+
+Review
+
+Bao gồm:
+
+Review
+
+Rating
+
+Comment
+
+CreatedAt
+
+UpdatedAt
+
+Customer
+
+Order
+
+Product
+
+Chỉ customer đã mua
+
+↓
+
+mới được đánh giá.
+
+Một order
+
+↓
+
+một product
+
+↓
+
+một review.
+
+Hiển thị:
+
+Điểm trung bình.
+
+Số lượt đánh giá.
+
+---
+
+# PHẦN 3 — DELIVERY ZONE NÂNG CAO
+
+Hiện đã có CRUD.
+
+Tiếp tục hoàn thiện.
+
+Thêm:
+
+latitude
+
+longitude
+
+radiusKm
+
+Shipping Fee
+
+Validation
+
+Checkout
+
+Customer
+
+↓
+
+Bấm
+
+"Lấy vị trí hiện tại"
+
+↓
+
+Geolocation
+
+↓
+
+Reverse Geocoding
+
+↓
+
+Tự chọn Delivery Zone.
+
+Nếu ngoài bán kính.
+
+↓
+
+Không cho đặt.
+
+Hiện:
+
+toast.
+
+---
+
+# PHẦN 4 — PAYOS
+
+Theo audit:
+
+Hiện chưa tích hợp thật.
+
+Thay:
+
+Mock
+
+↓
+
+SDK/API thật.
+
+Yêu cầu:
+
+Create Payment Link.
+
+Redirect.
+
+Webhook.
+
+Verify Signature.
+
+Cancel.
+
+Expired.
+
+Success.
+
+Failed.
+
+Idempotency.
+
+Không tự dựng URL.
+
+Không hardcode.
+
+---
+
+# PHẦN 5 — REFUND
+
+Hiện chưa có.
+
+Thêm:
+
+Refund Request.
+
+Refund Status.
+
+Refund Reason.
+
+Refund Time.
+
+Admin
+
+↓
+
+Approve.
+
+Reject.
+
+History.
+
+Nếu chưa tích hợp cổng thanh toán.
+
+Cho phép:
+
+Refund Manual.
+
+---
+
+# PHẦN 6 — VOUCHER
+
+Hiện chỉ có Promotion.
+
+Thêm Voucher riêng.
+
+Bao gồm:
+
+Code.
+
+Limit.
+
+Expired.
+
+Min Order.
+
+Discount.
+
+Customer Usage.
+
+Global Usage.
+
+Stack Rule.
+
+API.
+
+Admin CRUD.
+
+Customer Apply.
+
+---
+
+# PHẦN 7 — BANNER
+
+Thêm module.
+
+Admin:
+
+CRUD.
+
+Upload.
+
+Sort.
+
+Active.
+
+Expired.
+
+Customer:
+
+Home Page.
+
+Carousel.
+
+Responsive.
+
+Lazy Load.
+
+---
+
+# PHẦN 8 — PRODUCT VARIANT
+
+Theo audit:
+
+Chưa có.
+
+Thiết kế:
+
+Product
+
+↓
+
+Variant
+
+Ví dụ:
+
+Size
+
+S
+
+M
+
+L
+
+XL
+
+Màu
+
+Đỏ
+
+Đen
+
+Trắng
+
+Mỗi Variant:
+
+Price.
+
+Stock.
+
+SKU.
+
+Image.
+
+Order.
+
+Cart.
+
+Checkout.
+
+Inventory.
+
+Đều hỗ trợ Variant.
+
+---
+
+# PHẦN 9 — TOPPING
+
+Tạo module.
+
+Product
+
+↓
+
+Nhiều Topping.
+
+Ví dụ:
+
+Trân châu.
+
+Cheese.
+
+Kem.
+
+Đường.
+
+Đá.
+
+Giá riêng.
+
+Có thể:
+
+Required.
+
+Optional.
+
+Min.
+
+Max.
+
+Checkout.
+
+Order.
+
+POS.
+
+Đều lưu topping.
+
+---
+
+# PHẦN 10 — COMBO
+
+Hiện chỉ có category.
+
+Tạo:
+
+Combo Entity.
+
+Combo Product.
+
+Combo Price.
+
+Combo Image.
+
+Combo Inventory.
+
+Combo Order.
+
+Combo Promotion.
+
+Combo POS.
+
+---
+
+# PHẦN 11 — AI
+
+Hiện:
+
+Rule Based.
+
+Không bắt buộc đổi sang OpenAI.
+
+Nhưng cần:
+
+Conversation History.
+
+Suggestion.
+
+Loading.
+
+Retry.
+
+Feedback.
+
+Settings.
+
+Nếu sau này tích hợp:
+
+Gemini/OpenAI.
+
+Không cần sửa frontend nhiều.
+
+Thiết kế theo Provider Pattern.
+
+---
+
+# PHẦN 12 — CUSTOMER EXPERIENCE
+
+Hoàn thiện.
+
+Thêm:
+
+Wishlist.
+
+Recently Viewed.
+
+Recommended.
+
+Order Again.
+
+Favorite.
+
+Không ảnh hưởng flow hiện tại.
+
+---
+
+# PHẦN 13 — SETTINGS
+
+Kiểm tra.
+
+Đảm bảo:
+
+Tất cả setting.
+
+↓
+
+Áp dụng toàn hệ thống.
+
+Ví dụ:
+
+Store.
+
+Payment.
+
+Delivery.
+
+AI.
+
+Promotion.
+
+Theme.
+
+Toast.
+
+Header.
+
+Footer.
+
+Order.
+
+QR.
+
+Không còn setting chết.
+
+---
+
+# PHẦN 14 — SEO
+
+Hoàn thiện:
+
+Metadata.
+
+OpenGraph.
+
+Twitter.
+
+robots.txt
+
+sitemap.xml
+
+canonical.
+
+JSON-LD.
+
+Product Schema.
+
+Organization Schema.
+
+---
+
+# PHẦN 15 — POLICY
+
+Kiểm tra:
+
+Điều khoản.
+
+Chính sách.
+
+Hoàn tiền.
+
+Bảo mật.
+
+Cookie.
+
+Liên hệ.
+
+Footer.
+
+Không còn link chết.
+
+---
+
+# BUILD
+
+Sau mỗi module.
+
+Chạy:
+
+backend build.
+
+frontend build.
+
+lint.
+
+Không chuyển module tiếp theo nếu fail.
+
+---
+
+# BÁO CÁO
+
+Sau khi hoàn thành.
+
+Liệt kê:
+
+## Module hoàn thành
+
+## Module mới
+
+## API mới
+
+## Migration mới
+
+## File sửa
+
+## Flow mới
+
+## Cách test
+
+## Build
+
+PASS/FAIL
+
+## Bug còn lại
+
+Nếu có bug mới.
+
+Không tự bỏ qua.
+
+Bắt buộc ghi rõ.

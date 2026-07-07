@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   AttendanceStatus,
   AuthProvider,
@@ -15,12 +16,15 @@ import {
 import * as bcrypt from 'bcrypt';
 import { OAuth2Client } from 'google-auth-library';
 import { omitPasswordHash } from '../common/utils/sanitize-user';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { AuthUser, JwtPayload } from '../common/types/auth-user';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 const authUserInclude = {
   userPermissions: {
@@ -37,6 +41,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
     private readonly configService: ConfigService,
+    private readonly mail: MailService,
   ) {}
 
   async login(dto: LoginDto) {
@@ -133,6 +138,96 @@ export class AuthService {
     };
   }
 
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const email = dto.email.trim().toLowerCase();
+    const response = {
+      success: true,
+      message:
+        'Nếu email tồn tại, hệ thống sẽ gửi liên kết đặt lại mật khẩu trong vài phút.',
+    };
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email,
+        deletedAt: null,
+        status: UserStatus.ACTIVE,
+        provider: AuthProvider.LOCAL,
+        passwordHash: { not: null },
+      },
+    });
+
+    if (!user) {
+      return response;
+    }
+
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = this.hashResetToken(token);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.prisma.$transaction([
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      }),
+    ]);
+
+    const frontendUrl =
+      this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
+    const resetUrl = `${frontendUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
+    await this.mail.sendPasswordReset(user.email, user.name, resetUrl);
+
+    return response;
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    if (dto.password !== dto.confirmPassword) {
+      throw new BadRequestException('Mật khẩu xác nhận không khớp.');
+    }
+
+    const tokenHash = this.hashResetToken(dto.token);
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (
+      !resetToken ||
+      resetToken.usedAt ||
+      resetToken.expiresAt.getTime() < Date.now() ||
+      resetToken.user.deletedAt ||
+      resetToken.user.status !== UserStatus.ACTIVE
+    ) {
+      throw new BadRequestException(
+        'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
+      );
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: resetToken.userId },
+        data: {
+          passwordHash: await bcrypt.hash(dto.password, 10),
+          provider: AuthProvider.LOCAL,
+        },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: resetToken.userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    return {
+      success: true,
+      message: 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập.',
+    };
+  }
+
   async me(userId: string): Promise<AuthUser> {
     const user = await this.usersService.findById(userId);
 
@@ -179,6 +274,10 @@ export class AuthService {
         status: AttendanceStatus.CHECKED_IN,
       },
     });
+  }
+
+  private hashResetToken(token: string) {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   private async verifyGoogleIdToken(idToken: string) {

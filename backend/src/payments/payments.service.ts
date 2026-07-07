@@ -168,8 +168,10 @@ export class PaymentsService {
       include: { order: true },
     });
     if (!payment) throw new NotFoundException('Payment not found.');
-    if (payment.provider !== 'PAYOS') {
-      throw new BadRequestException('Payment provider does not match webhook.');
+    if (payment.provider !== 'PAYOS' && payment.provider !== 'QR') {
+      throw new BadRequestException(
+        'Payment provider does not support webhook.',
+      );
     }
     if (
       dto.amount !== undefined &&
@@ -191,6 +193,10 @@ export class PaymentsService {
           ? PaymentStatus.FAILED
           : PaymentStatus.CANCELLED;
 
+    const shouldNotifyCustomer =
+      dto.status === 'PAID' &&
+      payment.order.paymentStatus !== PaymentStatus.PAID;
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const currentPayment = await tx.payment.findUnique({
         where: { id: payment.id },
@@ -209,7 +215,7 @@ export class PaymentsService {
             nextStatus === PaymentStatus.PAID ? new Date() : payment.paidAt,
           logs: {
             create: {
-              eventType: `PAYOS_${dto.status}`,
+              eventType: `${payment.provider}_${dto.status}`,
               payload: dto as unknown as Prisma.InputJsonObject,
             },
           },
@@ -226,7 +232,7 @@ export class PaymentsService {
       return result;
     });
 
-    if (nextStatus === PaymentStatus.PAID) {
+    if (shouldNotifyCustomer) {
       await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
     }
 

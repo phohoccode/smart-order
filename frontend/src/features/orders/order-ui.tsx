@@ -15,6 +15,8 @@ import { OrderStatusUpdateForm } from "./order-status-update-form";
 import type { Order, OrderStatus } from "./types";
 import { CreditCard, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { createReviewAction } from "@/features/reviews/actions";
+import { ReviewForm } from "@/features/reviews/review-form";
 
 export function orderTone(status: OrderStatus) {
   if (status === "COMPLETED") return "success";
@@ -115,6 +117,7 @@ export function OrderDetail({
   const paymentHref = staffMode
     ? `${order.id}/payment`
     : `/orders/${order.id}/payment`;
+  const canReviewItems = !staffMode && order.status === "COMPLETED";
 
   return (
     <div className="space-y-6">
@@ -185,6 +188,7 @@ export function OrderDetail({
               <th className="px-4 py-3">Số lượng</th>
               <th className="px-4 py-3">Giá</th>
               <th className="px-4 py-3">Trạng thái</th>
+              {canReviewItems ? <th className="px-4 py-3">Đánh giá</th> : null}
               {staffMode ? <th className="px-4 py-3">Hành động</th> : null}
             </tr>
           </thead>
@@ -200,6 +204,19 @@ export function OrderDetail({
                   {getLabel(orderItemStatusLabel, item.status)}
                   {item.cancelReason ? ` - ${item.cancelReason}` : ""}
                 </td>
+                {canReviewItems ? (
+                  <td className="px-4 py-3 align-top">
+                    {item.status === "ACTIVE" ? (
+                      <ReviewForm
+                        action={createReviewAction.bind(
+                          null,
+                          order.id,
+                          item.productId,
+                        )}
+                      />
+                    ) : null}
+                  </td>
+                ) : null}
                 {staffMode ? (
                   <td className="px-4 py-3">
                     {item.status === "ACTIVE" ? (

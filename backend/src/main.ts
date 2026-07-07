@@ -1,4 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -6,9 +7,12 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const configService = app.get(ConfigService);
   app.use(helmet());
 
-  const allowedOrigins = (process.env.FRONTEND_URL ?? 'http://localhost:3000')
+  const allowedOrigins = (
+    configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000'
+  )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -27,8 +31,8 @@ async function bootstrap() {
   );
 
   const enableSwagger =
-    process.env.ENABLE_SWAGGER === 'true' ||
-    process.env.NODE_ENV !== 'production';
+    configService.get<string>('ENABLE_SWAGGER') === 'true' ||
+    configService.get<string>('NODE_ENV') !== 'production';
 
   if (enableSwagger) {
     const swaggerConfig = new DocumentBuilder()
@@ -59,7 +63,7 @@ async function bootstrap() {
     });
   }
 
-  await app.listen(process.env.PORT ?? 3001);
+  await app.listen(configService.get<string>('PORT') ?? 3001);
 }
 
 void bootstrap();

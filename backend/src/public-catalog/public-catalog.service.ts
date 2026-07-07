@@ -1,10 +1,14 @@
-﻿import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ProductStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReviewsService } from '../reviews/reviews.service';
 
 @Injectable()
 export class PublicCatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reviewsService: ReviewsService,
+  ) {}
 
   async findProducts(query: {
     search?: string;
@@ -42,9 +46,16 @@ export class PublicCatalogService {
       }),
       this.prisma.product.count({ where }),
     ]);
+    const stats = await this.reviewsService.getStats(
+      items.map((item) => item.id),
+    );
 
     return {
-      items,
+      items: items.map((item) => ({
+        ...item,
+        averageRating: stats.get(item.id)?.averageRating ?? 0,
+        reviewCount: stats.get(item.id)?.reviewCount ?? 0,
+      })),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -82,7 +93,14 @@ export class PublicCatalogService {
       throw new NotFoundException('Product not found.');
     }
 
-    return product;
+    const reviews = await this.reviewsService.findByProduct(product.id);
+
+    return {
+      ...product,
+      averageRating: reviews.averageRating,
+      reviewCount: reviews.reviewCount,
+      reviews: reviews.items,
+    };
   }
 
   findCategories() {

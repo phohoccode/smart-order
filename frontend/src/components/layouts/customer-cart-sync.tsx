@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect } from "react";
 import { getCartUpdatedEventDetail } from "@/features/shop/cart-count";
 import type { Cart } from "@/features/shop/types";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, readApiResponse } from "@/lib/api";
 
 function emitCartUpdated(cart: Cart) {
   window.dispatchEvent(
@@ -47,7 +47,7 @@ export function CustomerCartSync() {
     })
       .then((response) => {
         if (!response.ok) return null;
-        return response.json() as Promise<Cart>;
+        return readApiResponse<Cart>(response);
       })
       .then((cart) => {
         if (cart) emitCartUpdated(cart);

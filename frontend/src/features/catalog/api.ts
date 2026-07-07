@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL } from '@/lib/api';
+﻿import { API_BASE_URL, readApiResponse } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Category, PaginatedCategory, PaginatedProduct, Product } from './types';
 
@@ -24,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(message || `Request failed: ${response.status}`);
   }
 
-  return response.json() as Promise<T>;
+  return readApiResponse<T>(response);
 }
 
 export function getCategories() {

@@ -1,4 +1,4 @@
-import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+﻿import { API_BASE_URL, createApiRequestError, readApiResponse } from "@/lib/api";
 
 export type ReverseGeocodeResult = {
   district?: string;
@@ -35,7 +35,7 @@ export async function geocodeAddress(address: string) {
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<GeocodeResult>;
+  return readApiResponse<GeocodeResult>(response);
 }
 
 export async function reverseGeocodeLocation({
@@ -57,5 +57,5 @@ export async function reverseGeocodeLocation({
     throw await createApiRequestError(response);
   }
 
-  return response.json() as Promise<ReverseGeocodeResult>;
+  return readApiResponse<ReverseGeocodeResult>(response);
 }

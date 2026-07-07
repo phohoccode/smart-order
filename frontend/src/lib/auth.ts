@@ -1,8 +1,8 @@
-import { getServerSession, type NextAuthOptions } from "next-auth";
+﻿import { getServerSession, type NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import type { LoginResponse } from "@/types/auth";
-import { API_BASE_URL } from "./api";
+import { API_BASE_URL, readApiResponse } from "./api";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -18,8 +18,8 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "Credentials",
       credentials: {
-        identifier: { label: "Email hoặc số điện thoại", type: "text" },
-        password: { label: "Mật khẩu", type: "password" },
+        identifier: { label: "Email hoáº·c sá»‘ Ä‘iá»‡n thoáº¡i", type: "text" },
+        password: { label: "Máº­t kháº©u", type: "password" },
       },
       async authorize(credentials) {
         if (!credentials?.identifier || !credentials.password) {
@@ -39,7 +39,7 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const data = (await response.json()) as LoginResponse;
+        const data = await readApiResponse<LoginResponse>(response);
 
         return {
           id: data.user.id,
@@ -85,7 +85,7 @@ export const authOptions: NextAuthOptions = {
         return "/login?error=google";
       }
 
-      const data = (await response.json()) as LoginResponse;
+      const data = await readApiResponse<LoginResponse>(response);
       user.id = data.user.id;
       user.name = data.user.name;
       user.email = data.user.email;

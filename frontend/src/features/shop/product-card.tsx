@@ -1,5 +1,5 @@
 ﻿import Link from 'next/link';
-import { CheckCircle, CircleDollarSign, CircleSlash, Eye, ShoppingCart, Tag } from 'lucide-react';
+import { CheckCircle, CircleDollarSign, CircleSlash, Eye, ShoppingCart, Star, Tag } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -31,6 +31,12 @@ export function ProductCard({ product }: { product: Product }) {
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Tag className="size-3.5" />
             {product.category.name}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Star className="size-3.5 fill-amber-400 text-amber-500" />
+            {product.reviewCount
+              ? `${Number(product.averageRating ?? 0).toFixed(1)} (${product.reviewCount})`
+              : 'Chưa có đánh giá'}
           </div>
         </div>
         <div className="flex items-center justify-between gap-3">
