@@ -1,0 +1,599 @@
+# GIAI ĐOẠN 10 - PERFORMANCE OPTIMIZATION, SEO VÀ TỐI ƯU TOÀN HỆ THỐNG
+
+## MỤC TIÊU
+
+Sau khi hoàn thành QA và Regression Test, giai đoạn này tập trung tối ưu hiệu năng của SmartOrder để đạt chất lượng Production.
+
+Mục tiêu:
+
+* Website tải nhanh.
+* Giảm số lượng request.
+* Giảm thời gian phản hồi API.
+* Giảm re-render React.
+* Giảm bundle size.
+* Tối ưu Database.
+* Tối ưu SEO.
+* Đạt điểm Lighthouse cao.
+
+Không bổ sung tính năng mới.
+
+Không thay đổi nghiệp vụ.
+
+Không refactor lớn.
+
+Chỉ tối ưu.
+
+---
+
+# PHẠM VI
+
+Frontend
+
+Backend
+
+Database
+
+Next.js
+
+NestJS
+
+Prisma
+
+Images
+
+PayOS
+
+AI
+
+Upload
+
+---
+
+# GIAI ĐOẠN 10.1 - PERFORMANCE AUDIT
+
+Trước khi sửa.
+
+Đánh giá toàn bộ hệ thống.
+
+Frontend:
+
+* Lighthouse
+* Bundle Size
+* Route Size
+* Hydration
+* Re-render
+* Images
+* Fonts
+* Loading
+
+Backend:
+
+* API Response
+* Query
+* CPU
+* Memory
+* Prisma
+* Transaction
+
+Xuất báo cáo:
+
+High
+
+Medium
+
+Low
+
+---
+
+# GIAI ĐOẠN 10.2 - NEXT.JS OPTIMIZATION
+
+Kiểm tra toàn bộ:
+
+Server Component
+
+Client Component
+
+Chỉ giữ:
+
+"use client"
+
+ở nơi thực sự cần.
+
+Không để Client Component bao phủ cả page nếu chỉ một nút cần tương tác.
+
+Ưu tiên:
+
+Server Component
+
+↓
+
+Client Component nhỏ.
+
+---
+
+# GIAI ĐOẠN 10.3 - RE-RENDER
+
+Kiểm tra:
+
+Cart
+
+Header
+
+Sidebar
+
+Checkout
+
+Profile
+
+Orders
+
+Payment
+
+Admin
+
+Staff
+
+Dùng React DevTools Profiler để xác định component re-render không cần thiết.
+
+Tối ưu bằng:
+
+* React.memo
+* useMemo
+* useCallback
+
+Chỉ áp dụng khi thực sự có lợi.
+
+---
+
+# GIAI ĐOẠN 10.4 - IMAGE OPTIMIZATION
+
+Thay toàn bộ:
+
+<img>
+
+↓
+
+next/image
+
+(nếu phù hợp).
+
+Kiểm tra:
+
+Landing Page
+
+Product
+
+Banner
+
+Avatar
+
+Review
+
+Category
+
+Promotion
+
+QR
+
+Thiết lập:
+
+width
+
+height
+
+sizes
+
+priority
+
+placeholder
+
+lazy loading
+
+Không còn warning `<img>`.
+
+---
+
+# GIAI ĐOẠN 10.5 - BUNDLE OPTIMIZATION
+
+Kiểm tra:
+
+* lucide-react
+* chart
+* editor
+* dialog
+* payos
+* qrcode
+* upload
+
+Không import cả thư viện.
+
+Chỉ import đúng component cần dùng.
+
+Kiểm tra:
+
+Bundle Analyzer.
+
+Loại bỏ package không dùng.
+
+---
+
+# GIAI ĐOẠN 10.6 - DYNAMIC IMPORT
+
+Kiểm tra các trang:
+
+Admin Dashboard
+
+Charts
+
+Revenue
+
+Audit Logs
+
+Swagger Viewer
+
+AI
+
+QR
+
+Banner
+
+Chỉ load khi người dùng truy cập.
+
+Sử dụng:
+
+dynamic()
+
+Suspense
+
+Lazy Loading
+
+---
+
+# GIAI ĐOẠN 10.7 - DATA FETCHING
+
+Kiểm tra:
+
+Server Actions
+
+fetch
+
+API
+
+Không fetch lặp.
+
+Không gọi API trùng.
+
+Không refresh toàn page khi chỉ thay đổi dữ liệu nhỏ.
+
+Áp dụng:
+
+Cache hợp lý.
+
+Revalidate phù hợp.
+
+---
+
+# GIAI ĐOẠN 10.8 - DATABASE
+
+Kiểm tra:
+
+Prisma Query.
+
+Include.
+
+Select.
+
+N+1 Query.
+
+OrderBy.
+
+Pagination.
+
+Index.
+
+Tối ưu:
+
+* Composite Index.
+* Chỉ select field cần thiết.
+* Không include sâu không cần thiết.
+
+Không thay đổi kết quả nghiệp vụ.
+
+---
+
+# GIAI ĐOẠN 10.9 - API RESPONSE
+
+Kiểm tra:
+
+Response Time.
+
+Payload Size.
+
+Không trả dữ liệu dư.
+
+Không serialize object quá lớn.
+
+Chuẩn hóa DTO.
+
+---
+
+# GIAI ĐOẠN 10.10 - CACHE
+
+Đánh giá các dữ liệu có thể cache:
+
+Categories
+
+Delivery Zones
+
+Public Settings
+
+Banner
+
+Store Info
+
+Không cache:
+
+Cart
+
+Order
+
+Payment
+
+Session
+
+Profile
+
+Có thể dùng cache của Next.js hoặc Redis nếu dự án đã hỗ trợ.
+
+---
+
+# GIAI ĐOẠN 10.11 - AI OPTIMIZATION
+
+Kiểm tra:
+
+Recommendation.
+
+Search.
+
+Không load toàn bộ Product khi không cần.
+
+Giảm xử lý in-memory.
+
+Tối ưu query.
+
+---
+
+# GIAI ĐOẠN 10.12 - PAYMENT
+
+Kiểm tra:
+
+Polling.
+
+Refresh.
+
+Webhook.
+
+Không poll liên tục.
+
+Chỉ poll khi Payment Pending.
+
+Tự dừng khi:
+
+Success
+
+Cancel
+
+Expired
+
+---
+
+# GIAI ĐOẠN 10.13 - LOADING UX
+
+Tối ưu trải nghiệm:
+
+Skeleton.
+
+Loading.
+
+Spinner.
+
+Transition.
+
+Button Loading.
+
+Không để giao diện giật.
+
+Không chặn toàn màn hình nếu không cần.
+
+---
+
+# GIAI ĐOẠN 10.14 - SEO
+
+Landing Page.
+
+Products.
+
+Categories.
+
+Chính sách.
+
+Thiết lập:
+
+title
+
+description
+
+keywords
+
+Open Graph
+
+Twitter Card
+
+robots
+
+canonical
+
+favicon
+
+sitemap
+
+manifest
+
+Đảm bảo SEO cơ bản đầy đủ.
+
+---
+
+# GIAI ĐOẠN 10.15 - ACCESSIBILITY
+
+Kiểm tra:
+
+aria-label
+
+alt
+
+focus
+
+keyboard navigation
+
+contrast
+
+heading hierarchy
+
+Không còn lỗi Accessibility nghiêm trọng.
+
+---
+
+# GIAI ĐOẠN 10.16 - LIGHTHOUSE
+
+Đo Lighthouse.
+
+Mục tiêu:
+
+Performance ≥ 95
+
+Accessibility ≥ 95
+
+Best Practices ≥ 95
+
+SEO ≥ 95
+
+Nếu chưa đạt.
+
+Tiếp tục tối ưu.
+
+---
+
+# GIAI ĐOẠN 10.17 - STRESS TEST
+
+Kiểm tra:
+
+100
+
+500
+
+1000
+
+Request đồng thời.
+
+Đánh giá:
+
+Response Time.
+
+CPU.
+
+Memory.
+
+Database.
+
+Không crash.
+
+Không memory leak.
+
+---
+
+# GIAI ĐOẠN 10.18 - MEMORY
+
+Kiểm tra:
+
+Backend
+
+Frontend
+
+Timer
+
+Interval
+
+Event Listener
+
+WebSocket
+
+Payment Polling
+
+Đảm bảo:
+
+Không memory leak.
+
+---
+
+# GIAI ĐOẠN 10.19 - FINAL OPTIMIZATION
+
+Rà soát lần cuối:
+
+* Unused package.
+* Unused import.
+* Duplicate query.
+* Duplicate fetch.
+* Large component.
+* Large page.
+* Heavy library.
+
+Giảm tối đa kích thước và độ phức tạp nhưng vẫn giữ nguyên chức năng.
+
+---
+
+# QUY TẮC
+
+* Không thay đổi giao diện.
+* Không thay đổi Database Schema nếu không cần.
+* Không thay đổi API Contract.
+* Không thay đổi Business Logic.
+* Không làm mất chức năng hiện có.
+* Chỉ tối ưu hiệu năng và trải nghiệm người dùng.
+
+---
+
+# BÁO CÁO
+
+Sau khi hoàn thành hãy liệt kê:
+
+1. Các vấn đề hiệu năng đã phát hiện.
+2. Các tối ưu đã thực hiện.
+3. Các component đã giảm re-render.
+4. Các query Prisma đã tối ưu.
+5. Các API có thời gian phản hồi được cải thiện.
+6. Các ảnh đã chuyển sang `next/image`.
+7. Kết quả Lighthouse:
+
+   * Performance
+   * Accessibility
+   * Best Practices
+   * SEO
+8. Kết quả kiểm tra Bundle Size.
+9. Kết quả Stress Test.
+10. Kết quả:
+
+* `backend npm run build`
+* `backend npm test`
+* `backend npm run test:e2e`
+* `frontend npm run build`
+* `frontend npm run lint`
+
+11. So sánh trước và sau tối ưu:
+
+* Thời gian tải trang.
+* Kích thước bundle.
+* Thời gian phản hồi API.
+* Số lượng request.
+* Mức sử dụng CPU/RAM (nếu đo được).
+
+12. Xác nhận hệ thống đã được tối ưu hiệu năng và sẵn sàng chuyển sang giai đoạn 11 (Production & DevOps).

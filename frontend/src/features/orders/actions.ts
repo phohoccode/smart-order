@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
+import { createQrPayment } from "@/features/payments/api";
 import {
   cancelOrder,
   cancelOrderItem,
@@ -51,11 +52,21 @@ export async function createOrderAction(
       paymentMethod === "CASH"
         ? `/orders/${order.id}`
         : `/checkout/payment?orderId=${encodeURIComponent(order.id)}`;
+    const paymentLinkResult =
+      paymentMethod === "CASH"
+        ? { created: false, error: undefined as string | undefined }
+        : await createQrPayment(order.id)
+            .then(() => ({ created: true, error: undefined }))
+            .catch((error) => {
+              const actionError = toActionError(error);
+              return { created: false, error: actionError.error };
+            });
 
     revalidatePath("/cart");
     revalidatePath("/orders");
     revalidatePath(`/orders/${order.id}`);
     revalidatePath(`/orders/${order.id}/payment`);
+    revalidatePath("/checkout/payment");
 
     return {
       success: true,
@@ -63,7 +74,10 @@ export async function createOrderAction(
       orderCode: order.orderCode,
       paymentMethod,
       redirectTo,
-      message: "Đặt hàng thành công.",
+      message:
+        paymentMethod === "CASH" || paymentLinkResult.created
+          ? "Đặt hàng thành công."
+          : `Đặt hàng thành công, nhưng chưa tạo được liên kết thanh toán. ${paymentLinkResult.error ?? ""}`.trim(),
     };
   } catch (error) {
     const actionError = toActionError(error);

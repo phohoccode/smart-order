@@ -21,6 +21,7 @@ export function PaymentStatusPoller({
   const router = useRouter();
   const { data: session } = useSession();
   const hasRedirectedRef = useRef(false);
+  const lastTerminalStatusRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!enabled || !session?.accessToken) return;
@@ -35,7 +36,9 @@ export function PaymentStatusPoller({
         });
         if (!response.ok) return;
 
-        const payload = (await response.json()) as Payment[] | { data?: Payment[] };
+        const payload = (await response.json()) as
+          | Payment[]
+          | { data?: Payment[] };
         const payments = Array.isArray(payload) ? payload : (payload.data ?? []);
         const paidPayment = payments.find((payment) => payment.status === "PAID");
 
@@ -43,6 +46,22 @@ export function PaymentStatusPoller({
           hasRedirectedRef.current = true;
           appToast.success("Thanh toán thành công");
           router.push(successHref);
+          return;
+        }
+
+        const latestPayment = payments[0];
+        if (
+          latestPayment &&
+          ["CANCELLED", "FAILED", "REFUNDED"].includes(latestPayment.status) &&
+          lastTerminalStatusRef.current !== latestPayment.status
+        ) {
+          lastTerminalStatusRef.current = latestPayment.status;
+          appToast.warning(
+            latestPayment.status === "CANCELLED"
+              ? "Liên kết thanh toán đã hết hạn."
+              : "Thanh toán chưa hoàn tất.",
+          );
+          router.refresh();
         }
       } catch {
         appToast.warning("Không thể cập nhật trạng thái thanh toán.");

@@ -51,6 +51,28 @@ function parsePagination(query?: PaginationQuery, defaultLimit = 10) {
   };
 }
 
+const allowedOrderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
+  [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+  [OrderStatus.CONFIRMED]: [
+    OrderStatus.PREPARING,
+    OrderStatus.READY,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.PREPARING]: [
+    OrderStatus.READY,
+    OrderStatus.DELIVERING,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.READY]: [
+    OrderStatus.DELIVERING,
+    OrderStatus.COMPLETED,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.DELIVERING]: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
+  [OrderStatus.COMPLETED]: [],
+  [OrderStatus.CANCELLED]: [],
+};
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -331,8 +353,14 @@ export class OrdersService {
 
   async updateStatus(id: string, actorId: string, dto: UpdateOrderStatusDto) {
     const order = await this.findOne(id);
-    if (order.status === OrderStatus.CANCELLED) {
-      throw new BadRequestException('Cancelled order cannot be updated.');
+    if (order.status === dto.status) {
+      return order;
+    }
+
+    if (!allowedOrderStatusTransitions[order.status].includes(dto.status)) {
+      throw new BadRequestException(
+        `Không thể chuyển đơn hàng từ ${order.status} sang ${dto.status}.`,
+      );
     }
 
     await this.prisma.order.update({

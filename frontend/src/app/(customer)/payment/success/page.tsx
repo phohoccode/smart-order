@@ -6,13 +6,12 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getLabel, paymentStatusLabel } from "@/constants/labels";
 import { getMyOrder } from "@/features/orders/api";
-import { getPaymentsByOrder } from "@/features/payments/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = noIndexMetadata(
   "Thanh toán thành công",
-  "Kết quả thanh toán PayOS.",
+  "Kết quả thanh toán chuyển khoản.",
 );
 
 export default async function PaymentSuccessPage({
@@ -25,17 +24,17 @@ export default async function PaymentSuccessPage({
   const orderId = Array.isArray(orderIdParam) ? orderIdParam[0] : orderIdParam;
 
   await requireCustomerSession(
-    orderId ? `/payment/success?orderId=${encodeURIComponent(orderId)}` : "/payment/success",
+    orderId
+      ? `/payment/success?orderId=${encodeURIComponent(orderId)}`
+      : "/payment/success",
   );
 
   const order = orderId ? await getMyOrder(orderId).catch(() => null) : null;
-  const payments = order ? await getPaymentsByOrder(order.id).catch(() => []) : [];
-  const latestPayment = payments[0];
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
-        description="PayOS đã chuyển bạn về SmartOrder sau khi xử lý thanh toán."
+        description="SmartOrder đã ghi nhận kết quả thanh toán."
         icon={CheckCircle2}
         title="Thanh toán thành công"
       />
@@ -53,26 +52,23 @@ export default async function PaymentSuccessPage({
                 {getLabel(paymentStatusLabel, order.paymentStatus)}
               </StatusBadge>
             </div>
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <div className="text-muted-foreground">Mã giao dịch</div>
-                <div className="font-medium">
-                  {latestPayment?.transactionId ?? latestPayment?.paymentLinkId ?? "Chưa có"}
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground">Số tiền</div>
-                <div className="font-medium">
-                  {Number(order.totalAmount).toLocaleString("vi-VN")} VND
-                </div>
+            <div className="text-sm">
+              <div className="text-muted-foreground">Tổng tiền</div>
+              <div className="font-medium">
+                {Number(order.totalAmount).toLocaleString("vi-VN")} VND
               </div>
             </div>
-            <Link
-              className={buttonVariants()}
-              href={`/orders/${order.id}`}
-            >
-              Xem đơn hàng
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link className={buttonVariants()} href={`/orders/${order.id}`}>
+                Xem đơn hàng
+              </Link>
+              <Link
+                className={buttonVariants({ variant: "outline" })}
+                href="/products"
+              >
+                Tiếp tục mua hàng
+              </Link>
+            </div>
           </>
         ) : (
           <div className="space-y-3">

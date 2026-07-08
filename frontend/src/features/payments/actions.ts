@@ -14,6 +14,7 @@ export async function createQrPaymentAction(
     await createQrPayment(orderId);
     revalidatePath(`/orders/${orderId}/payment`);
     revalidatePath(`/orders/${orderId}`);
+    revalidatePath("/checkout/payment");
     return { success: true, message: "Đã tạo liên kết thanh toán." };
   } catch (error) {
     return toActionError(error);

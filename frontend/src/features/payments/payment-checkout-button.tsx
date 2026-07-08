@@ -42,7 +42,7 @@ export function PaymentCheckoutButton({ payment }: PaymentCheckoutButtonProps) {
 
     const checkoutUrl = getExternalCheckoutUrl(payment.checkoutUrl);
     if (!checkoutUrl) {
-      appToast.warning("Hiện chưa có liên kết thanh toán.");
+      appToast.warning("Không thể tạo liên kết thanh toán.");
       return;
     }
 

@@ -40,7 +40,9 @@ export function ActionResultForm({
 
     if (state.success) {
       if (state.message || successMessage) {
-        appToast.success(state.message ?? successMessage ?? "Thao tác thành công.");
+        appToast.success(
+          state.message ?? successMessage ?? "Thao tác thành công.",
+        );
       }
       if (refreshOnSuccess) router.refresh();
       return;

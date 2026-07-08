@@ -12,7 +12,7 @@ import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = noIndexMetadata(
   "Thanh toán bị hủy",
-  "Thanh toán PayOS đã bị hủy hoặc chưa hoàn tất.",
+  "Thanh toán chuyển khoản đã bị hủy hoặc chưa hoàn tất.",
 );
 
 export default async function PaymentCancelPage({
@@ -25,7 +25,9 @@ export default async function PaymentCancelPage({
   const orderId = Array.isArray(orderIdParam) ? orderIdParam[0] : orderIdParam;
 
   await requireCustomerSession(
-    orderId ? `/payment/cancel?orderId=${encodeURIComponent(orderId)}` : "/payment/cancel",
+    orderId
+      ? `/payment/cancel?orderId=${encodeURIComponent(orderId)}`
+      : "/payment/cancel",
   );
 
   const order = orderId ? await getMyOrder(orderId).catch(() => null) : null;
@@ -35,7 +37,7 @@ export default async function PaymentCancelPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
-        description="Bạn đã hủy thanh toán hoặc PayOS chưa ghi nhận giao dịch thành công."
+        description="Thanh toán chưa hoàn tất. Bạn có thể quay lại trang thanh toán để thử lại."
         icon={XCircle}
         title="Thanh toán chưa hoàn tất"
       />
@@ -55,15 +57,20 @@ export default async function PaymentCancelPage({
             </div>
             <div className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <div className="text-muted-foreground">Mã giao dịch</div>
+                <div className="text-muted-foreground">Tổng tiền</div>
                 <div className="font-medium">
-                  {latestPayment?.transactionId ?? latestPayment?.paymentLinkId ?? "Chưa có"}
+                  {Number(order.totalAmount).toLocaleString("vi-VN")} VND
                 </div>
               </div>
               <div>
-                <div className="text-muted-foreground">Trạng thái thanh toán</div>
+                <div className="text-muted-foreground">
+                  Trạng thái thanh toán
+                </div>
                 <div className="font-medium">
-                  {getLabel(paymentStatusLabel, latestPayment?.status ?? order.paymentStatus)}
+                  {getLabel(
+                    paymentStatusLabel,
+                    latestPayment?.status ?? order.paymentStatus,
+                  )}
                 </div>
               </div>
             </div>

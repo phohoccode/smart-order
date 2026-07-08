@@ -8,7 +8,13 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { PayOS, PayOSError } from '@payos/node';
 import type { PaymentLinkStatus } from '@payos/node';
-import { PaymentMethod, PaymentStatus, Prisma, UserRole } from '@prisma/client';
+import {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  UserRole,
+} from '@prisma/client';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
@@ -46,6 +52,9 @@ export class PaymentsService {
     if (order.paymentStatus === PaymentStatus.PAID) {
       throw new BadRequestException('Order is already paid.');
     }
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Không thể thanh toán đơn hàng đã huỷ.');
+    }
 
     const method =
       order.paymentMethod === PaymentMethod.PAYOS
@@ -66,6 +75,13 @@ export class PaymentsService {
     if (activePayment) return this.findPayment(activePayment.id);
 
     const paymentLink = await this.createPayosPaymentLink(order);
+    const activePaymentAfterProviderCall = await this.findActivePayosPayment(
+      order.id,
+    );
+    if (activePaymentAfterProviderCall) {
+      return this.findPayment(activePaymentAfterProviderCall.id);
+    }
+
     const providerPaymentId = String(paymentLink.orderCode);
     const providerRef = `PAYOS-${order.orderCode}-${providerPaymentId}`;
     const expiredAt = paymentLink.expiredAt
@@ -141,6 +157,9 @@ export class PaymentsService {
     const order = await this.findAccessibleOrder(user, dto.orderId);
     if (order.paymentStatus === PaymentStatus.PAID) {
       throw new BadRequestException('Order is already paid.');
+    }
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Không thể thanh toán đơn hàng đã huỷ.');
     }
     const total = Number(order.totalAmount);
     if (dto.cashReceived < total)
@@ -219,6 +238,20 @@ export class PaymentsService {
       dto.success && dto.code === '00' && webhookData.code === '00'
         ? PaymentStatus.PAID
         : PaymentStatus.FAILED;
+    if (
+      nextStatus === PaymentStatus.PAID &&
+      payment.order.status === OrderStatus.CANCELLED
+    ) {
+      await this.prisma.paymentLog.create({
+        data: {
+          paymentId: payment.id,
+          eventType: 'PAYOS_WEBHOOK_IGNORED_CANCELLED_ORDER',
+          payload: this.toJson(dto),
+        },
+      });
+      return this.findPayment(payment.id);
+    }
+
     const shouldNotifyCustomer =
       nextStatus === PaymentStatus.PAID &&
       payment.order.paymentStatus !== PaymentStatus.PAID;
@@ -228,7 +261,17 @@ export class PaymentsService {
         where: { id: payment.id },
       });
       if (!currentPayment) throw new NotFoundException('Payment not found.');
-      if (currentPayment.status === PaymentStatus.PAID) {
+      if (
+        currentPayment.status === PaymentStatus.PAID ||
+        currentPayment.status === nextStatus
+      ) {
+        await tx.paymentLog.create({
+          data: {
+            paymentId: currentPayment.id,
+            eventType: `PAYOS_WEBHOOK_DUPLICATE_${nextStatus}`,
+            payload: this.toJson(dto),
+          },
+        });
         return currentPayment;
       }
 
@@ -426,15 +469,31 @@ export class PaymentsService {
   }
 
   private async expirePendingPaymentLinks(orderId: string) {
-    await this.prisma.payment.updateMany({
-      where: {
+    const where = {
         orderId,
         provider: 'PAYOS',
         status: PaymentStatus.PENDING,
         expiredAt: { lt: new Date() },
-      },
-      data: { status: PaymentStatus.CANCELLED },
+      } satisfies Prisma.PaymentWhereInput;
+    const expiredPayments = await this.prisma.payment.findMany({
+      where,
+      select: { id: true },
     });
+    if (!expiredPayments.length) return;
+
+    await this.prisma.$transaction([
+      this.prisma.payment.updateMany({
+        where,
+        data: { status: PaymentStatus.CANCELLED },
+      }),
+      this.prisma.paymentLog.createMany({
+        data: expiredPayments.map((payment) => ({
+          paymentId: payment.id,
+          eventType: 'PAYOS_LINK_EXPIRED',
+          payload: this.toJson({ expiredAt: new Date() }),
+        })),
+      }),
+    ]);
   }
 
   private async findAccessibleOrder(user: AuthUser, orderId: string) {

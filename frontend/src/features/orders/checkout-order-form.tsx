@@ -36,7 +36,6 @@ export function CheckoutOrderForm({
       }),
     );
     appToast.success(state.message ?? "Đặt hàng thành công.");
-    router.refresh();
     router.push(state.redirectTo);
   }, [router, state]);
 

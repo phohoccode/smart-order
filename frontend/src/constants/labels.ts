@@ -45,8 +45,8 @@ export const paymentStatusLabel: Record<string, string> = {
 export const paymentMethodLabel: Record<string, string> = {
   ALL: "Tất cả",
   CASH: "Tiền mặt",
-  QR: "Mã QR",
-  PAYOS: "PayOS",
+  QR: "Thanh toán chuyển khoản",
+  PAYOS: "Thanh toán chuyển khoản",
 };
 
 export const userRoleLabel: Record<string, string> = {

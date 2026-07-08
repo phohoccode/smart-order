@@ -4,15 +4,7 @@
 
 Hoàn thiện toàn bộ trải nghiệm Giỏ hàng và Thanh toán theo tiêu chuẩn production.
 
-Hiện tại dự án còn một số vấn đề:
 
-* Khi tăng/giảm số lượng sản phẩm phải chờ server phản hồi.
-* Loading xuất hiện liên tục khi chỉnh số lượng.
-* Header badge cập nhật chậm.
-* Có hiện tượng redirect sai sau khi đặt hàng.
-* Người dùng khó hiểu trạng thái nút "Thêm vào giỏ hàng" / "Trong giỏ hàng".
-* Form checkout chưa tối ưu UX.
-* Một số thao tác phải refresh mới cập nhật.
 
 Mục tiêu:
 
@@ -86,163 +78,7 @@ Xác định:
 
 Xuất báo cáo.
 
----
-
-# GIAI ĐOẠN 3.2 - ADD TO CART
-
-Hiện tại:
-
-Khi thêm sản phẩm.
-
-Button đổi:
-
-"Trong giỏ"
-
-Nhưng khi tăng số lượng.
-
-Button lại quay về:
-
-"Thêm vào giỏ"
-
-Đây là UX không tốt.
-
-Sửa:
-
-Nếu sản phẩm đã tồn tại trong giỏ.
-
-Button luôn hiển thị:
-
-✓ Đã có trong giỏ
-
-hoặc
-
-✓ Trong giỏ (x3)
-
-hoặc
-
-✓ Đã thêm
-
-Không quay về trạng thái ban đầu.
-
----
-
-# GIAI ĐOẠN 3.3 - OPTIMISTIC UPDATE
-
-Tăng/Giảm số lượng.
-
-Không chờ server.
-
-Ngay khi click:
-
-*
-
-↓
-
-UI cập nhật ngay.
-
-Song song:
-
-Call API.
-
-Nếu API thành công.
-
-Giữ nguyên.
-
-Nếu API thất bại.
-
-Rollback về số cũ.
-
-Toast lỗi.
-
-Không được loading toàn component.
-
----
-
-# GIAI ĐOẠN 3.4 - HEADER BADGE
-
-Header Badge.
-
-Bottom Navigation Badge.
-
-Mini Cart.
-
-Sidebar Cart.
-
-Phải dùng chung một nguồn dữ liệu.
-
-Không mỗi nơi fetch riêng.
-
-Không refresh toàn layout.
-
-Ưu tiên:
-
-Shared Store
-
-Context
-
-hoặc React Query cache.
-
----
-
-# GIAI ĐOẠN 3.5 - CART PAGE
-
-Không dùng:
-
-router.refresh()
-
-cho:
-
-* tăng số lượng
-* giảm số lượng
-* xóa sản phẩm
-
-Chỉ cập nhật local state.
-
-Server đồng bộ nền.
-
----
-
-# GIAI ĐOẠN 3.6 - REMOVE ITEM
-
-Khi xóa.
-
-UI biến mất ngay.
-
-Không chờ server.
-
-Nếu server lỗi.
-
-Rollback.
-
-Toast.
-
----
-
-# GIAI ĐOẠN 3.7 - CHECKOUT BUTTON
-
-Nút:
-
-"Tiếp tục đặt hàng"
-
-Không được:
-
-Double Click.
-
-Không tạo nhiều request.
-
-Không tạo nhiều Order.
-
-Trong lúc submit.
-
-Button:
-
-Loading.
-
-Disabled.
-
----
-
-# GIAI ĐOẠN 3.8 - PROMOTION
+# GIAI ĐOẠN 3.1 - PROMOTION
 
 Promotion.
 
@@ -261,7 +97,7 @@ Debounce nếu cần.
 
 ---
 
-# GIAI ĐOẠN 3.9 - ADDRESS
+# GIAI ĐOẠN 3.2 - ADDRESS
 
 Danh sách địa chỉ.
 
@@ -287,7 +123,7 @@ Có thông báo rõ khi đạt giới hạn.
 
 ---
 
-# GIAI ĐOẠN 3.10 - DELIVERY ZONE
+# GIAI ĐOẠN 3.3 - DELIVERY ZONE
 
 Nếu Delivery Zone bị Admin tắt.
 
@@ -309,7 +145,7 @@ Không để tới lúc đặt hàng mới báo lỗi.
 
 ---
 
-# GIAI ĐOẠN 3.11 - SESSION
+# GIAI ĐOẠN 3.4 - SESSION
 
 Nếu session hết hạn trong Checkout.
 
@@ -329,7 +165,7 @@ Quay lại Checkout.
 
 ---
 
-# GIAI ĐOẠN 3.12 - EMPTY STATES
+# GIAI ĐOẠN 3.5 - EMPTY STATES
 
 Chuẩn hóa:
 
@@ -349,7 +185,7 @@ Có CTA rõ ràng.
 
 ---
 
-# GIAI ĐOẠN 3.13 - LOADING
+# GIAI ĐOẠN 3.6 - LOADING
 
 Loading chỉ xuất hiện:
 
@@ -365,7 +201,7 @@ Optimistic UI.
 
 ---
 
-# GIAI ĐOẠN 3.14 - MOBILE UX
+# GIAI ĐOẠN 3.7 - MOBILE UX
 
 Kiểm tra:
 
@@ -381,50 +217,6 @@ Desktop
 * Không button bị che.
 * Checkout dễ thao tác.
 * Header badge luôn đúng.
-
----
-
-# GIAI ĐOẠN 3.15 - TEST
-
-Kiểm thử:
-
-✓ Add Cart.
-
-✓ Remove Cart.
-
-✓ Increase.
-
-✓ Decrease.
-
-✓ Header Badge.
-
-✓ Bottom Badge.
-
-✓ Checkout.
-
-✓ Promotion.
-
-✓ Delivery Zone.
-
-✓ Address.
-
-✓ Session Expired.
-
-✓ Network Error.
-
-✓ Double Click.
-
-✓ Multi Tab.
-
-Đảm bảo:
-
-* Không cần F5.
-* Không loading khó chịu.
-* Không mất đồng bộ.
-* Không redirect sai.
-* Không Runtime Error.
-
----
 
 # QUY TẮC
 

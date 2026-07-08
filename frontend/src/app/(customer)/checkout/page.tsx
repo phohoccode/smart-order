@@ -89,10 +89,18 @@ export default async function CheckoutPage({
 
   const discountAmount = appliedPromotion?.discountAmount ?? 0;
   const total = Math.max(0, baseTotal - discountAmount);
+  const transferPaymentMethod = settings.payosPaymentEnabled
+    ? "PAYOS"
+    : settings.qrPaymentEnabled
+      ? "QR"
+      : null;
   const paymentOptions = [
-    settings.cashPaymentEnabled ? { value: "CASH", label: "Tiền mặt" } : null,
-    settings.qrPaymentEnabled ? { value: "QR", label: "QR" } : null,
-    settings.payosPaymentEnabled ? { value: "PAYOS", label: "PayOS" } : null,
+    settings.cashPaymentEnabled
+      ? { value: "CASH", label: "Tiền mặt (COD)" }
+      : null,
+    transferPaymentMethod
+      ? { value: transferPaymentMethod, label: "Thanh toán chuyển khoản" }
+      : null,
   ].filter(Boolean) as Array<{ value: string; label: string }>;
   const storeUnavailable = settings.storeStatus !== "OPEN";
   const onlineOrderingDisabled = !settings.onlineOrderingEnabled;
