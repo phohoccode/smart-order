@@ -6,7 +6,7 @@ import { getSession } from 'next-auth/react';
 import { ImageIcon, Loader2, UploadCloud } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
-import { API_BASE_URL, readApiResponse } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -50,19 +50,13 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`${API_BASE_URL}/uploads/product-images`, {
+      const data = await apiFetch<{ imageUrl: string }>('/uploads/product-images', {
         method: 'POST',
         headers: session?.accessToken
           ? { Authorization: `Bearer ${session.accessToken}` }
           : undefined,
         body: formData,
       });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const data = await readApiResponse<{ imageUrl: string }>(response);
       setImageUrl(data.imageUrl);
       setLocalPreview('');
     } catch {

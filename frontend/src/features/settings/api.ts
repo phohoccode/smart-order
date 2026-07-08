@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL, createApiRequestError, readApiResponse } from '@/lib/api';
+﻿import { apiFetch } from '@/lib/api';
 import type { SystemSettings } from './types';
 
 async function request<T>(
@@ -6,21 +6,13 @@ async function request<T>(
   token: string,
   init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return apiFetch<T>(path, {
     ...init,
-    cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
       ...init?.headers,
     },
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return readApiResponse<T>(response);
 }
 
 export function getSettings(token: string) {
@@ -28,16 +20,7 @@ export function getSettings(token: string) {
 }
 
 export async function getPublicSettings() {
-  const response = await fetch(`${API_BASE_URL}/settings/public`, {
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return readApiResponse<SystemSettings>(response);
+  return apiFetch<SystemSettings>('/settings/public');
 }
 
 export function updateSettings(token: string, data: SystemSettings) {
@@ -46,3 +29,4 @@ export function updateSettings(token: string, data: SystemSettings) {
     body: JSON.stringify(data),
   });
 }
+

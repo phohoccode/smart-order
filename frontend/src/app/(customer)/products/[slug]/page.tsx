@@ -15,9 +15,11 @@ import {
 } from "@/features/settings/settings-ui";
 import { getCurrentCart } from "@/services/cart.service";
 import { getProductBySlug, getProducts } from "@/services/product.service";
-import type { Product } from "@/services/types";
+import type { CartItem, Product } from "@/services/types";
 import { cn } from "@/lib/utils";
 import { absoluteUrl, buildMetadata, defaultOgImage, JsonLd } from "@/lib/seo";
+
+type ProductCartItem = Pick<CartItem, "id" | "productId" | "quantity">;
 
 function formatPrice(value: string | number) {
   const amount = typeof value === "number" ? value : Number(value);
@@ -46,14 +48,22 @@ async function getRelatedProducts(product: Product) {
   }
 }
 
-async function getProductCartQuantity(productId: string) {
+async function getProductCartItem(
+  productId: string,
+): Promise<ProductCartItem | null> {
   try {
     const cart = await getCurrentCart();
-    return (
-      cart.items.find((item) => item.productId === productId)?.quantity ?? 0
-    );
+    const item = cart.items.find((cartItem) => cartItem.productId === productId);
+
+    if (!item) return null;
+
+    return {
+      id: item.id,
+      productId: item.productId,
+      quantity: item.quantity,
+    };
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -114,9 +124,9 @@ export default async function ProductDetailPage({
 
   const isAvailable = product.stock > 0;
   const productImage = product.images?.[0]?.imageUrl || defaultOgImage;
-  const [relatedProducts, cartQuantity, settings] = await Promise.all([
+  const [relatedProducts, cartItem, settings] = await Promise.all([
     getRelatedProducts(product),
-    getProductCartQuantity(product.id),
+    getProductCartItem(product.id),
     getPublicSettings().catch(() => null),
   ]);
   const productDescription = getProductSeoDescription(
@@ -235,7 +245,8 @@ export default async function ProductDetailPage({
           </Card>
 
           <ProductPurchaseCard
-            cartQuantity={cartQuantity}
+            cartItem={cartItem}
+            key={`${product.id}:${cartItem?.id ?? "new"}:${cartItem?.quantity ?? 0}`}
             orderingDisabledReason={orderingDisabledReason}
             product={product}
           />

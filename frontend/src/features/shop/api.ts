@@ -1,5 +1,5 @@
 ﻿import { cookies } from 'next/headers';
-import { API_BASE_URL, createApiRequestError, readApiResponse } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Cart, Category, PaginatedProduct, Product } from './types';
 
@@ -27,22 +27,14 @@ async function getCartSessionId() {
 async function request<T>(path: string, init?: RequestInit & { includeCartSession?: boolean }): Promise<T> {
   const token = await getAccessToken();
   const sessionId = init?.includeCartSession ? await getCartSessionId() : undefined;
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return apiFetch<T>(path, {
     ...init,
-    cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(sessionId ? { 'x-cart-session-id': sessionId } : {}),
       ...init?.headers,
     },
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return readApiResponse<T>(response);
 }
 
 export function getPublicCategories() {
@@ -105,5 +97,6 @@ export function clearCart() {
     includeCartSession: true,
   });
 }
+
 
 

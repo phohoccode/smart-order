@@ -98,3 +98,17 @@ Không commit file `.env` thật.
 - Cấu hình SMTP, R2/storage và PayOS nếu bật các tính năng tương ứng.
 - Bật backup MySQL, log ứng dụng và monitoring.
 - Kiểm tra Swagger chỉ bật khi cần qua `ENABLE_SWAGGER`.
+
+## PayOS Production
+
+SmartOrder dùng SDK chính thức `@payos/node` ở backend. Khi bật thanh toán PayOS, cần cấu hình:
+
+- `PAYOS_CLIENT_ID`
+- `PAYOS_API_KEY`
+- `PAYOS_CHECKSUM_KEY`
+- `PAYOS_RETURN_URL`
+- `PAYOS_CANCEL_URL`
+- `PAYOS_WEBHOOK_URL`
+- `PAYOS_PAYMENT_EXPIRES_IN_MINUTES`
+
+Local có thể dùng URL `http://localhost:3000/payment/success`, `http://localhost:3000/payment/cancel` và tunnel HTTPS cho webhook. Production phải dùng domain HTTPS thật và credential PayOS production.

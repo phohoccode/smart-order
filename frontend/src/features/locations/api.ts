@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL, createApiRequestError, readApiResponse } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 
 export type ReverseGeocodeResult = {
   district?: string;
@@ -23,19 +23,10 @@ export type GeocodeResult = {
 };
 
 export async function geocodeAddress(address: string) {
-  const response = await fetch(`${API_BASE_URL}/locations/geocode`, {
+  return apiFetch<GeocodeResult>("/locations/geocode", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
     body: JSON.stringify({ address }),
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return readApiResponse<GeocodeResult>(response);
 }
 
 export async function reverseGeocodeLocation({
@@ -45,17 +36,8 @@ export async function reverseGeocodeLocation({
   latitude: number;
   longitude: number;
 }) {
-  const response = await fetch(`${API_BASE_URL}/locations/reverse-geocode`, {
+  return apiFetch<ReverseGeocodeResult>("/locations/reverse-geocode", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
     body: JSON.stringify({ latitude, longitude }),
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return readApiResponse<ReverseGeocodeResult>(response);
 }

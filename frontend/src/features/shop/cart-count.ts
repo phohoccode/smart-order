@@ -14,6 +14,7 @@ export function getCartUpdatedEventDetail(cart: Cart) {
   const cartItemCount = getCartDistinctItemCount(cart);
 
   return {
+    cart,
     itemCount: cartItemCount,
     cartItemCount,
     cartTotalQuantity: getCartTotalQuantity(cart),

@@ -1,7 +1,4 @@
-﻿import Link from 'next/link';
-import Image from 'next/image';
-import { Banknote, CreditCard, ExternalLink, QrCode, ReceiptText } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
+import { Banknote, CreditCard, QrCode, ReceiptText } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -9,6 +6,9 @@ import { getLabel, paymentStatusLabel } from '@/constants/labels';
 import type { Order } from '@/features/orders/types';
 import type { SystemSettings } from '@/features/settings/types';
 import { createQrPaymentAction, payCashAction } from './actions';
+import { PaymentCheckoutButton } from './payment-checkout-button';
+import { PaymentQrCode } from './payment-qr-code';
+import { PaymentStatusPoller } from './payment-status-poller';
 import type { Payment } from './types';
 
 export function PaymentPanel({
@@ -28,6 +28,11 @@ export function PaymentPanel({
   const qrEnabled = settings?.qrPaymentEnabled ?? true;
   const cashEnabled = settings?.cashPaymentEnabled ?? true;
   const payosEnabled = settings?.payosPaymentEnabled ?? false;
+  const canCreateNewPayment =
+    latestQr &&
+    (latestQr.status === 'CANCELLED' ||
+      latestQr.status === 'FAILED' ||
+      latestQr.status === 'REFUNDED');
   const qrDisabledReason = !qrEnabled
     ? 'Thanh toán QR hiện đang tạm tắt.'
     : order.paymentMethod === 'PAYOS' && !payosEnabled
@@ -54,22 +59,29 @@ export function PaymentPanel({
           </form>
         ) : (
           <div className="space-y-4">
-            {latestQr.qrCodeUrl ? (
-              <Image
-                alt="Mã QR thanh toán"
-                className="size-60 rounded-lg border object-cover"
-                height={240}
-                src={latestQr.qrCodeUrl}
-                unoptimized
-                width={240}
-              />
-            ) : null}
+            <PaymentStatusPoller
+              enabled={!allowCash && latestQr.status === 'PENDING'}
+              orderId={order.id}
+              successHref={`/payment/success?orderId=${encodeURIComponent(order.id)}`}
+            />
+            {latestQr.qrCode ? <PaymentQrCode value={latestQr.qrCode} /> : null}
             <div className="space-y-1 text-sm text-muted-foreground">
               <div>Provider ref: {latestQr.providerRef}</div>
               <div>Transaction: {latestQr.transactionId}</div>
               <div>Trạng thái: {getLabel(paymentStatusLabel, latestQr.status)}</div>
+              {latestQr.expiredAt ? (
+                <div>Hết hạn: {new Date(latestQr.expiredAt).toLocaleString('vi-VN')}</div>
+              ) : null}
             </div>
-            {latestQr.checkoutUrl ? <Link className={buttonVariants({ variant: 'outline' })} href={latestQr.checkoutUrl}><ExternalLink className="size-4" />Mở liên kết thanh toán</Link> : null}
+            <PaymentCheckoutButton payment={latestQr} />
+            {canCreateNewPayment ? (
+              <form action={createQrPaymentAction.bind(null, order.id)}>
+                <SubmitButton loadingText="Đang tạo liên kết..." type="submit">
+                  <QrCode className="size-4" />
+                  Tạo liên kết mới
+                </SubmitButton>
+              </form>
+            ) : null}
           </div>
         )}
       </section>

@@ -5,13 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { PayOS, PayOSError } from '@payos/node';
+import type { PaymentLinkStatus } from '@payos/node';
 import { PaymentMethod, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
 import { SettingsService } from '../settings/settings.service';
-import { buildTransferContent } from '../settings/transfer-content';
 import { CashPaymentDto } from './dto/cash-payment.dto';
 import { CreateQrPaymentDto } from './dto/create-qr-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
@@ -20,6 +21,15 @@ const paymentInclude = {
   order: true,
   logs: { orderBy: { createdAt: 'desc' as const } },
 } satisfies Prisma.PaymentInclude;
+
+const accessibleOrderInclude = {
+  customer: { select: { id: true, name: true, email: true, phone: true } },
+  items: true,
+} satisfies Prisma.OrderInclude;
+
+type AccessibleOrder = Prisma.OrderGetPayload<{
+  include: typeof accessibleOrderInclude;
+}>;
 
 @Injectable()
 export class PaymentsService {
@@ -32,54 +42,62 @@ export class PaymentsService {
 
   async createQrPayment(user: AuthUser, dto: CreateQrPaymentDto) {
     const settings = await this.settingsService.findAll();
-    if (!settings.qrPaymentEnabled) {
+    const order = await this.findAccessibleOrder(user, dto.orderId);
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      throw new BadRequestException('Order is already paid.');
+    }
+
+    const method =
+      order.paymentMethod === PaymentMethod.PAYOS
+        ? PaymentMethod.PAYOS
+        : PaymentMethod.QR;
+
+    if (method === PaymentMethod.QR && !settings.qrPaymentEnabled) {
       throw new BadRequestException(
         'Phương thức thanh toán QR hiện đang tạm tắt.',
       );
     }
-    const order = await this.findAccessibleOrder(user, dto.orderId);
-    if (order.paymentStatus === PaymentStatus.PAID)
-      throw new BadRequestException('Order is already paid.');
-
-    const usesPayos = order.paymentMethod === PaymentMethod.PAYOS;
-    if (usesPayos && !settings.payosPaymentEnabled) {
+    if (method === PaymentMethod.PAYOS && !settings.payosPaymentEnabled) {
       throw new BadRequestException('PayOS hiện đang tạm tắt.');
     }
 
-    const provider = usesPayos ? 'PAYOS' : 'QR';
-    const providerRef = `${provider}-${order.orderCode}-${Date.now()}`;
-    const transactionId = randomUUID();
-    const publicBase =
-      this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
-    const returnUrl =
-      this.config.get<string>('PAYMENT_RETURN_URL') ??
-      `${publicBase}/orders/${order.id}/payment`;
-    const cancelUrl =
-      this.config.get<string>('PAYMENT_CANCEL_URL') ?? `${publicBase}/checkout`;
-    const checkoutUrl = `${returnUrl}?providerRef=${encodeURIComponent(providerRef)}&cancelUrl=${encodeURIComponent(cancelUrl)}`;
-    const qrPayload = buildTransferContent(settings.defaultTransferContent, {
-      amount: String(order.totalAmount),
-      orderCode: order.orderCode,
-      providerRef,
-    });
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrPayload)}`;
+    await this.expirePendingPaymentLinks(order.id);
+    const activePayment = await this.findActivePayosPayment(order.id);
+    if (activePayment) return this.findPayment(activePayment.id);
 
+    const paymentLink = await this.createPayosPaymentLink(order);
+    const providerPaymentId = String(paymentLink.orderCode);
+    const providerRef = `PAYOS-${order.orderCode}-${providerPaymentId}`;
+    const expiredAt = paymentLink.expiredAt
+      ? new Date(paymentLink.expiredAt * 1000)
+      : this.getDefaultPayosExpiredAt();
     const payment = await this.prisma.$transaction(async (tx) => {
       const created = await tx.payment.create({
         data: {
           orderId: order.id,
-          provider,
-          method: usesPayos ? PaymentMethod.PAYOS : PaymentMethod.QR,
-          status: PaymentStatus.PENDING,
+          provider: 'PAYOS',
+          providerPaymentId,
+          paymentLinkId: paymentLink.paymentLinkId,
+          method,
+          status: this.mapPayosStatus(paymentLink.status),
           amount: order.totalAmount,
-          checkoutUrl,
-          qrCodeUrl,
-          transactionId,
+          checkoutUrl: paymentLink.checkoutUrl,
+          qrCode: paymentLink.qrCode,
+          qrCodeUrl: null,
+          transactionId: randomUUID(),
           providerRef,
+          expiredAt,
+          providerResponse: this.toJson(paymentLink),
+          providerRaw: this.toJson(paymentLink),
           logs: {
             create: {
-              eventType: 'QR_CREATED',
-              payload: { providerRef, checkoutUrl, qrCodeUrl, qrPayload },
+              eventType: 'PAYOS_LINK_CREATED',
+              payload: this.toJson({
+                providerPaymentId,
+                paymentLinkId: paymentLink.paymentLinkId,
+                checkoutUrl: paymentLink.checkoutUrl,
+                expiredAt,
+              }),
             },
           },
         },
@@ -88,7 +106,7 @@ export class PaymentsService {
       await tx.order.update({
         where: { id: order.id },
         data: {
-          paymentMethod: usesPayos ? PaymentMethod.PAYOS : PaymentMethod.QR,
+          paymentMethod: method,
           paymentStatus: PaymentStatus.PENDING,
         },
       });
@@ -100,12 +118,15 @@ export class PaymentsService {
   }
 
   async findByOrder(user: AuthUser, orderId: string) {
+    await this.expirePendingPaymentLinks(orderId);
     await this.findAccessibleOrder(user, orderId);
-    return this.prisma.payment.findMany({
+    const payments = await this.prisma.payment.findMany({
       where: { orderId },
       include: paymentInclude,
       orderBy: { createdAt: 'desc' },
     });
+
+    return payments.map((payment) => this.normalizePaymentForResponse(payment));
   }
 
   async payCash(user: AuthUser, dto: CashPaymentDto) {
@@ -162,39 +183,44 @@ export class PaymentsService {
   }
 
   async handlePayosWebhook(dto: PayosWebhookDto) {
-    this.verifyChecksum(dto);
+    const payos = this.createPayosClient();
+    let webhookData: Awaited<ReturnType<PayOS['webhooks']['verify']>>;
+
+    try {
+      webhookData = await payos.webhooks.verify(dto);
+    } catch {
+      throw new ForbiddenException('Webhook PayOS xác minh thất bại.');
+    }
+
     const payment = await this.prisma.payment.findFirst({
-      where: { providerRef: dto.providerRef },
+      where: {
+        OR: [
+          { paymentLinkId: webhookData.paymentLinkId },
+          { providerPaymentId: String(webhookData.orderCode) },
+        ],
+      },
       include: { order: true },
     });
-    if (!payment) throw new NotFoundException('Payment not found.');
-    if (payment.provider !== 'PAYOS' && payment.provider !== 'QR') {
-      throw new BadRequestException(
-        'Payment provider does not support webhook.',
-      );
+
+    // PayOS sends a verified sample payload when confirming webhook URL.
+    if (!payment) {
+      return { success: true, message: 'Webhook verified.' };
     }
-    if (
-      dto.amount !== undefined &&
-      Number(payment.amount) !== Number(dto.amount)
-    ) {
+
+    if (Number(payment.amount) !== Number(webhookData.amount)) {
       throw new BadRequestException('Payment amount does not match.');
     }
+
     if (payment.status === PaymentStatus.PAID) {
-      if (dto.status !== 'PAID') {
-        throw new BadRequestException('Paid payment cannot be reverted.');
-      }
       return this.findPayment(payment.id);
     }
 
     const nextStatus =
-      dto.status === 'PAID'
+      dto.success && dto.code === '00' && webhookData.code === '00'
         ? PaymentStatus.PAID
-        : dto.status === 'FAILED'
-          ? PaymentStatus.FAILED
-          : PaymentStatus.CANCELLED;
-
+        : PaymentStatus.FAILED;
     const shouldNotifyCustomer =
-      dto.status === 'PAID' &&
+      nextStatus === PaymentStatus.PAID &&
       payment.order.paymentStatus !== PaymentStatus.PAID;
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -210,13 +236,15 @@ export class PaymentsService {
         where: { id: payment.id },
         data: {
           status: nextStatus,
-          transactionId: dto.transactionId ?? payment.transactionId,
+          transactionId: webhookData.reference || payment.transactionId,
           paidAt:
             nextStatus === PaymentStatus.PAID ? new Date() : payment.paidAt,
+          providerResponse: this.toJson(webhookData),
+          providerRaw: this.toJson(dto),
           logs: {
             create: {
-              eventType: `${payment.provider}_${dto.status}`,
-              payload: dto as unknown as Prisma.InputJsonObject,
+              eventType: `PAYOS_WEBHOOK_${nextStatus}`,
+              payload: this.toJson(dto),
             },
           },
         },
@@ -239,8 +267,181 @@ export class PaymentsService {
     return this.findPayment(updated.id);
   }
 
+  private async createPayosPaymentLink(order: AccessibleOrder) {
+    const payos = this.createPayosClient();
+    const payosOrderCode = await this.generatePayosOrderCode();
+    const amount = Math.round(Number(order.totalAmount));
+    if (amount <= 0) {
+      throw new BadRequestException(
+        'Payment amount must be greater than zero.',
+      );
+    }
+
+    const expiredAt = this.getDefaultPayosExpiredAt();
+
+    try {
+      // PayOS requires a numeric orderCode, so SmartOrder keeps its own
+      // string orderCode and stores this provider code in providerPaymentId.
+      return await payos.paymentRequests.create({
+        orderCode: payosOrderCode,
+        amount,
+        description: this.buildPayosDescription(order.orderCode),
+        items: [
+          {
+            name: `SmartOrder ${order.orderCode}`,
+            quantity: 1,
+            price: amount,
+          },
+        ],
+        returnUrl: this.buildPayosRedirectUrl(
+          'PAYOS_RETURN_URL',
+          '/payment/success',
+          order.id,
+        ),
+        cancelUrl: this.buildPayosRedirectUrl(
+          'PAYOS_CANCEL_URL',
+          '/payment/cancel',
+          order.id,
+        ),
+        buyerName: order.customerName ?? order.customer?.name ?? undefined,
+        buyerEmail: order.customer?.email ?? undefined,
+        buyerPhone: order.customerPhone ?? order.customer?.phone ?? undefined,
+        expiredAt: Math.floor(expiredAt.getTime() / 1000),
+      });
+    } catch (error) {
+      const message =
+        error instanceof PayOSError
+          ? error.message
+          : 'PayOS tạm thời không khả dụng.';
+      throw new BadRequestException(
+        `Không tạo được liên kết thanh toán PayOS. ${message}`,
+      );
+    }
+  }
+
+  private createPayosClient() {
+    return new PayOS({
+      clientId: this.getRequiredPayosConfig('PAYOS_CLIENT_ID'),
+      apiKey: this.getRequiredPayosConfig('PAYOS_API_KEY'),
+      checksumKey: this.getRequiredPayosConfig('PAYOS_CHECKSUM_KEY'),
+      baseURL: this.getOptionalConfig('PAYOS_BASE_URL'),
+      timeout: 30_000,
+      maxRetries: 2,
+      logLevel: this.getOptionalConfig('PAYOS_LOG') ? undefined : 'warn',
+    });
+  }
+
+  private getRequiredPayosConfig(key: string) {
+    const value = this.getOptionalConfig(key);
+    if (!value) {
+      throw new BadRequestException(`Thiếu cấu hình ${key}.`);
+    }
+    return value;
+  }
+
+  private getOptionalConfig(key: string) {
+    const value = this.config.get<string>(key)?.trim();
+    if (!value || value === '""') return undefined;
+    return value;
+  }
+
+  private buildPayosRedirectUrl(
+    envKey: 'PAYOS_RETURN_URL' | 'PAYOS_CANCEL_URL',
+    fallbackPath: string,
+    orderId: string,
+  ) {
+    const publicBase = this.getPublicFrontendUrl();
+    const configuredUrl = this.getOptionalConfig(envKey);
+    const url = new URL(configuredUrl ?? fallbackPath, publicBase);
+    url.searchParams.set('orderId', orderId);
+    return url.toString();
+  }
+
+  private getPublicFrontendUrl() {
+    const frontendUrl =
+      this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
+    return frontendUrl.split(',')[0]?.trim() || 'http://localhost:3000';
+  }
+
+  private getDefaultPayosExpiredAt() {
+    const minutes = Math.max(
+      1,
+      Number(this.config.get<string>('PAYOS_PAYMENT_EXPIRES_IN_MINUTES')) || 15,
+    );
+    return new Date(Date.now() + minutes * 60_000);
+  }
+
+  private buildPayosDescription(orderCode: string) {
+    const suffix = orderCode.replace(/[^a-zA-Z0-9]/g, '').slice(-18);
+    return `SO ${suffix}`.slice(0, 25);
+  }
+
+  private normalizePaymentForResponse<
+    T extends {
+      provider: string | null;
+      qrCodeUrl: string | null;
+    },
+  >(payment: T): T {
+    if (payment.provider !== 'PAYOS') return payment;
+
+    return {
+      ...payment,
+      qrCodeUrl: null,
+    };
+  }
+
+  private mapPayosStatus(status: PaymentLinkStatus) {
+    if (status === 'PAID') return PaymentStatus.PAID;
+    if (status === 'FAILED') return PaymentStatus.FAILED;
+    if (status === 'CANCELLED' || status === 'EXPIRED') {
+      return PaymentStatus.CANCELLED;
+    }
+    return PaymentStatus.PENDING;
+  }
+
+  private async generatePayosOrderCode() {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const candidate = Date.now() + attempt;
+      const exists = await this.prisma.payment.findUnique({
+        where: { providerPaymentId: String(candidate) },
+        select: { id: true },
+      });
+      if (!exists) return candidate;
+    }
+
+    throw new BadRequestException('Không tạo được mã thanh toán PayOS.');
+  }
+
+  private async findActivePayosPayment(orderId: string) {
+    return this.prisma.payment.findFirst({
+      where: {
+        orderId,
+        provider: 'PAYOS',
+        status: PaymentStatus.PENDING,
+        checkoutUrl: { not: null },
+        OR: [{ expiredAt: null }, { expiredAt: { gt: new Date() } }],
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  private async expirePendingPaymentLinks(orderId: string) {
+    await this.prisma.payment.updateMany({
+      where: {
+        orderId,
+        provider: 'PAYOS',
+        status: PaymentStatus.PENDING,
+        expiredAt: { lt: new Date() },
+      },
+      data: { status: PaymentStatus.CANCELLED },
+    });
+  }
+
   private async findAccessibleOrder(user: AuthUser, orderId: string) {
-    const order = await this.prisma.order.findFirst({ where: { id: orderId } });
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId },
+      include: accessibleOrderInclude,
+    });
     if (!order) throw new NotFoundException('Order not found.');
     if (user.role === UserRole.CUSTOMER && order.customerId !== user.id)
       throw new ForbiddenException('Cannot access this order.');
@@ -260,21 +461,16 @@ export class PaymentsService {
     );
   }
 
-  private findPayment(id: string) {
-    return this.prisma.payment.findUniqueOrThrow({
+  private async findPayment(id: string) {
+    const payment = await this.prisma.payment.findUniqueOrThrow({
       where: { id },
       include: paymentInclude,
     });
+
+    return this.normalizePaymentForResponse(payment);
   }
 
-  private verifyChecksum(dto: PayosWebhookDto) {
-    const key = this.config.get<string>('PAYOS_CHECKSUM_KEY');
-    if (!key || key === '""') {
-      throw new ForbiddenException('PayOS checksum key is not configured.');
-    }
-    const payload = `${dto.providerRef}|${dto.transactionId ?? ''}|${dto.status}|${dto.amount ?? ''}`;
-    const expected = createHmac('sha256', key).update(payload).digest('hex');
-    if (dto.checksum !== expected)
-      throw new ForbiddenException('Invalid PayOS checksum.');
+  private toJson(value: unknown) {
+    return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
   }
 }

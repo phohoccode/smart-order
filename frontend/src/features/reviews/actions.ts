@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
@@ -14,10 +14,9 @@ export async function createReviewAction(
 ): Promise<ActionResult> {
   try {
     const session = await getAuthSession();
-    const response = await fetch(`${API_BASE_URL}/reviews`, {
+    await apiFetch("/reviews", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         ...(session?.accessToken
           ? { Authorization: `Bearer ${session.accessToken}` }
           : {}),
@@ -29,10 +28,6 @@ export async function createReviewAction(
         comment: formData.get("comment")?.toString() || undefined,
       }),
     });
-
-    if (!response.ok) {
-      throw await createApiRequestError(response);
-    }
 
     revalidatePath(`/orders/${orderId}`);
     revalidatePath("/products");

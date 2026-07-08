@@ -44,7 +44,6 @@ export async function getCartAction() {
 
 export async function updateCartItemQuantityAction(itemId: string, quantity: number) {
   const cart = await updateCartQuantity(itemId, quantity);
-  revalidatePath('/cart');
   return cart;
 }
 

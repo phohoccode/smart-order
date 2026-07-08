@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -42,6 +50,7 @@ export class PaymentsController {
   }
 
   @Post('payos/webhook')
+  @HttpCode(200)
   @ApiOkResponse({ description: 'Webhook PayOS.' })
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   handlePayosWebhook(@Body() dto: PayosWebhookDto) {

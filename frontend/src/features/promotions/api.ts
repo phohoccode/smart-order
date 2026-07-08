@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL, readApiResponse } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type {
   AppliedPromotion,
@@ -14,23 +14,13 @@ async function getAccessToken() {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return apiFetch<T>(path, {
     ...init,
-    cache: "no-store",
     headers: {
-      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    const message = errorData?.message || `Request failed: ${response.status}`;
-    throw new Error(message);
-  }
-
-  return readApiResponse<T>(response);
 }
 
 export function getPromotions(active?: string) {

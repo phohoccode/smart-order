@@ -248,8 +248,9 @@ export class StaffPosService {
             amount: subtotal,
             transactionId: randomUUID(),
             providerRef,
-            checkoutUrl: `/staff/orders/${created.id}/payment?providerRef=${providerRef}`,
-            qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrPayload)}`,
+            checkoutUrl: null,
+            qrCode: qrPayload,
+            qrCodeUrl: null,
             logs: {
               create: {
                 eventType: 'POS_QR_CREATED',

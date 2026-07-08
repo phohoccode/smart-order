@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +26,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { API_BASE_URL, readApiResponse } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { addToCartAction, removeCartItemAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
@@ -53,16 +54,9 @@ function emitCartUpdated(cart: Cart) {
 
 async function fetchProduct(params: Record<string, string>) {
   const query = new URLSearchParams(params).toString();
-  const response = await fetch(
-    `${API_BASE_URL}/public/products${query ? `?${query}` : ""}`,
+  return apiFetch<PaginatedProduct>(
+    `/public/products${query ? `?${query}` : ""}`,
   );
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || "Không thể tải danh sách sản phẩm.");
-  }
-
-  return readApiResponse<PaginatedProduct>(response);
 }
 
 export function ProductClient({
@@ -108,6 +102,20 @@ export function ProductClient({
     () => new Set(Object.keys(cartProduct)),
     [cartProduct],
   );
+
+  useEffect(() => {
+    function handleCartUpdated(event: Event) {
+      const detail = (event as CustomEvent<{ cart?: Cart }>).detail;
+      if (detail?.cart) {
+        setCartProduct(mapCartProduct(detail.cart));
+      }
+    }
+
+    window.addEventListener("smartorder:cart-updated", handleCartUpdated);
+    return () =>
+      window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
+  }, []);
+
   const activeLimit = products.meta.limit || Number(initialLimit) || 12;
 
   function buildProductParams(page: number, limit = activeLimit) {
@@ -139,8 +147,7 @@ export function ProductClient({
         setProduct(nextProduct);
         replaceProductUrl(params);
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Không thể lọc sản phẩm.";
+        const message = getErrorMessage(err);
         setError(message);
         appToast.error(message);
       }
@@ -163,8 +170,7 @@ export function ProductClient({
         setProduct(nextProduct);
         replaceProductUrl(params);
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Không thể chuyển trang.";
+        const message = getErrorMessage(err);
         setError(message);
         appToast.error(message);
       }
@@ -206,8 +212,7 @@ export function ProductClient({
         appToast.success("Đã thêm sản phẩm vào giỏ hàng.");
       }
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Không thể cập nhật giỏ hàng.";
+      const message = getErrorMessage(err);
       setError(message);
       appToast.error(message);
       if (options.throwOnError) throw err;

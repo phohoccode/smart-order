@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL, readApiResponse } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { AuditLogQuery, PaginatedAuditLogs } from './types';
 
@@ -18,18 +18,9 @@ function buildQuery(query?: AuditLogQuery) {
 
 export async function getAuditLogs(query?: AuditLogQuery) {
   const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}/audit-logs${buildQuery(query)}`, {
-    cache: 'no-store',
+  return apiFetch<PaginatedAuditLogs>(`/audit-logs${buildQuery(query)}`, {
     headers: {
-      'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
-  }
-
-  return readApiResponse<PaginatedAuditLogs>(response);
 }

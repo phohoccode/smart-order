@@ -2,6 +2,7 @@
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { AppToaster } from "@/components/shared/app-toaster";
+import { AuthExpiredHandler } from "@/components/shared/auth-expired-handler";
 import { getPublicSettings } from "@/features/settings/api";
 import {
   getSettingsThemeStyle,
@@ -124,6 +125,7 @@ export default async function RootLayout({
           shadow="0 0 10px #f97316,0 0 5px #f97316"
         />
         <Providers>{children}</Providers>
+        <AuthExpiredHandler />
         <AppToaster />
       </body>
     </html>

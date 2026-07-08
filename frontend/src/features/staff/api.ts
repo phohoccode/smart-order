@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL, readApiResponse } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type {
   PaginatedStaffAttendance,
@@ -16,22 +16,13 @@ async function getAccessToken() {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return apiFetch<T>(path, {
     ...init,
-    cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
-  }
-
-  return readApiResponse<T>(response);
 }
 
 export function getStaff(status?: string) {
@@ -133,4 +124,3 @@ export function checkIn() {
 export function checkOut() {
   return request<StaffAttendance>('/attendances/check-out', { method: 'POST' });
 }
-

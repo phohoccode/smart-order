@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL, readApiResponse } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type {
   OrderStats,
@@ -23,20 +23,11 @@ function buildQuery(range?: RevenueRange) {
 
 async function request<T>(path: string): Promise<T> {
   const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    cache: 'no-store',
+  return apiFetch<T>(path, {
     headers: {
-      'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed: ${response.status}`);
-  }
-
-  return readApiResponse<T>(response);
 }
 
 export function getRevenueSummary(range?: RevenueRange) {
@@ -66,4 +57,3 @@ export function getTopProduct(range?: RevenueRange) {
 export function getOrderStats(range?: RevenueRange) {
   return request<OrderStats>(`/revenue/order-stats${buildQuery(range)}`);
 }
-

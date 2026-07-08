@@ -1,9 +1,0 @@
-Giai đoạn 1: Sửa toàn bộ bug Critical & High (Checkout, Payment, E2E, Cart, Upload).
-Giai đoạn 2: Hoàn thiện nghiệp vụ còn thiếu (Delivery Zone, Auth, Forgot Password, Review...).
-Giai đoạn 3: Chuẩn hóa Backend (API, Exception Filter, Pagination, Swagger, Logging...).
-Giai đoạn 4: Chuẩn hóa Frontend (UI/UX, Toast, Loading, Responsive, next/image...).
-Giai đoạn 5: Security Hardening.
-Giai đoạn 6: Performance Optimization.
-Giai đoạn 7: Documentation.
-Giai đoạn 8: Testing & E2E.
-Giai đoạn 9: Audit cuối cùng và Production Ready.
