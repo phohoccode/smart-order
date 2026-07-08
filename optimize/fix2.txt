@@ -1,0 +1,548 @@
+# GIAI ĐOẠN 2 - CHUẨN HÓA PAYMENT & CHECKOUT FLOW (PRODUCTION READY)
+
+## MỤC TIÊU
+
+Hoàn thiện toàn bộ luồng thanh toán của SmartOrder theo tiêu chuẩn production.
+
+Hiện tại hệ thống đã có:
+
+* Cart
+* Checkout
+* Order
+* Payment
+* PayOS
+* QR Payment
+* COD
+
+Tuy nhiên vẫn còn nhiều vấn đề:
+
+* Flow thanh toán chưa thống nhất.
+* QR và PayOS gây nhầm lẫn.
+* Một số trường hợp redirect sai.
+* Badge giỏ hàng chưa đồng bộ.
+* Có lúc Payment redirect về Checkout.
+* Có lúc Payment redirect sang Orders.
+* QR và checkoutUrl chưa đồng nhất.
+* Payment status cập nhật chưa mượt.
+* Một số lỗi vẫn throw thay vì toast.
+
+Mục tiêu:
+
+Tạo một luồng thanh toán hoàn chỉnh, đơn giản, dễ hiểu và ổn định.
+
+---
+
+# PHẠM VI
+
+Kiểm tra toàn bộ:
+
+Frontend
+
+* Cart
+* Checkout
+* Payment
+* Orders
+* Header Cart Badge
+* Checkout Form
+* Payment Page
+* Success Page
+* Cancel Page
+
+Backend
+
+* OrderService
+* PaymentService
+* PayOS
+* Webhook
+* Transaction
+* Order Status
+* Payment Status
+
+Không thay đổi business logic ngoài Payment.
+
+---
+
+# GIAI ĐOẠN 2.1 - AUDIT PAYMENT FLOW
+
+Phân tích toàn bộ flow hiện tại.
+
+Vẽ lại flow:
+
+Cart
+
+↓
+
+Checkout
+
+↓
+
+Create Order
+
+↓
+
+Create Payment
+
+↓
+
+Payment Page
+
+↓
+
+PayOS
+
+↓
+
+Webhook
+
+↓
+
+Update Payment
+
+↓
+
+Update Order
+
+↓
+
+Success
+
+↓
+
+Orders
+
+Xác định:
+
+* Redirect nào sai.
+* API nào bị gọi nhiều lần.
+* Có tạo payment trùng không.
+* Có tạo order trùng không.
+* Có redirect vòng lặp không.
+
+Xuất báo cáo trước khi sửa.
+
+---
+
+# GIAI ĐOẠN 2.2 - CHUẨN HÓA PAYMENT METHOD
+
+Khách hàng không cần biết:
+
+QR
+
+PayOS
+
+Provider
+
+Provider Ref
+
+Transaction Provider
+
+Thay vào đó chỉ hiển thị:
+
+○ Tiền mặt (COD)
+
+○ Thanh toán chuyển khoản
+
+Nếu chọn:
+
+Thanh toán chuyển khoản
+
+Backend tự quyết định provider.
+
+Không để người dùng chọn:
+
+QR
+
+PayOS
+
+riêng biệt.
+
+---
+
+# GIAI ĐOẠN 2.3 - CREATE ORDER
+
+Khi nhấn:
+
+"Đặt hàng"
+
+Chỉ được tạo đúng:
+
+1 Order
+
+1 Payment
+
+Không được:
+
+* Double Click tạo 2 đơn.
+* Refresh tạo lại đơn.
+* Retry tạo thêm Payment.
+
+Sử dụng:
+
+* Transaction
+* Idempotency
+* Disable Button khi submit.
+
+---
+
+# GIAI ĐOẠN 2.4 - PAYMENT PAGE
+
+Chuẩn hóa Payment Page.
+
+Hiển thị:
+
+* Mã đơn hàng.
+* Tổng tiền.
+* QR.
+* Nút mở PayOS.
+* Trạng thái thanh toán.
+* Đồng hồ đếm thời gian nếu có.
+
+Ẩn:
+
+Provider Ref
+
+Payment Provider
+
+Transaction ID
+
+Internal ID
+
+Debug Info
+
+---
+
+# GIAI ĐOẠN 2.5 - QR
+
+Không tự generate QR.
+
+Frontend render trực tiếp từ:
+
+payment.qrCode
+
+bằng:
+
+qrcode
+
+hoặc
+
+QRCodeSVG
+
+Không dùng:
+
+* qrserver
+* quickchart
+* google chart
+
+QR trên SmartOrder phải giống dữ liệu PayOS.
+
+---
+
+# GIAI ĐOẠN 2.6 - MỞ TRANG THANH TOÁN
+
+Nút:
+
+"Mở liên kết thanh toán"
+
+Chỉ được:
+
+window.open(checkoutUrl)
+
+Không redirect:
+
+/orders
+
+/checkout
+
+/payment
+
+nếu checkoutUrl tồn tại.
+
+Nếu checkoutUrl không tồn tại:
+
+Toast:
+
+"Không thể tạo liên kết thanh toán."
+
+---
+
+# GIAI ĐOẠN 2.7 - WEBHOOK
+
+Webhook phải:
+
+Verify Signature.
+
+Idempotent.
+
+Không update trùng.
+
+Flow:
+
+Pending
+
+↓
+
+Paid
+
+↓
+
+Order Paid
+
+↓
+
+Payment Paid
+
+↓
+
+Audit Log
+
+Nếu webhook gọi lại nhiều lần.
+
+Không tạo lỗi.
+
+---
+
+# GIAI ĐOẠN 2.8 - PAYMENT STATUS
+
+Frontend phải tự cập nhật.
+
+Không bắt người dùng refresh.
+
+Ưu tiên:
+
+Polling
+
+5–10 giây
+
+hoặc
+
+WebSocket
+
+Nếu:
+
+Payment = Paid
+
+↓
+
+Toast:
+
+"Thanh toán thành công."
+
+↓
+
+Tự chuyển:
+
+Payment Success
+
+---
+
+# GIAI ĐOẠN 2.9 - CART
+
+Sau khi tạo Order thành công.
+
+Cart phải:
+
+* Clear backend.
+* Clear cache.
+* Update Header Badge.
+* Update Bottom Navigation.
+* Không cần F5.
+
+Nếu người dùng quay lại Cart.
+
+Hiển thị:
+
+"Giỏ hàng trống."
+
+---
+
+# GIAI ĐOẠN 2.10 - ORDER STATUS
+
+Chuẩn hóa:
+
+Pending
+
+↓
+
+Waiting Payment
+
+↓
+
+Paid
+
+↓
+
+Preparing
+
+↓
+
+Delivering
+
+↓
+
+Completed
+
+↓
+
+Cancelled
+
+Không cho chuyển trạng thái sai.
+
+Ví dụ:
+
+Cancelled
+
+↓
+
+Paid
+
+là không hợp lệ.
+
+---
+
+# GIAI ĐOẠN 2.11 - PAYMENT EXPIRED
+
+Nếu QR hết hạn.
+
+Hiển thị:
+
+"Liên kết thanh toán đã hết hạn."
+
+Có nút:
+
+"Tạo lại liên kết"
+
+Không tạo Order mới.
+
+Chỉ tạo Payment Link mới nếu nghiệp vụ cho phép.
+
+---
+
+# GIAI ĐOẠN 2.12 - PAYMENT ERROR
+
+Mọi lỗi:
+
+PayOS lỗi
+
+Webhook lỗi
+
+QR lỗi
+
+Timeout
+
+Network
+
+↓
+
+Chỉ hiển thị:
+
+appToast
+
+Không Runtime Error.
+
+Không Error Overlay.
+
+Không stacktrace.
+
+---
+
+# GIAI ĐOẠN 2.13 - SUCCESS & CANCEL PAGE
+
+Hoàn thiện:
+
+/payment/success
+
+/payment/cancel
+
+Success:
+
+* Thanh toán thành công.
+* Mã đơn.
+* Tổng tiền.
+* Nút xem đơn hàng.
+* Nút tiếp tục mua.
+
+Cancel:
+
+* Thanh toán bị hủy.
+* Có thể thanh toán lại.
+* Quay về Payment.
+
+---
+
+# GIAI ĐOẠN 2.14 - TEST
+
+Kiểm thử:
+
+✓ COD.
+
+✓ QR.
+
+✓ PayOS.
+
+✓ Thanh toán thành công.
+
+✓ Thanh toán thất bại.
+
+✓ Hủy thanh toán.
+
+✓ QR hết hạn.
+
+✓ Refresh Payment.
+
+✓ Mở nhiều tab.
+
+✓ Double Click.
+
+✓ Webhook gọi nhiều lần.
+
+✓ Header Badge.
+
+✓ Cart.
+
+✓ Orders.
+
+✓ Payment History.
+
+Đảm bảo:
+
+* Không tạo đơn trùng.
+* Không tạo Payment trùng.
+* Không redirect sai.
+* Không mất đồng bộ trạng thái.
+* Không còn bug Payment.
+
+---
+
+# QUY TẮC
+
+* Không thay đổi giao diện tổng thể.
+* Không thay đổi API contract nếu không cần.
+* Không sửa module ngoài Payment/Checkout.
+* Tái sử dụng component hiện có.
+* Giữ tương thích dữ liệu cũ.
+
+---
+
+# BÁO CÁO
+
+Sau khi hoàn thành hãy liệt kê:
+
+1. Flow thanh toán cũ.
+2. Flow thanh toán mới.
+3. Các bug đã sửa.
+4. File frontend đã sửa.
+5. File backend đã sửa.
+6. Payment API thay đổi (nếu có).
+7. Các trường hợp đã kiểm thử.
+8. Kết quả:
+
+   * `backend npm run build`
+   * `frontend npm run build`
+   * `frontend npm run lint`
+9. Xác nhận:
+
+   * Không còn redirect sai.
+   * QR hoạt động đúng.
+   * PayOS hoạt động đúng.
+   * Cart đồng bộ.
+   * Payment production-ready.

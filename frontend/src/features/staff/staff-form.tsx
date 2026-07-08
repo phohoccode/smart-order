@@ -2,7 +2,9 @@
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { ActionResultForm } from '@/components/shared/action-result-form';
 import { SubmitButton } from '@/components/shared/loading-button';
+import type { ActionResult } from '@/lib/api-error';
 import type { StaffUser } from './types';
 
 export function StaffForm({
@@ -10,7 +12,7 @@ export function StaffForm({
   action,
 }: {
   staff?: StaffUser;
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<ActionResult | void>;
 }) {
   return (
     <Card>
@@ -18,7 +20,12 @@ export function StaffForm({
         <CardTitle className="text-base">Thông tin nhân viên</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={action} className="grid gap-5 lg:grid-cols-2">
+        <ActionResultForm
+          action={action}
+          className="grid gap-5 lg:grid-cols-2"
+          errorTitle="Không thể lưu nhân viên"
+          refreshOnSuccess={false}
+        >
           <div className="space-y-2">
             <label className="text-sm font-medium" htmlFor="name">Tên</label>
             <Input id="name" name="name" required defaultValue={staff?.name ?? ''} />
@@ -46,7 +53,7 @@ export function StaffForm({
             <Link className={buttonVariants({ variant: 'outline' })} href="/admin/staff">Hủy</Link>
             <SubmitButton loadingText="Đang lưu..." type="submit">Lưu nhân viên</SubmitButton>
           </div>
-        </form>
+        </ActionResultForm>
       </CardContent>
     </Card>
   );

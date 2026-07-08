@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Resolver, useForm, useWatch } from "react-hook-form";
+import { getErrorMessage, getErrorStatus, notifyAuthExpiredIfNeeded } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -259,9 +260,10 @@ export function SettingsForm({
       form.reset({ ...defaultValues, ...saved });
       appToast.success("Lưu cài đặt thành công.");
     } catch (error) {
-      appToast.error(
-        error instanceof Error ? error.message : "Lưu cài đặt thất bại.",
-      );
+      const message = getErrorMessage(error);
+      if (!notifyAuthExpiredIfNeeded(getErrorStatus(error), message)) {
+        appToast.error(message || "Lưu cài đặt thất bại.");
+      }
     } finally {
       setIsSaving(false);
     }

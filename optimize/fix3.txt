@@ -1,0 +1,460 @@
+# GIAI ĐOẠN 3 - CHUẨN HÓA CART & CHECKOUT UX (OPTIMISTIC UI)
+
+## MỤC TIÊU
+
+Hoàn thiện toàn bộ trải nghiệm Giỏ hàng và Thanh toán theo tiêu chuẩn production.
+
+Hiện tại dự án còn một số vấn đề:
+
+* Khi tăng/giảm số lượng sản phẩm phải chờ server phản hồi.
+* Loading xuất hiện liên tục khi chỉnh số lượng.
+* Header badge cập nhật chậm.
+* Có hiện tượng redirect sai sau khi đặt hàng.
+* Người dùng khó hiểu trạng thái nút "Thêm vào giỏ hàng" / "Trong giỏ hàng".
+* Form checkout chưa tối ưu UX.
+* Một số thao tác phải refresh mới cập nhật.
+
+Mục tiêu:
+
+Biến Cart và Checkout thành trải nghiệm mượt, gần như không có độ trễ (Optimistic UI), đồng thời vẫn đảm bảo dữ liệu chính xác với backend.
+
+---
+
+# PHẠM VI
+
+Frontend
+
+* Product List
+* Product Detail
+* Cart
+* Header
+* Bottom Navigation
+* Checkout
+* Promotion
+* Address
+* Delivery Zone
+
+Backend
+
+* Cart Service
+* Checkout Service
+* Order Service
+
+Không thay đổi business logic ngoài Cart/Checkout.
+
+---
+
+# GIAI ĐOẠN 3.1 - AUDIT
+
+Trước khi sửa.
+
+Kiểm tra toàn bộ flow:
+
+Product
+
+↓
+
+Add Cart
+
+↓
+
+Header Badge
+
+↓
+
+Cart
+
+↓
+
+Checkout
+
+↓
+
+Order
+
+↓
+
+Payment
+
+Xác định:
+
+* Bao nhiêu request được gửi.
+* Có request trùng không.
+* Có re-render không cần thiết không.
+* Có router.refresh() quá nhiều không.
+* Có loading toàn trang không.
+
+Xuất báo cáo.
+
+---
+
+# GIAI ĐOẠN 3.2 - ADD TO CART
+
+Hiện tại:
+
+Khi thêm sản phẩm.
+
+Button đổi:
+
+"Trong giỏ"
+
+Nhưng khi tăng số lượng.
+
+Button lại quay về:
+
+"Thêm vào giỏ"
+
+Đây là UX không tốt.
+
+Sửa:
+
+Nếu sản phẩm đã tồn tại trong giỏ.
+
+Button luôn hiển thị:
+
+✓ Đã có trong giỏ
+
+hoặc
+
+✓ Trong giỏ (x3)
+
+hoặc
+
+✓ Đã thêm
+
+Không quay về trạng thái ban đầu.
+
+---
+
+# GIAI ĐOẠN 3.3 - OPTIMISTIC UPDATE
+
+Tăng/Giảm số lượng.
+
+Không chờ server.
+
+Ngay khi click:
+
+*
+
+↓
+
+UI cập nhật ngay.
+
+Song song:
+
+Call API.
+
+Nếu API thành công.
+
+Giữ nguyên.
+
+Nếu API thất bại.
+
+Rollback về số cũ.
+
+Toast lỗi.
+
+Không được loading toàn component.
+
+---
+
+# GIAI ĐOẠN 3.4 - HEADER BADGE
+
+Header Badge.
+
+Bottom Navigation Badge.
+
+Mini Cart.
+
+Sidebar Cart.
+
+Phải dùng chung một nguồn dữ liệu.
+
+Không mỗi nơi fetch riêng.
+
+Không refresh toàn layout.
+
+Ưu tiên:
+
+Shared Store
+
+Context
+
+hoặc React Query cache.
+
+---
+
+# GIAI ĐOẠN 3.5 - CART PAGE
+
+Không dùng:
+
+router.refresh()
+
+cho:
+
+* tăng số lượng
+* giảm số lượng
+* xóa sản phẩm
+
+Chỉ cập nhật local state.
+
+Server đồng bộ nền.
+
+---
+
+# GIAI ĐOẠN 3.6 - REMOVE ITEM
+
+Khi xóa.
+
+UI biến mất ngay.
+
+Không chờ server.
+
+Nếu server lỗi.
+
+Rollback.
+
+Toast.
+
+---
+
+# GIAI ĐOẠN 3.7 - CHECKOUT BUTTON
+
+Nút:
+
+"Tiếp tục đặt hàng"
+
+Không được:
+
+Double Click.
+
+Không tạo nhiều request.
+
+Không tạo nhiều Order.
+
+Trong lúc submit.
+
+Button:
+
+Loading.
+
+Disabled.
+
+---
+
+# GIAI ĐOẠN 3.8 - PROMOTION
+
+Promotion.
+
+Hiện tại:
+
+Input + Select.
+
+Kiểm tra:
+
+* Auto chọn.
+* Preview giảm giá.
+* Không cần submit nhiều lần.
+* Không gọi API liên tục.
+
+Debounce nếu cần.
+
+---
+
+# GIAI ĐOẠN 3.9 - ADDRESS
+
+Danh sách địa chỉ.
+
+Nếu >3 địa chỉ.
+
+Chỉ hiển thị:
+
+3 địa chỉ đầu.
+
+Có nút:
+
+"Xem thêm"
+
+Mở Dialog.
+
+Không render toàn bộ danh sách.
+
+Đảm bảo:
+
+Tối đa 10 địa chỉ.
+
+Có thông báo rõ khi đạt giới hạn.
+
+---
+
+# GIAI ĐOẠN 3.10 - DELIVERY ZONE
+
+Nếu Delivery Zone bị Admin tắt.
+
+Frontend phải:
+
+Thông báo rõ:
+
+"Khu vực này hiện không hỗ trợ giao hàng."
+
+Không chỉ disable.
+
+Checkout phải:
+
+Ẩn các khu vực không hoạt động.
+
+Không cho chọn.
+
+Không để tới lúc đặt hàng mới báo lỗi.
+
+---
+
+# GIAI ĐOẠN 3.11 - SESSION
+
+Nếu session hết hạn trong Checkout.
+
+Không Runtime Error.
+
+Không Unauthorized.
+
+Toast:
+
+"Phiên đăng nhập đã hết hạn."
+
+Redirect Login.
+
+Sau Login.
+
+Quay lại Checkout.
+
+---
+
+# GIAI ĐOẠN 3.12 - EMPTY STATES
+
+Chuẩn hóa:
+
+Giỏ hàng trống.
+
+Không có địa chỉ.
+
+Không có Promotion.
+
+Không có Delivery Zone.
+
+Không có sản phẩm.
+
+Không dùng màn hình trắng.
+
+Có CTA rõ ràng.
+
+---
+
+# GIAI ĐOẠN 3.13 - LOADING
+
+Loading chỉ xuất hiện:
+
+Nút đang thao tác.
+
+Không loading toàn page.
+
+Không skeleton lại cả Cart.
+
+Ưu tiên:
+
+Optimistic UI.
+
+---
+
+# GIAI ĐOẠN 3.14 - MOBILE UX
+
+Kiểm tra:
+
+Mobile
+
+Tablet
+
+Desktop
+
+Đảm bảo:
+
+* Không overflow.
+* Không button bị che.
+* Checkout dễ thao tác.
+* Header badge luôn đúng.
+
+---
+
+# GIAI ĐOẠN 3.15 - TEST
+
+Kiểm thử:
+
+✓ Add Cart.
+
+✓ Remove Cart.
+
+✓ Increase.
+
+✓ Decrease.
+
+✓ Header Badge.
+
+✓ Bottom Badge.
+
+✓ Checkout.
+
+✓ Promotion.
+
+✓ Delivery Zone.
+
+✓ Address.
+
+✓ Session Expired.
+
+✓ Network Error.
+
+✓ Double Click.
+
+✓ Multi Tab.
+
+Đảm bảo:
+
+* Không cần F5.
+* Không loading khó chịu.
+* Không mất đồng bộ.
+* Không redirect sai.
+* Không Runtime Error.
+
+---
+
+# QUY TẮC
+
+* Không thay đổi giao diện tổng thể.
+* Không thay đổi business logic.
+* Không thay đổi API contract nếu không cần.
+* Không dùng router.refresh() nếu có thể cập nhật cục bộ.
+* Ưu tiên Optimistic UI và tái sử dụng component hiện có.
+
+---
+
+# BÁO CÁO
+
+Sau khi hoàn thành hãy liệt kê:
+
+1. Các vấn đề UX đã phát hiện.
+2. Các vị trí dùng router.refresh() đã loại bỏ hoặc giảm.
+3. Các vị trí áp dụng Optimistic UI.
+4. File frontend đã sửa.
+5. File backend đã sửa (nếu có).
+6. Flow Cart cũ và mới.
+7. Flow Checkout cũ và mới.
+8. Kết quả:
+
+   * `frontend npm run build`
+   * `frontend npm run lint`
+   * `backend npm run build`
+9. Xác nhận:
+
+   * Cart hoạt động mượt.
+   * Header badge đồng bộ.
+   * Checkout không còn giật/loading không cần thiết.
+   * Trải nghiệm người dùng đạt mức production-ready.

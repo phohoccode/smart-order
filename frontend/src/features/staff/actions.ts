@@ -20,43 +20,71 @@ function optionalString(value: FormDataEntryValue | null) {
   return text || undefined;
 }
 
-export async function createStaffAction(formData: FormData) {
-  await createStaff({
-    name: formData.get('name')?.toString() ?? '',
-    email: optionalString(formData.get('email')),
-    phone: optionalString(formData.get('phone')),
-    password: formData.get('password')?.toString() ?? '',
-  });
+export async function createStaffAction(formData: FormData): Promise<ActionResult | never> {
+  try {
+    await createStaff({
+      name: formData.get('name')?.toString() ?? '',
+      email: optionalString(formData.get('email')),
+      phone: optionalString(formData.get('phone')),
+      password: formData.get('password')?.toString() ?? '',
+    });
+  } catch (error) {
+    return toActionError(error);
+  }
 
   revalidatePath('/admin/staff');
   redirect('/admin/staff');
 }
 
-export async function updateStaffAction(id: string, formData: FormData) {
-  await updateStaff(id, {
-    name: formData.get('name')?.toString() ?? '',
-    email: optionalString(formData.get('email')),
-    phone: optionalString(formData.get('phone')),
-    password: optionalString(formData.get('password')),
-  });
+export async function updateStaffAction(id: string, formData: FormData): Promise<ActionResult | never> {
+  try {
+    await updateStaff(id, {
+      name: formData.get('name')?.toString() ?? '',
+      email: optionalString(formData.get('email')),
+      phone: optionalString(formData.get('phone')),
+      password: optionalString(formData.get('password')),
+    });
+  } catch (error) {
+    return toActionError(error);
+  }
 
   revalidatePath('/admin/staff');
   redirect('/admin/staff');
 }
 
-export async function deleteStaffAction(id: string) {
-  await deleteStaff(id);
-  revalidatePath('/admin/staff');
+export async function deleteStaffAction(id: string): Promise<ActionResult> {
+  try {
+    await deleteStaff(id);
+    revalidatePath('/admin/staff');
+    return { success: true, message: 'Đã xoá nhân viên.' };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
-export async function updateStaffStatusAction(id: string, status: UserStatus) {
-  await updateStaffStatus(id, status);
-  revalidatePath('/admin/staff');
+export async function updateStaffStatusAction(
+  id: string,
+  status: UserStatus,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  void _formData;
+  try {
+    await updateStaffStatus(id, status);
+    revalidatePath('/admin/staff');
+    return { success: true, message: 'Đã cập nhật trạng thái nhân viên.' };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
-export async function updateStaffPermissionAction(id: string, formData: FormData) {
-  const permissionIds = formData.getAll('permissionIds').map((value) => value.toString());
-  await updateStaffPermission(id, permissionIds);
+export async function updateStaffPermissionAction(id: string, formData: FormData): Promise<ActionResult | never> {
+  try {
+    const permissionIds = formData.getAll('permissionIds').map((value) => value.toString());
+    await updateStaffPermission(id, permissionIds);
+  } catch (error) {
+    return toActionError(error);
+  }
+
   revalidatePath('/admin/staff');
   redirect('/admin/staff?permissionsUpdated=1');
 }

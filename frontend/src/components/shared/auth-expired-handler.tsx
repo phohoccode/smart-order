@@ -14,15 +14,11 @@ export function AuthExpiredHandler() {
       if (handlingRef.current) return;
 
       handlingRef.current = true;
-      const detail = (
-        event as CustomEvent<{ message?: string }>
-      ).detail;
+      const detail = (event as CustomEvent<{ message?: string }>).detail;
       const callbackUrl = `${window.location.pathname}${window.location.search}`;
 
-      appToast.error(
-        detail?.message ??
-          "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-      );
+      appToast.error(detail?.message ?? "Phiên đăng nhập đã hết hạn.");
+      appToast.info("Vui lòng đăng nhập lại.");
 
       void signOut({ redirect: false }).finally(() => {
         router.push(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);

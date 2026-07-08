@@ -1,7 +1,9 @@
-﻿import { SubmitButton } from '@/components/shared/loading-button';
+import { ActionResultForm } from '@/components/shared/action-result-form';
+import { SubmitButton } from '@/components/shared/loading-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import type { ActionResult } from '@/lib/api-error';
 import type { Customer } from './types';
 
 export function CustomerProfileForm({
@@ -10,7 +12,7 @@ export function CustomerProfileForm({
   submitLabel = 'Lưu hồ sơ',
 }: {
   customer: Customer;
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<ActionResult | void>;
   submitLabel?: string;
 }) {
   return (
@@ -19,7 +21,11 @@ export function CustomerProfileForm({
         <CardTitle className="text-base">Thông tin hồ sơ</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={action} className="grid gap-5 lg:grid-cols-2">
+        <ActionResultForm
+          action={action}
+          className="grid gap-5 lg:grid-cols-2"
+          errorTitle="Không thể lưu hồ sơ"
+        >
           <div className="space-y-2">
             <label className="text-sm font-medium" htmlFor="name">Tên</label>
             <Input id="name" name="name" required defaultValue={customer.name} />
@@ -39,9 +45,8 @@ export function CustomerProfileForm({
           <div className="flex justify-end lg:col-span-2">
             <SubmitButton loadingText="Đang lưu..." type="submit">{submitLabel}</SubmitButton>
           </div>
-        </form>
+        </ActionResultForm>
       </CardContent>
     </Card>
   );
 }
-

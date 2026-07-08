@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getErrorMessage } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 import {
   clearCartAction,
@@ -34,13 +35,13 @@ function emitCartUpdated(cart: Cart) {
 }
 
 function getCartErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error ?? "");
+  const message = getErrorMessage(error);
 
-  if (message.includes("exceeds stock") || message.includes("vượt quá")) {
+  if (message.includes("tồn kho") || message.includes("vượt quá")) {
     return "Số lượng sản phẩm đã thay đổi.";
   }
 
-  return "Không thể cập nhật giỏ hàng.";
+  return message || "Không thể cập nhật giỏ hàng.";
 }
 
 export function useOptimisticCart(initialCart: Cart) {
@@ -202,7 +203,6 @@ export function useOptimisticCart(initialCart: Cart) {
       } catch (error) {
         setOptimisticCart(previousCart);
         appToast.error(getCartErrorMessage(error));
-        throw error;
       }
     },
     [setOptimisticCart],
@@ -224,7 +224,6 @@ export function useOptimisticCart(initialCart: Cart) {
     } catch (error) {
       setOptimisticCart(previousCart);
       appToast.error(getCartErrorMessage(error));
-      throw error;
     }
   }, [setOptimisticCart]);
 

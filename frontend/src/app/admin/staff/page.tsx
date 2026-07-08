@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AdminStatusFilterForm } from "@/components/admin/admin-filter-forms";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import {
   attendanceStatusLabel,
@@ -142,12 +143,13 @@ export default async function StaffPage({
                         <KeyRound className="size-4" />
                         Quyền hạn
                       </Link>
-                      <form
+                      <ActionResultForm
                         action={updateStaffStatusAction.bind(
                           null,
                           member.id,
                           nextStatus,
                         )}
+                        errorTitle="Không thể cập nhật nhân viên"
                       >
                         <SubmitButton
                           loadingText="Đang cập nhật..."
@@ -157,7 +159,7 @@ export default async function StaffPage({
                         >
                           {member.status === "ACTIVE" ? "Khóa" : "Kích hoạt"}
                         </SubmitButton>
-                      </form>
+                      </ActionResultForm>
                       <ConfirmDeleteDialog
                         action={deleteStaffAction.bind(null, member.id)}
                         description="Bạn có chắc chắn muốn xoá nhân viên này không? Dữ liệu sẽ được ẩn khỏi hệ thống nhưng vẫn được lưu trong lịch sử."

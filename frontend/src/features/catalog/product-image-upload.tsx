@@ -7,6 +7,8 @@ import { ImageIcon, Loader2, UploadCloud } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
+import { getErrorMessage } from '@/lib/api-error';
+import { appToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -30,13 +32,17 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
     if (!file) return;
 
     if (!allowedTypes.includes(file.type)) {
-      setError('Chỉ cho phép ảnh JPG, PNG hoặc WEBP.');
+      const message = 'Chỉ cho phép ảnh JPG, PNG hoặc WEBP.';
+      setError(message);
+      appToast.error(message);
       event.target.value = '';
       return;
     }
 
     if (file.size > maxFileSize) {
-      setError('Ảnh phải có dung lượng tối đa 5MB.');
+      const message = 'Ảnh phải có dung lượng tối đa 5MB.';
+      setError(message);
+      appToast.error(message);
       event.target.value = '';
       return;
     }
@@ -59,8 +65,10 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
       });
       setImageUrl(data.imageUrl);
       setLocalPreview('');
-    } catch {
-      setError('Tải ảnh thất bại. Vui lòng kiểm tra cấu hình R2 và thử lại.');
+    } catch (error) {
+      const message = getErrorMessage(error);
+      setError(message);
+      appToast.error(message);
     } finally {
       setIsUploading(false);
       event.target.value = '';

@@ -27,6 +27,7 @@ import {
 import { PromotionCodeFilter } from "@/features/promotions/promotion-code-filter";
 import { getPublicSettings } from "@/features/settings/api";
 import { getCart } from "@/features/shop/api";
+import { getErrorMessage } from "@/lib/api-error";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
 import { noIndexMetadata } from "@/lib/seo";
@@ -82,8 +83,7 @@ export default async function CheckoutPage({
     try {
       appliedPromotion = await applyPromotion(promotionCode, baseTotal);
     } catch (error) {
-      promotionError =
-        error instanceof Error ? error.message : "Mã khuyến mãi không hợp lệ.";
+      promotionError = getErrorMessage(error) || "Mã khuyến mãi không hợp lệ.";
     }
   }
 

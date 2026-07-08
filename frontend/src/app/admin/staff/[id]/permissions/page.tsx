@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { updateStaffPermissionAction } from "@/features/staff/actions";
@@ -41,9 +42,11 @@ export default async function StaffPermissionPage({
           <CardTitle className="text-base">Quyền hạn</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
+          <ActionResultForm
             action={updateStaffPermissionAction.bind(null, id)}
             className="space-y-5"
+            errorTitle="Không thể lưu quyền nhân viên"
+            refreshOnSuccess={false}
           >
             <div className="grid gap-3 md:grid-cols-2">
               {permissions.map((permission) => (
@@ -76,7 +79,7 @@ export default async function StaffPermissionPage({
                 Lưu quyền
               </SubmitButton>
             </div>
-          </form>
+          </ActionResultForm>
         </CardContent>
       </Card>
     </div>

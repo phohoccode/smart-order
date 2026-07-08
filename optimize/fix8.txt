@@ -1,0 +1,479 @@
+# GIAI ĐOẠN 8 - HOÀN THIỆN CÁC CHỨC NĂNG CÒN THIẾU (MVP COMPLETION)
+
+## MỤC TIÊU
+
+Sau các giai đoạn trước, SmartOrder đã có kiến trúc, UI/UX và bảo mật khá hoàn chỉnh.
+
+Giai đoạn này tập trung bổ sung các tính năng còn thiếu để sản phẩm đạt mức MVP hoàn chỉnh và sẵn sàng triển khai thực tế.
+
+Không refactor lớn.
+
+Không thay đổi kiến trúc.
+
+Chỉ bổ sung các module còn thiếu.
+
+---
+
+# PHẠM VI
+
+Frontend
+
+Backend
+
+Database
+
+Swagger
+
+Không thay đổi các module đã ổn định nếu không cần.
+
+---
+
+# GIAI ĐOẠN 8.1 - AUDIT
+
+Trước khi code.
+
+Kiểm tra toàn bộ project.
+
+Liệt kê:
+
+Module đã hoàn thành.
+
+Module còn thiếu.
+
+Module mới.
+
+Module cần nâng cấp.
+
+Xuất checklist.
+
+---
+
+# GIAI ĐOẠN 8.2 - FORGOT PASSWORD
+
+Hiện tại:
+
+Đăng ký.
+
+Đăng nhập.
+
+Google Login.
+
+Nhưng chưa có:
+
+Quên mật khẩu.
+
+Thực hiện:
+
+Có trang:
+
+/forgot-password
+
+Nhập email.
+
+↓
+
+Gửi email.
+
+↓
+
+Nhận link.
+
+↓
+
+/reset-password
+
+↓
+
+Đổi mật khẩu.
+
+Token:
+
+* Có thời hạn.
+* Chỉ dùng 1 lần.
+* Mã hóa.
+* Hết hạn tự vô hiệu.
+
+Swagger đầy đủ.
+
+---
+
+# GIAI ĐOẠN 8.3 - REVIEW / ĐÁNH GIÁ
+
+Khách hàng chỉ được đánh giá:
+
+Đơn hàng:
+
+Completed.
+
+Mỗi sản phẩm:
+
+1 đánh giá.
+
+Bao gồm:
+
+* Số sao.
+* Nội dung.
+* Ảnh (nếu có).
+* Ngày.
+
+Frontend:
+
+Hiển thị:
+
+* Trung bình sao.
+* Tổng đánh giá.
+* Danh sách review.
+
+Admin:
+
+Quản lý review.
+
+---
+
+# GIAI ĐOẠN 8.4 - BANNER
+
+Admin:
+
+CRUD Banner.
+
+Banner:
+
+* Ảnh.
+* Tiêu đề.
+* Mô tả.
+* Link.
+* Thứ tự.
+* Active.
+* Thời gian hiển thị.
+
+Frontend:
+
+Landing Page.
+
+Carousel.
+
+Responsive.
+
+---
+
+# GIAI ĐOẠN 8.5 - VOUCHER
+
+Hiện tại:
+
+Promotion.
+
+Bổ sung:
+
+Voucher.
+
+Voucher khác Promotion.
+
+Voucher có:
+
+* Code.
+* Số lượng.
+* Người dùng.
+* Hết hạn.
+* Điều kiện.
+* Giảm tiền.
+* Giảm %.
+* Một lần sử dụng.
+
+Admin CRUD.
+
+Customer:
+
+Áp dụng tại Checkout.
+
+---
+
+# GIAI ĐOẠN 8.6 - COMBO
+
+Nếu hệ thống bán món.
+
+Bổ sung:
+
+Combo.
+
+Ví dụ:
+
+Combo Gà + Pepsi.
+
+Combo Gia đình.
+
+Combo Trưa.
+
+Admin CRUD.
+
+Frontend:
+
+Hiển thị như Product.
+
+Checkout hỗ trợ.
+
+---
+
+# GIAI ĐOẠN 8.7 - TOPPING / VARIANT
+
+Nếu sản phẩm cần.
+
+Ví dụ:
+
+Size:
+
+S
+
+M
+
+L
+
+Đường:
+
+0%
+
+50%
+
+100%
+
+Đá:
+
+Ít
+
+Nhiều
+
+Không
+
+Admin CRUD.
+
+Checkout tính đúng giá.
+
+---
+
+# GIAI ĐOẠN 8.8 - PAYOS
+
+Hoàn thiện PayOS.
+
+Không mock.
+
+Không QR giả.
+
+Sử dụng:
+
+SDK/API chính thức.
+
+Bao gồm:
+
+* Create Payment Link.
+* Webhook.
+* Cancel.
+* Success.
+* Pending.
+* Expired.
+
+Đảm bảo đúng tài liệu PayOS.
+
+---
+
+# GIAI ĐOẠN 8.9 - VNPAY (TÙY CHỌN)
+
+Thiết kế Provider.
+
+Cho phép sau này:
+
+VNPay.
+
+MoMo.
+
+ZaloPay.
+
+Stripe.
+
+Mà không cần sửa Checkout.
+
+Áp dụng Strategy Pattern nếu phù hợp.
+
+---
+
+# GIAI ĐOẠN 8.10 - NOTIFICATION
+
+Thông báo.
+
+Customer:
+
+* Đặt hàng.
+* Thanh toán.
+* Giao hàng.
+* Hoàn thành.
+
+Staff:
+
+* Có đơn mới.
+
+Admin:
+
+* Lỗi hệ thống.
+* Báo cáo.
+
+Ưu tiên:
+
+In-App Notification.
+
+Email.
+
+Chuẩn bị cho Push Notification.
+
+---
+
+# GIAI ĐOẠN 8.11 - SEARCH
+
+Nâng cấp:
+
+Search.
+
+Có:
+
+* Tìm gần đúng.
+* Theo danh mục.
+* Theo giá.
+* Theo trạng thái.
+* Theo khuyến mãi.
+
+Có debounce.
+
+---
+
+# GIAI ĐOẠN 8.12 - FAVORITE
+
+Khách hàng:
+
+Yêu thích sản phẩm.
+
+Có:
+
+Danh sách yêu thích.
+
+Thêm.
+
+Xóa.
+
+---
+
+# GIAI ĐOẠN 8.13 - ORDER TRACKING
+
+Theo dõi đơn hàng.
+
+Timeline:
+
+Đã tạo.
+
+↓
+
+Đã thanh toán.
+
+↓
+
+Đang chuẩn bị.
+
+↓
+
+Đang giao.
+
+↓
+
+Hoàn thành.
+
+Hiển thị đẹp.
+
+---
+
+# GIAI ĐOẠN 8.14 - EMAIL TEMPLATE
+
+Chuẩn hóa email.
+
+Bao gồm:
+
+Đăng ký.
+
+Đổi mật khẩu.
+
+Đặt hàng.
+
+Thanh toán.
+
+Hoàn thành.
+
+Email đẹp.
+
+Responsive.
+
+---
+
+# GIAI ĐOẠN 8.15 - TEST
+
+Kiểm thử:
+
+✓ Forgot Password.
+
+✓ Review.
+
+✓ Banner.
+
+✓ Voucher.
+
+✓ Combo.
+
+✓ Variant.
+
+✓ Topping.
+
+✓ PayOS.
+
+✓ Notification.
+
+✓ Favorite.
+
+✓ Search.
+
+✓ Order Tracking.
+
+Đảm bảo:
+
+Không phát sinh bug.
+
+Không ảnh hưởng module cũ.
+
+---
+
+# QUY TẮC
+
+* Không refactor kiến trúc.
+* Không sửa module ổn định nếu không cần.
+* Tái sử dụng component hiện có.
+* Tái sử dụng API hiện có nếu phù hợp.
+* Viết Swagger đầy đủ.
+* Có DTO, Validation, RBAC cho mọi module mới.
+
+---
+
+# BÁO CÁO
+
+Sau khi hoàn thành hãy liệt kê:
+
+1. Các module mới đã bổ sung.
+2. Các bảng Database mới.
+3. Các API mới.
+4. Các trang Frontend mới.
+5. Các quyền Admin/Staff mới.
+6. Swagger đã bổ sung.
+7. File Backend đã sửa.
+8. File Frontend đã sửa.
+9. Migration mới (nếu có).
+10. Kết quả:
+
+* backend npm run build
+* backend npm test
+* backend npm run test:e2e
+* frontend npm run build
+* frontend npm run lint
+
+11. Đánh giá mức độ hoàn thiện của SmartOrder sau giai đoạn này (theo %), các hạng mục còn lại trước khi phát hành Production.

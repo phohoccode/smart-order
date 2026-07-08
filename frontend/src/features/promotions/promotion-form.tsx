@@ -3,7 +3,9 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { ActionResultForm } from '@/components/shared/action-result-form';
 import { SubmitButton } from '@/components/shared/loading-button';
+import type { ActionResult } from '@/lib/api-error';
 import { Textarea } from '@/components/ui/textarea';
 import type { Promotion } from './types';
 
@@ -12,12 +14,17 @@ function toInputDate(value?: string) {
   return new Date(value).toISOString().slice(0, 10);
 }
 
-export function PromotionForm({ promotion, action }: { promotion?: Promotion; action: (formData: FormData) => Promise<void> }) {
+export function PromotionForm({ promotion, action }: { promotion?: Promotion; action: (formData: FormData) => Promise<ActionResult | void> }) {
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Thông tin khuyến mãi</CardTitle></CardHeader>
       <CardContent>
-        <form action={action} className="grid gap-5 lg:grid-cols-2">
+        <ActionResultForm
+          action={action}
+          className="grid gap-5 lg:grid-cols-2"
+          errorTitle="Không thể lưu khuyến mãi"
+          refreshOnSuccess={false}
+        >
           <div className="space-y-2"><label className="text-sm font-medium" htmlFor="code">Code</label><Input id="code" name="code" required defaultValue={promotion?.code ?? ''} /></div>
           <div className="space-y-2"><label className="text-sm font-medium" htmlFor="name">Tên</label><Input id="name" name="name" required defaultValue={promotion?.name ?? ''} /></div>
           <div className="space-y-2"><label className="text-sm font-medium" htmlFor="discountType">Loại giảm giá</label><select className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm" defaultValue={promotion?.discountType ?? 'PERCENT'} id="discountType" name="discountType"><option value="PERCENT">Phần trăm</option><option value="FIXED_AMOUNT">Số tiền cố định</option></select></div>
@@ -30,7 +37,7 @@ export function PromotionForm({ promotion, action }: { promotion?: Promotion; ac
           <label className="flex items-center gap-2 text-sm font-medium"><Checkbox name="isActive" defaultChecked={promotion?.isActive ?? true} />Đang bật</label>
           <label className="flex items-center gap-2 text-sm font-medium"><Checkbox name="vipOnly" defaultChecked={promotion?.vipOnly ?? false} />Chỉ VIP</label>
           <div className="flex items-center justify-end gap-2 lg:col-span-2"><Link className={buttonVariants({ variant: 'outline' })} href="/admin/promotions">Hủy</Link><SubmitButton loadingText="Đang lưu..." type="submit">Lưu khuyến mãi</SubmitButton></div>
-        </form>
+        </ActionResultForm>
       </CardContent>
     </Card>
   );

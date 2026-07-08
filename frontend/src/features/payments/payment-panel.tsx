@@ -1,5 +1,6 @@
 import { Banknote, CreditCard, QrCode, ReceiptText } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { ActionResultForm } from '@/components/shared/action-result-form';
 import { SubmitButton } from '@/components/shared/loading-button';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { getLabel, paymentStatusLabel } from '@/constants/labels';
@@ -54,9 +55,12 @@ export function PaymentPanel({
         {qrDisabledReason ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{qrDisabledReason}</div>
         ) : !latestQr ? (
-          <form action={createQrPaymentAction.bind(null, order.id)}>
+          <ActionResultForm
+            action={createQrPaymentAction.bind(null, order.id)}
+            errorTitle="Không thể tạo liên kết thanh toán"
+          >
             <SubmitButton loadingText="Đang tạo QR..." type="submit"><QrCode className="size-4" />Tạo thanh toán QR</SubmitButton>
-          </form>
+          </ActionResultForm>
         ) : (
           <div className="space-y-4">
             <PaymentStatusPoller
@@ -75,12 +79,15 @@ export function PaymentPanel({
             </div>
             <PaymentCheckoutButton payment={latestQr} />
             {canCreateNewPayment ? (
-              <form action={createQrPaymentAction.bind(null, order.id)}>
+              <ActionResultForm
+                action={createQrPaymentAction.bind(null, order.id)}
+                errorTitle="Không thể tạo liên kết thanh toán"
+              >
                 <SubmitButton loadingText="Đang tạo liên kết..." type="submit">
                   <QrCode className="size-4" />
                   Tạo liên kết mới
                 </SubmitButton>
-              </form>
+              </ActionResultForm>
             ) : null}
           </div>
         )}
@@ -90,14 +97,18 @@ export function PaymentPanel({
         {!cashEnabled ? (
           <div className="text-sm text-muted-foreground">Thanh toán tiền mặt hiện đang tạm tắt.</div>
         ) : allowCash ? (
-          <form action={payCashAction.bind(null, order.id)} className="space-y-3">
+          <ActionResultForm
+            action={payCashAction.bind(null, order.id)}
+            className="space-y-3"
+            errorTitle="Không thể xác nhận thanh toán"
+          >
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="cashReceived">Tiền khách đưa</label>
               <Input id="cashReceived" min={total} name="cashReceived" required step="1000" type="number" />
             </div>
             <div className="text-sm text-muted-foreground">Tiền thừa được backend tính sau khi xác nhận.</div>
             <SubmitButton className="w-full" loadingText="Đang thanh toán..." type="submit"><Banknote className="size-4" />Xác nhận thanh toán tiền mặt</SubmitButton>
-          </form>
+          </ActionResultForm>
         ) : (
           <div className="text-sm text-muted-foreground">Xác nhận tiền mặt dành cho admin và nhân viên xử lý đơn.</div>
         )}

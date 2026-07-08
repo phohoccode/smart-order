@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertTriangle, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { AlertTriangle, Home, RotateCcw } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function AppError({
   reset,
@@ -18,13 +19,19 @@ export default function AppError({
         Có lỗi xảy ra
       </h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        Hệ thống chưa thể tải nội dung này. Vui lòng thử lại, hoặc quay lại sau
+        Hệ thống chưa thể tải nội dung này. Vui lòng thử lại hoặc quay lại sau
         ít phút.
       </p>
-      <Button className="mt-6" onClick={reset} type="button">
-        <RotateCcw className="size-4" />
-        Thử lại
-      </Button>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Button onClick={reset} type="button">
+          <RotateCcw className="size-4" />
+          Thử lại
+        </Button>
+        <Link className={buttonVariants({ variant: "outline" })} href="/">
+          <Home className="size-4" />
+          Quay về trang chủ
+        </Link>
+      </div>
     </main>
   );
 }

@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 
 type ErrorResponse = {
@@ -24,10 +25,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    const prismaError = this.resolvePrismaError(exception);
     const statusCode: number =
-      exception instanceof HttpException ? exception.getStatus() : 500;
+      prismaError?.statusCode ??
+      (exception instanceof HttpException ? exception.getStatus() : 500);
     const payload =
-      exception instanceof HttpException ? exception.getResponse() : null;
+      prismaError?.message ??
+      (exception instanceof HttpException ? exception.getResponse() : null);
     const errors = this.resolveErrors(payload);
     const message =
       errors[0] ??
@@ -68,5 +72,34 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     const error = (payload as { error?: unknown }).error;
     return typeof error === 'string' ? [error] : [];
+  }
+
+  private resolvePrismaError(exception: unknown) {
+    if (!(exception instanceof Prisma.PrismaClientKnownRequestError)) {
+      return null;
+    }
+
+    switch (exception.code) {
+      case 'P2002':
+        return {
+          statusCode: 409,
+          message: 'Dữ liệu đã tồn tại.',
+        };
+      case 'P2003':
+        return {
+          statusCode: 400,
+          message: 'Dữ liệu liên quan không hợp lệ.',
+        };
+      case 'P2025':
+        return {
+          statusCode: 404,
+          message: 'Dữ liệu không tồn tại.',
+        };
+      default:
+        return {
+          statusCode: 500,
+          message: 'Database error',
+        };
+    }
   }
 }

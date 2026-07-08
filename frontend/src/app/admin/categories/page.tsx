@@ -12,6 +12,7 @@ import {
 import { AdminCategoryFilterForm } from "@/components/admin/admin-filter-forms";
 import { AdminMainScrollGuard } from "@/components/admin/admin-main-scroll-guard";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -69,7 +70,11 @@ function CategoryCreateForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={createCategoryAction} className="space-y-5">
+        <ActionResultForm
+          action={createCategoryAction}
+          className="space-y-5"
+          errorTitle="Không thể tạo danh mục"
+        >
           <div className="space-y-2">
             <FieldLabel htmlFor="new-category-name" icon={Folder}>
               Tên danh mục
@@ -126,7 +131,7 @@ function CategoryCreateForm() {
             <Plus className="size-4" />
             Tạo danh mục
           </SubmitButton>
-        </form>
+        </ActionResultForm>
       </CardContent>
     </Card>
   );
@@ -157,9 +162,10 @@ function CategoryEditCard({ category }: { category: Category }) {
           </div>
         </div>
 
-        <form
+        <ActionResultForm
           action={updateCategoryAction.bind(null, category.id)}
           className="space-y-4"
+          errorTitle="Không thể cập nhật danh mục"
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px] lg:items-end">
             <div className="space-y-2">
@@ -222,7 +228,7 @@ function CategoryEditCard({ category }: { category: Category }) {
               Lưu thay đổi
             </SubmitButton>
           </div>
-        </form>
+        </ActionResultForm>
       </CardContent>
     </Card>
   );

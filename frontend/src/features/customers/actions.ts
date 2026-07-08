@@ -36,22 +36,37 @@ function checkbox(value: FormDataEntryValue | null) {
   return value === "on";
 }
 
-export async function updateCustomerAction(id: string, formData: FormData) {
-  await updateCustomer(id, {
-    name: formData.get("name")?.toString() ?? "",
-    email: optionalString(formData.get("email")),
-    phone: optionalString(formData.get("phone")),
-    note: optionalString(formData.get("note")),
-  });
+export async function updateCustomerAction(id: string, formData: FormData): Promise<ActionResult> {
+  try {
+    await updateCustomer(id, {
+      name: formData.get("name")?.toString() ?? "",
+      email: optionalString(formData.get("email")),
+      phone: optionalString(formData.get("phone")),
+      note: optionalString(formData.get("note")),
+    });
 
-  revalidatePath("/admin/customers");
-  revalidatePath(`/admin/customers/${id}`);
+    revalidatePath("/admin/customers");
+    revalidatePath(`/admin/customers/${id}`);
+    return { success: true, message: "Đã cập nhật khách hàng." };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
-export async function updateCustomerVipAction(id: string, isVip: boolean) {
-  await updateCustomerVip(id, isVip);
-  revalidatePath("/admin/customers");
-  revalidatePath(`/admin/customers/${id}`);
+export async function updateCustomerVipAction(
+  id: string,
+  isVip: boolean,
+  _formData?: FormData,
+): Promise<ActionResult> {
+  void _formData;
+  try {
+    await updateCustomerVip(id, isVip);
+    revalidatePath("/admin/customers");
+    revalidatePath(`/admin/customers/${id}`);
+    return { success: true, message: "Đã cập nhật trạng thái VIP." };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
 export async function updateMyProfileAction(
@@ -129,14 +144,26 @@ export async function updateDeliveryZoneAction(
 export async function updateDeliveryZoneStatusAction(
   id: string,
   isActive: boolean,
-) {
-  await updateDeliveryZoneStatus(id, isActive);
-  revalidatePath("/admin/delivery-zones");
+  _formData?: FormData,
+): Promise<ActionResult> {
+  void _formData;
+  try {
+    await updateDeliveryZoneStatus(id, isActive);
+    revalidatePath("/admin/delivery-zones");
+    return { success: true, message: "Đã cập nhật trạng thái khu vực giao hàng." };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
-export async function deleteDeliveryZoneAction(id: string) {
-  await deleteDeliveryZone(id);
-  revalidatePath("/admin/delivery-zones");
+export async function deleteDeliveryZoneAction(id: string): Promise<ActionResult> {
+  try {
+    await deleteDeliveryZone(id);
+    revalidatePath("/admin/delivery-zones");
+    return { success: true, message: "Đã xoá khu vực giao hàng." };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
 export async function createAddressAction(
@@ -186,14 +213,24 @@ export async function updateAddressAction(
   }
 }
 
-export async function deleteAddressAction(id: string) {
-  await deleteAddress(id);
-  revalidatePath("/profile");
-  revalidatePath("/profile/addresses");
+export async function deleteAddressAction(id: string): Promise<ActionResult> {
+  try {
+    await deleteAddress(id);
+    revalidatePath("/profile");
+    revalidatePath("/profile/addresses");
+    return { success: true, message: "Đã xoá địa chỉ giao hàng." };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
-export async function setDefaultAddressAction(id: string) {
-  await setDefaultAddress(id);
-  revalidatePath("/profile");
-  revalidatePath("/profile/addresses");
+export async function setDefaultAddressAction(id: string): Promise<ActionResult> {
+  try {
+    await setDefaultAddress(id);
+    revalidatePath("/profile");
+    revalidatePath("/profile/addresses");
+    return { success: true, message: "Đã đặt làm địa chỉ mặc định." };
+  } catch (error) {
+    return toActionError(error);
+  }
 }

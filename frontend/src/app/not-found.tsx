@@ -12,7 +12,8 @@ export default function NotFound() {
         Không tìm thấy trang
       </h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        Nội dung có thể đã bị xoá, đổi địa chỉ hoặc bạn không có quyền truy cập.
+        Nội dung có thể đã bị xoá, đổi địa chỉ hoặc bạn không có quyền truy
+        cập.
       </p>
       <Link className={buttonVariants({ className: "mt-6" })} href="/">
         Về trang chủ

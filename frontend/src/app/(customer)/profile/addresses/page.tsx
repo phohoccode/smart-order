@@ -2,6 +2,7 @@
 import { MapPinned, Trash2 } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { SubmitButton } from "@/components/shared/loading-button";
@@ -105,7 +106,10 @@ export default async function ProfileAddressesPage({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <form action={setDefaultAddressAction.bind(null, address.id)}>
+                  <ActionResultForm
+                    action={setDefaultAddressAction.bind(null, address.id)}
+                    errorTitle="Không thể cập nhật địa chỉ"
+                  >
                     <SubmitButton
                       disabled={address.isDefault}
                       loadingText="Đang cập nhật..."
@@ -115,7 +119,7 @@ export default async function ProfileAddressesPage({
                     >
                       Đặt mặc định
                     </SubmitButton>
-                  </form>
+                  </ActionResultForm>
                   <ConfirmDeleteDialog
                     action={deleteAddressAction.bind(null, address.id)}
                     description="Bạn có chắc chắn muốn xóa địa chỉ giao hàng này không?"

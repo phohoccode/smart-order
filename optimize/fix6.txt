@@ -1,0 +1,555 @@
+# GIAI ĐOẠN 6 - REFACTOR FRONTEND ARCHITECTURE, STATE MANAGEMENT VÀ TÁI SỬ DỤNG COMPONENT
+
+## MỤC TIÊU
+
+Sau các giai đoạn trước, SmartOrder đã hoạt động ổn định. Giai đoạn này tập trung vào việc refactor frontend để mã nguồn sạch hơn, dễ bảo trì, giảm lặp code và tối ưu hiệu năng.
+
+Không bổ sung tính năng mới.
+
+Không thay đổi giao diện.
+
+Không thay đổi business logic.
+
+Mục tiêu:
+
+* Kiến trúc frontend rõ ràng.
+* Giảm code trùng lặp.
+* Component tái sử dụng tối đa.
+* State đồng bộ.
+* Dễ mở rộng về sau.
+
+---
+
+# PHẠM VI
+
+Frontend Next.js App Router
+
+Kiểm tra:
+
+* app/
+* components/
+* features/
+* hooks/
+* lib/
+* providers/
+* actions/
+* layouts/
+
+Không sửa backend.
+
+---
+
+# GIAI ĐOẠN 6.1 - AUDIT FRONTEND
+
+Trước khi sửa.
+
+Quét toàn bộ frontend.
+
+Kiểm tra:
+
+* Component trùng.
+* Hook trùng.
+* API gọi trùng.
+* State trùng.
+* Pagination trùng.
+* Dialog trùng.
+* Form trùng.
+* Button loading trùng.
+* Table trùng.
+* Card trùng.
+
+Xuất báo cáo.
+
+---
+
+# GIAI ĐOẠN 6.2 - COMPONENT DUPLICATE
+
+Kiểm tra:
+
+Product Card
+
+Order Card
+
+Category Card
+
+Pagination
+
+Loading
+
+Dialog
+
+Confirm
+
+Modal
+
+Badge
+
+Button
+
+Select
+
+Empty State
+
+Nếu có nhiều phiên bản.
+
+Hợp nhất.
+
+Ví dụ:
+
+Không để:
+
+ProductCard
+
+ProductItem
+
+Inline Product
+
+Product Preview
+
+mỗi nơi một kiểu.
+
+Tái sử dụng cùng component.
+
+---
+
+# GIAI ĐOẠN 6.3 - PAGINATION
+
+Hiện tại có:
+
+AdminPagination
+
+CustomerPagination
+
+StaffPagination
+
+Nếu logic giống nhau.
+
+Gộp thành:
+
+DataPagination
+
+Props:
+
+* page
+* limit
+* totalItems
+* totalPages
+* onPageChange
+* onLimitChange
+
+Dùng cho toàn hệ thống.
+
+---
+
+# GIAI ĐOẠN 6.4 - SHARED DIALOG
+
+Kiểm tra:
+
+Delete Dialog
+
+Confirm Dialog
+
+Warning Dialog
+
+Error Dialog
+
+Success Dialog
+
+Nếu chỉ khác nội dung.
+
+Tạo:
+
+BaseDialog
+
+ConfirmDialog
+
+AlertDialog
+
+Tái sử dụng.
+
+---
+
+# GIAI ĐOẠN 6.5 - FORM
+
+Kiểm tra:
+
+Login
+
+Register
+
+Profile
+
+Address
+
+Category
+
+Product
+
+Promotion
+
+Settings
+
+Delivery Zone
+
+Nếu đang lặp:
+
+Input
+
+Select
+
+Submit
+
+Validation
+
+Loading
+
+Tách thành component dùng chung.
+
+---
+
+# GIAI ĐOẠN 6.6 - CUSTOM HOOKS
+
+Kiểm tra:
+
+usePagination
+
+useSearch
+
+useDebounce
+
+useDialog
+
+useConfirm
+
+useLoading
+
+useCart
+
+useCheckout
+
+usePayment
+
+Nếu logic đang viết lặp.
+
+Tạo hook dùng chung.
+
+Không để copy-paste.
+
+---
+
+# GIAI ĐOẠN 6.7 - STATE MANAGEMENT
+
+Kiểm tra:
+
+Header Badge
+
+Cart
+
+Profile
+
+Notification
+
+Settings
+
+Theme
+
+Session
+
+Đảm bảo:
+
+Một nguồn dữ liệu duy nhất (Single Source of Truth).
+
+Không để nhiều component tự fetch cùng dữ liệu.
+
+Ưu tiên:
+
+* React Context
+* Shared Store hiện có
+* React Query/SWR (nếu dự án đang dùng)
+
+Không thêm thư viện state mới nếu không cần.
+
+---
+
+# GIAI ĐOẠN 6.8 - API LAYER
+
+Kiểm tra:
+
+features/**/api.ts
+
+Không để:
+
+fetch()
+
+axios()
+
+Server Action
+
+gọi trực tiếp trong nhiều component.
+
+Chuẩn hóa:
+
+API Layer
+
+↓
+
+Hook
+
+↓
+
+Component
+
+Không để component chứa quá nhiều logic gọi API.
+
+---
+
+# GIAI ĐOẠN 6.9 - SERVER ACTION
+
+Kiểm tra.
+
+Nếu nhiều Server Action giống nhau.
+
+Tách:
+
+* helper
+* mapper
+* validator
+* error handler
+
+Giảm lặp code.
+
+---
+
+# GIAI ĐOẠN 6.10 - ROUTER REFRESH
+
+Quét toàn bộ project.
+
+Tìm:
+
+router.refresh()
+
+Đánh giá:
+
+Có thật sự cần không?
+
+Nếu chỉ cập nhật:
+
+Cart
+
+Profile
+
+Settings
+
+Promotion
+
+Badge
+
+Thì ưu tiên cập nhật state cục bộ thay vì refresh toàn route.
+
+Chỉ giữ router.refresh() ở những nơi bắt buộc.
+
+---
+
+# GIAI ĐOẠN 6.11 - LOADING
+
+Chuẩn hóa Loading.
+
+Không để:
+
+Spinner A
+
+Spinner B
+
+Skeleton A
+
+Loading riêng từng module.
+
+Tái sử dụng:
+
+LoadingSpinner
+
+LoadingOverlay
+
+Skeleton
+
+ButtonLoading
+
+---
+
+# GIAI ĐOẠN 6.12 - EMPTY STATE
+
+Chuẩn hóa:
+
+No Product
+
+No Order
+
+No Address
+
+No Promotion
+
+No Data
+
+Không mỗi module một giao diện.
+
+Tái sử dụng:
+
+EmptyState Component.
+
+---
+
+# GIAI ĐOẠN 6.13 - TOAST
+
+Kiểm tra toàn bộ.
+
+Chỉ dùng:
+
+appToast
+
+Không để:
+
+alert()
+
+window.alert()
+
+toast khác.
+
+Không duplicate mapping lỗi.
+
+---
+
+# GIAI ĐOẠN 6.14 - IMPORT
+
+Kiểm tra:
+
+Import thừa.
+
+Unused variable.
+
+Unused component.
+
+Circular dependency.
+
+Barrel export nếu hợp lý.
+
+Không tạo dependency vòng.
+
+---
+
+# GIAI ĐOẠN 6.15 - PERFORMANCE
+
+Kiểm tra:
+
+React.memo
+
+useMemo
+
+useCallback
+
+Dynamic Import
+
+Lazy Loading
+
+Image
+
+Không tối ưu quá mức.
+
+Chỉ tối ưu những component render nhiều hoặc có dữ liệu lớn.
+
+---
+
+# GIAI ĐOẠN 6.16 - FOLDER STRUCTURE
+
+Đánh giá cấu trúc thư mục.
+
+Đảm bảo:
+
+* app/
+* components/
+* features/
+* hooks/
+* lib/
+* providers/
+* types/
+* utils/
+
+rõ ràng.
+
+Không tạo thư mục mới nếu không thật sự cần.
+
+---
+
+# GIAI ĐOẠN 6.17 - TEST
+
+Kiểm thử:
+
+✓ Cart
+
+✓ Checkout
+
+✓ Payment
+
+✓ Header
+
+✓ Sidebar
+
+✓ Dialog
+
+✓ Pagination
+
+✓ Forms
+
+✓ Search
+
+✓ CRUD
+
+✓ Loading
+
+✓ Empty State
+
+✓ Toast
+
+Đảm bảo:
+
+* Không thay đổi hành vi hệ thống.
+* Không phát sinh bug.
+* Giảm số lượng component trùng.
+* Giảm re-render không cần thiết.
+* Dễ bảo trì hơn.
+
+---
+
+# QUY TẮC
+
+* Không thay đổi giao diện.
+* Không thay đổi business logic.
+* Không thay đổi API contract.
+* Không đổi Database.
+* Không thêm thư viện mới nếu chức năng hiện tại đã đáp ứng.
+* Không refactor chỉ để "đẹp code"; chỉ refactor khi mang lại lợi ích rõ ràng.
+
+---
+
+# BÁO CÁO
+
+Sau khi hoàn thành hãy liệt kê:
+
+1. Các component đã được hợp nhất.
+2. Các hook mới hoặc đã tái sử dụng.
+3. Các component đã loại bỏ do trùng lặp.
+4. Các vị trí đã loại bỏ `router.refresh()`.
+5. Các state đã được đồng bộ.
+6. Các component được tối ưu hiệu năng.
+7. File frontend đã sửa.
+8. Kết quả:
+
+* `frontend npm run build`
+* `frontend npm run lint`
+
+9. So sánh trước và sau:
+
+* Số component trùng giảm bao nhiêu.
+* Số lần gọi API giảm bao nhiêu.
+* Số lần re-render giảm (nếu đo được).
+
+10. Xác nhận frontend đã có kiến trúc sạch, nhất quán, dễ mở rộng và sẵn sàng cho các giai đoạn hoàn thiện tiếp theo.

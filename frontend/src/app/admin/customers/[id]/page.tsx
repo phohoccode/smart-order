@@ -1,3 +1,4 @@
+import { ActionResultForm } from '@/components/shared/action-result-form';
 import { SubmitButton } from '@/components/shared/loading-button';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -26,11 +27,14 @@ export default async function AdminCustomerDetailPage({
     <div className="space-y-6">
       <PageHeader
         actions={
-          <form action={updateCustomerVipAction.bind(null, customer.id, !customer.isVip)}>
+          <ActionResultForm
+            action={updateCustomerVipAction.bind(null, customer.id, !customer.isVip)}
+            errorTitle="Không thể cập nhật khách hàng"
+          >
             <SubmitButton loadingText="Đang cập nhật..." type="submit" variant="outline">
               {customer.isVip ? 'Bỏ VIP' : 'Đánh dấu VIP'}
             </SubmitButton>
-          </form>
+          </ActionResultForm>
         }
         description="Review profile, addresses, and order history."
         title={customer.name}

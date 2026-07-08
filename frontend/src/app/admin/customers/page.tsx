@@ -3,6 +3,7 @@ import { Eye, UserRound } from "lucide-react";
 
 import { AdminCustomerFilterForm } from "@/components/admin/admin-filter-forms";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -94,12 +95,13 @@ export default async function AdminCustomerPage({
                       <Eye className="size-4" />
                       Xem
                     </Link>
-                    <form
+                    <ActionResultForm
                       action={updateCustomerVipAction.bind(
                         null,
                         customer.id,
                         !customer.isVip,
                       )}
+                      errorTitle="Không thể cập nhật khách hàng"
                     >
                       <SubmitButton
                         loadingText="Đang cập nhật..."
@@ -109,7 +111,7 @@ export default async function AdminCustomerPage({
                       >
                         {customer.isVip ? "Bỏ VIP" : "Đánh dấu VIP"}
                       </SubmitButton>
-                    </form>
+                    </ActionResultForm>
                   </div>
                 </td>
               </tr>

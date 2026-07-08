@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { BadgeCheck, Boxes, CircleDollarSign, FileText, Info, Save, Settings2, Star } from 'lucide-react';
 
 import { SubmitButton } from '@/components/shared/loading-button';
+import { ActionResultForm } from '@/components/shared/action-result-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { getLabel, productStatusLabel } from '@/constants/labels';
 import { ProductImageUpload } from './product-image-upload';
 import type { Category, Product } from './types';
+import type { ActionResult } from '@/lib/api-error';
 
 const productStatuses = ['ACTIVE', 'INACTIVE', 'OUT_OF_STOCK'] as const;
 
@@ -34,13 +36,18 @@ export function ProductForm({
 }: {
   categories: Category[];
   product?: Product;
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<ActionResult | void>;
 }) {
   const imageUrl = product?.images[0]?.imageUrl ?? '';
   const isEditing = Boolean(product);
 
   return (
-    <form action={action} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <ActionResultForm
+      action={action}
+      className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]"
+      errorTitle="Không thể lưu sản phẩm"
+      refreshOnSuccess={false}
+    >
       <div className="grid gap-6">
         <Card>
           <CardHeader className="border-b">
@@ -246,6 +253,6 @@ export function ProductForm({
           </CardContent>
         </Card>
       </aside>
-    </form>
+    </ActionResultForm>
   );
 }

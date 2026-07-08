@@ -18,7 +18,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/shared/loading-button";
-import type { ActionResult } from "@/lib/api-error";
+import {
+  getErrorMessage,
+  notifyAuthExpiredIfNeeded,
+  type ActionResult,
+} from "@/lib/api-error";
 
 type ConfirmDeleteDialogProps = {
   action?: (formData: FormData) => Promise<ActionResult | void> | ActionResult | void;
@@ -67,9 +71,7 @@ export function ConfirmDeleteDialog({
       if (successText) appToast.success(successText);
       setDialogOpen(false);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Không thể xoá dữ liệu.";
-      appToast.error(message);
+      appToast.error(getErrorMessage(error));
     } finally {
       setInternalLoading(false);
     }
@@ -94,7 +96,9 @@ export function ConfirmDeleteDialog({
               try {
                 const result = await action(formData);
                 if (result && !result.success) {
-                  appToast.error(result.error);
+                  if (!notifyAuthExpiredIfNeeded(result.statusCode, result.message)) {
+                    appToast.error(result.message);
+                  }
                   return;
                 }
                 if (result?.success && result.message) {
@@ -104,11 +108,7 @@ export function ConfirmDeleteDialog({
                 }
                 setDialogOpen(false);
               } catch (error) {
-                const message =
-                  error instanceof Error
-                    ? error.message
-                    : "Không thể xoá dữ liệu.";
-                appToast.error(message);
+                appToast.error(getErrorMessage(error));
               }
             }}
             className="space-y-4"

@@ -2,6 +2,7 @@ import { MapPin, Power, PowerOff, Trash2, Truck } from "lucide-react";
 
 import { AdminMainScrollGuard } from "@/components/admin/admin-main-scroll-guard";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { PageHeader } from "@/components/shared/page-header";
@@ -127,12 +128,13 @@ export default async function AdminDeliveryZonesPage({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                    <form
+                    <ActionResultForm
                       action={updateDeliveryZoneStatusAction.bind(
                         null,
                         zone.id,
                         !zone.isActive,
                       )}
+                      errorTitle="Không thể cập nhật khu vực giao hàng"
                     >
                       <SubmitButton
                         loadingText="Đang cập nhật..."
@@ -147,7 +149,7 @@ export default async function AdminDeliveryZonesPage({
                         )}
                         {zone.isActive ? "Tắt" : "Bật"}
                       </SubmitButton>
-                    </form>
+                    </ActionResultForm>
                     <ConfirmDeleteDialog
                       action={deleteDeliveryZoneAction.bind(null, zone.id)}
                       description="Bạn chắc chắn muốn xoá khu vực giao hàng này? Hành động này có thể ảnh hưởng đến địa chỉ và đơn hàng liên quan."

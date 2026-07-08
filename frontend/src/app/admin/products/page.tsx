@@ -2,6 +2,7 @@
 import { Edit, Package, Plus, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AdminProductFilterForm } from "@/components/admin/admin-filter-forms";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
@@ -105,12 +106,13 @@ export default async function ProductPage({
                       <Edit className="size-4" />
                       Sửa
                     </Link>
-                    <form
+                    <ActionResultForm
                       action={updateProductStatusAction.bind(
                         null,
                         product.id,
                         product.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
                       )}
+                      errorTitle="Không thể cập nhật sản phẩm"
                     >
                       <SubmitButton
                         loadingText="Đang cập nhật..."
@@ -120,7 +122,7 @@ export default async function ProductPage({
                       >
                         {product.status === "ACTIVE" ? "Tắt" : "Bật"}
                       </SubmitButton>
-                    </form>
+                    </ActionResultForm>
                     <ConfirmDeleteDialog
                       action={deleteProductAction.bind(null, product.id)}
                       description="Bạn có chắc chắn muốn xoá sản phẩm này không? Dữ liệu sẽ được ẩn khỏi hệ thống nhưng vẫn được lưu trong lịch sử."

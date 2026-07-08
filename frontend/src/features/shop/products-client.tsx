@@ -177,11 +177,8 @@ export function ProductClient({
     });
   }
 
-  async function toggleCart(
-    product: Product,
-    options: { throwOnError?: boolean } = {},
-  ) {
-    if (busyProductIds[product.id]) return;
+  async function toggleCart(product: Product) {
+    if (busyProductIds[product.id]) return false;
 
     const current = cartProduct[product.id];
     setBusyProductIds((value) => ({ ...value, [product.id]: true }));
@@ -203,7 +200,10 @@ export function ProductClient({
           appToast.success("Đã xoá sản phẩm khỏi giỏ hàng.");
         } catch (err) {
           setCartProduct(previous);
-          throw err;
+          const message = getErrorMessage(err);
+          setError(message);
+          appToast.error(message);
+          return false;
         }
       } else {
         const cart = await addToCartAction(product.id);
@@ -215,7 +215,7 @@ export function ProductClient({
       const message = getErrorMessage(err);
       setError(message);
       appToast.error(message);
-      if (options.throwOnError) throw err;
+      return false;
     } finally {
       setBusyProductIds((value) => {
         const next = { ...value };
@@ -223,6 +223,8 @@ export function ProductClient({
         return next;
       });
     }
+
+    return true;
   }
 
   return (
@@ -360,8 +362,8 @@ export function ProductClient({
         loadingText="Đang xoá..."
         onConfirm={async () => {
           if (!pendingRemoveProduct) return;
-          await toggleCart(pendingRemoveProduct, { throwOnError: true });
-          setPendingRemoveProduct(null);
+          const success = await toggleCart(pendingRemoveProduct);
+          if (success) setPendingRemoveProduct(null);
         }}
         onOpenChange={(open) => {
           if (!open) setPendingRemoveProduct(null);

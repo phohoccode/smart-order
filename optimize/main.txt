@@ -1,0 +1,14 @@
+| Giai đoạn | Nội dung                                                                                                  | Ưu tiên    |
+| --------- | --------------------------------------------------------------------------------------------------------- | ---------- |
+| 1         | Chuẩn hóa Error Handling (401/403/404/500), toast thay vì throw, Global Exception, Session Expired        | Rất cao    |
+| 2         | Chuẩn hóa Payment (PayOS thật, QR, checkoutUrl, webhook, success/cancel, polling)                         | Rất cao    |
+| 3         | Chuẩn hóa Checkout & Cart UX (optimistic update, badge, redirect, payment flow, promotion)                | Rất cao    |
+| 4         | Dọn UI/UX dư (`/history`, menu trùng, Provider Ref, payment method, footer, text English, mojibake)       | Cao        |
+| 5         | Chuẩn hóa API & Response (pagination, response envelope, error format, DTO, validation)                   | Cao        |
+| 6         | Refactor Frontend Architecture (Pagination dùng chung, ProductCard, hook, state, giảm `router.refresh()`) | Cao        |
+| 7         | Dọn Dead Code & Legacy (test-api, component không dùng, helper thừa, route thừa, field deprecated)        | Trung bình |
+| 8         | Security Hardening (refresh token, upload, middleware, RBAC, rate limit, auth flow)                       | Cao        |
+| 9         | Performance Optimization (Next/Image, cache, lazy load, polling, bundle, re-render)                       | Trung bình |
+| 10        | Hoàn thiện chức năng còn thiếu (Forgot Password, Review, Banner, Voucher, Variant, Topping...)            | Trung bình |
+| 11        | Testing & QA (unit, e2e, regression, manual checklist, fix warning)                                       | Cao        |
+| 12        | Production Ready (README, Swagger, `.env.example`, Docker, CI/CD, monitoring, logging, deployment)        | Cao        |

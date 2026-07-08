@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Loader2, Minus, Plus, ShoppingCart } from "lucide-react";
+import { getErrorMessage } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { addToCartAction, updateCartItemQuantityAction } from "./actions";
@@ -29,7 +30,7 @@ function findProductCartItem(cart: Cart | null | undefined, productId: string) {
 }
 
 function getCartErrorMessage(error: unknown) {
-  const rawMessage = error instanceof Error ? error.message : "";
+  const rawMessage = getErrorMessage(error);
 
   if (
     rawMessage.includes("Requested quantity exceeds stock") ||

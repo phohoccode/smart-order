@@ -17,6 +17,7 @@ export type ApiErrorKind =
   | "not_found"
   | "conflict"
   | "rate_limit"
+  | "timeout"
   | "server"
   | "network"
   | "unknown";
@@ -61,6 +62,7 @@ export function getApiErrorKind(status: number): ApiErrorKind {
   if (status === 404) return "not_found";
   if (status === 409) return "conflict";
   if (status === 429) return "rate_limit";
+  if (status === 408) return "timeout";
   if (status >= 500 && status <= 599) return "server";
   return "unknown";
 }
@@ -74,13 +76,15 @@ export function getDefaultApiErrorMessage(status: number) {
     case "forbidden":
       return "Bạn không có quyền thực hiện chức năng này.";
     case "not_found":
-      return "Không tìm thấy dữ liệu.";
+      return "Dữ liệu không tồn tại.";
     case "conflict":
-      return "Dữ liệu đã thay đổi. Vui lòng tải lại và thử lại.";
+      return "Dữ liệu đã tồn tại hoặc đã thay đổi. Vui lòng kiểm tra lại.";
     case "rate_limit":
       return "Bạn thao tác quá nhanh. Vui lòng thử lại sau.";
+    case "timeout":
+      return "Máy chủ phản hồi quá chậm. Vui lòng thử lại.";
     case "server":
-      return "Có lỗi xảy ra. Vui lòng thử lại.";
+      return "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.";
     default:
       return "Không thể thực hiện thao tác.";
   }
@@ -100,6 +104,7 @@ export function unwrapApiResponse<T>(payload: unknown): T {
 }
 
 export async function readApiResponse<T>(response: Response): Promise<T> {
+  if (response.status === 204) return undefined as T;
   const payload = (await response.json()) as unknown;
   return unwrapApiResponse<T>(payload);
 }
@@ -149,6 +154,20 @@ export async function createApiRequestError(response: Response) {
   );
 }
 
+function dispatchAuthExpired(message: string) {
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(
+    new CustomEvent("smartorder:auth-expired", {
+      detail: { message },
+    }),
+  );
+}
+
+function isTimeoutError(error: unknown) {
+  return error instanceof DOMException && error.name === "TimeoutError";
+}
+
 export async function apiFetchResult<T>(
   path: string,
   init?: RequestInit,
@@ -166,17 +185,13 @@ export async function apiFetchResult<T>(
       cache: "no-store",
       ...init,
       headers,
+      signal: init?.signal ?? AbortSignal.timeout(30_000),
     });
 
     if (!response.ok) {
       const error = await createApiRequestError(response);
-      if (typeof window !== "undefined" && error.status === 401) {
-        window.dispatchEvent(
-          new CustomEvent("smartorder:auth-expired", {
-            detail: { message: error.message },
-          }),
-        );
-      }
+      if (error.status === 401) dispatchAuthExpired(error.message);
+
       return {
         success: false,
         error,
@@ -204,20 +219,23 @@ export async function apiFetchResult<T>(
       };
     }
 
+    const timeout = isTimeoutError(error);
     const networkError = new ApiRequestError(
-      "Không thể kết nối đến máy chủ. Vui lòng thử lại.",
-      0,
+      timeout
+        ? getDefaultApiErrorMessage(408)
+        : "Không thể kết nối tới máy chủ. Vui lòng thử lại.",
+      timeout ? 408 : 0,
       error,
-      "network",
+      timeout ? "timeout" : "network",
     );
 
     return {
       success: false,
       error: networkError,
-      kind: "network",
+      kind: networkError.kind,
       message: networkError.message,
       payload: error,
-      status: 0,
+      status: networkError.status,
     };
   }
 }
@@ -245,11 +263,23 @@ export function normalizeApiMessage(message: string, status?: number) {
   }
 
   if (status === 404) {
-    return "Không tìm thấy dữ liệu.";
+    return "Dữ liệu không tồn tại.";
+  }
+
+  if (status === 409) {
+    return "Dữ liệu đã tồn tại hoặc đã thay đổi. Vui lòng kiểm tra lại.";
+  }
+
+  if (status === 429) {
+    return "Bạn thao tác quá nhanh. Vui lòng thử lại sau.";
+  }
+
+  if (status === 408) {
+    return getDefaultApiErrorMessage(408);
   }
 
   if (typeof status === "number" && status >= 500) {
-    return "Có lỗi xảy ra. Vui lòng thử lại.";
+    return "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.";
   }
 
   return trimmed || getDefaultApiErrorMessage(status ?? 0);
