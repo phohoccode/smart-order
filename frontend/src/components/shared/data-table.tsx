@@ -20,7 +20,7 @@ import { EmptyState } from './empty-state';
 export function DataTable<TData, TValue>({
   columns,
   data,
-  emptyTitle = 'No data',
+  emptyTitle = 'Không có dữ liệu',
 }: {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];

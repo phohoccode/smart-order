@@ -34,7 +34,7 @@ export default async function AdminPromotionsPage({
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              <th className="px-4 py-3">Code</th>
+              <th className="px-4 py-3">Mã</th>
               <th className="px-4 py-3">Giảm giá</th>
               <th className="px-4 py-3">Lượt dùng</th>
               <th className="px-4 py-3">Hiệu lực</th>

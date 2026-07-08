@@ -1,11 +1,11 @@
-import { AdminAttendanceFilterForm } from '@/components/admin/admin-filter-forms';
-import { PageHeader } from '@/components/shared/page-header';
-import { StatusBadge } from '@/components/shared/status-badge';
-import { attendanceStatusLabel, getLabel } from '@/constants/labels';
-import { getAttendances, getStaff } from '@/features/staff/api';
+import { AdminAttendanceFilterForm } from "@/components/admin/admin-filter-forms";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { attendanceStatusLabel, getLabel } from "@/constants/labels";
+import { getAttendances, getStaff } from "@/features/staff/api";
 
 function formatDateTime(value: string | null) {
-  return value ? new Date(value).toLocaleString() : '-';
+  return value ? new Date(value).toLocaleString("vi-VN") : "-";
 }
 
 export default async function AdminAttendancesPage({
@@ -21,9 +21,12 @@ export default async function AdminAttendancesPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Review check-in and check-out records for staff." title="Lịch sử chấm công" />
+      <PageHeader
+        description="Theo dõi lịch sử vào ca và ra ca của nhân viên."
+        title="Lịch sử chấm công"
+      />
       <AdminAttendanceFilterForm
-        initialStaffId={params.staffId ?? ''}
+        initialStaffId={params.staffId ?? ""}
         staff={staff}
       />
       <div className="overflow-hidden rounded-lg border">
@@ -42,19 +45,40 @@ export default async function AdminAttendancesPage({
             {attendances.map((attendance) => (
               <tr className="border-t" key={attendance.id}>
                 <td className="px-4 py-3">
-                  <div className="font-medium">{attendance.staff?.name ?? 'Unknown staff'}</div>
-                  <div className="text-xs text-muted-foreground">{attendance.staff?.email ?? attendance.staff?.phone ?? ''}</div>
+                  <div className="font-medium">
+                    {attendance.staff?.name ?? "Không rõ nhân viên"}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {attendance.staff?.email ?? attendance.staff?.phone ?? ""}
+                  </div>
                 </td>
-                <td className="px-4 py-3">{new Date(attendance.workDate).toLocaleDateString()}</td>
-                <td className="px-4 py-3">{formatDateTime(attendance.checkInAt)}</td>
-                <td className="px-4 py-3">{formatDateTime(attendance.checkOutAt)}</td>
-                <td className="px-4 py-3">{attendance.workingMinutes ?? '-'}</td>
-                <td className="px-4 py-3"><StatusBadge tone={attendance.status === 'CHECKED_OUT' ? 'success' : 'info'}>{getLabel(attendanceStatusLabel, attendance.status)}</StatusBadge></td>
+                <td className="px-4 py-3">
+                  {new Date(attendance.workDate).toLocaleDateString("vi-VN")}
+                </td>
+                <td className="px-4 py-3">
+                  {formatDateTime(attendance.checkInAt)}
+                </td>
+                <td className="px-4 py-3">
+                  {formatDateTime(attendance.checkOutAt)}
+                </td>
+                <td className="px-4 py-3">{attendance.workingMinutes ?? "-"}</td>
+                <td className="px-4 py-3">
+                  <StatusBadge
+                    tone={attendance.status === "CHECKED_OUT" ? "success" : "info"}
+                  >
+                    {getLabel(attendanceStatusLabel, attendance.status)}
+                  </StatusBadge>
+                </td>
               </tr>
             ))}
             {!attendances.length ? (
               <tr>
-                <td className="px-4 py-10 text-center text-muted-foreground" colSpan={6}>Chưa có bản ghi chấm công.</td>
+                <td
+                  className="px-4 py-10 text-center text-muted-foreground"
+                  colSpan={6}
+                >
+                  Chưa có bản ghi chấm công.
+                </td>
               </tr>
             ) : null}
           </tbody>

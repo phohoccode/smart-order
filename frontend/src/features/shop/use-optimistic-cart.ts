@@ -37,7 +37,11 @@ function emitCartUpdated(cart: Cart) {
 function getCartErrorMessage(error: unknown) {
   const message = getErrorMessage(error);
 
-  if (message.includes("tồn kho") || message.includes("vượt quá")) {
+  if (
+    message.includes("tồn kho") ||
+    message.includes("vượt quá") ||
+    message.includes("exceeds stock")
+  ) {
     return "Số lượng sản phẩm đã thay đổi.";
   }
 
@@ -67,7 +71,9 @@ export function useOptimisticCart(initialCart: Cart) {
       const currentCart = cartRef.current;
       const nextItems = confirmedItem
         ? currentCart.items.map((item) =>
-            item.id === itemId ? { ...item, quantity: confirmedItem.quantity } : item,
+            item.id === itemId
+              ? { ...item, quantity: confirmedItem.quantity }
+              : item,
           )
         : currentCart.items.filter((item) => item.id !== itemId);
 

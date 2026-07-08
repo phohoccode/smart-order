@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import {
   Bot,
   ClipboardList,
-  History,
   LogIn,
   ShoppingBag,
   ShoppingCart,
@@ -19,8 +18,7 @@ import { AccountMenu } from "./account-menu";
 const customerNavProduct = [
   { label: "Sản phẩm", href: "/products", icon: ShoppingBag },
   { label: "Giỏ hàng", href: "/cart", icon: ShoppingCart },
-  { label: "Đơn hàng", href: "/orders", icon: ClipboardList },
-  { label: "Lịch sử", href: "/history", icon: History },
+  { label: "Đơn hàng của tôi", href: "/orders", icon: ClipboardList },
   { label: "Hồ sơ", href: "/profile", icon: UserRound },
 ];
 

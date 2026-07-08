@@ -25,7 +25,9 @@ import {
 } from "@/lib/api-error";
 
 type ConfirmDeleteDialogProps = {
-  action?: (formData: FormData) => Promise<ActionResult | void> | ActionResult | void;
+  action?: (
+    formData: FormData,
+  ) => Promise<ActionResult | void> | ActionResult | void;
   cancelText?: string;
   confirmText?: string;
   description?: ReactNode;

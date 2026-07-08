@@ -1,7 +1,8 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Edit, Package, Plus, Trash2 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { AdminPagination } from "@/components/admin/admin-pagination";
 import { AdminProductFilterForm } from "@/components/admin/admin-filter-forms";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { PageHeader } from "@/components/shared/page-header";
@@ -39,8 +40,6 @@ export default async function ProductPage({
     getCategories(),
     getProducts(params),
   ]);
-
-  const page = products.meta.page;
 
   return (
     <div className="space-y-6">
@@ -86,7 +85,7 @@ export default async function ProductPage({
                 </td>
                 <td className="px-4 py-3">{product.category.name}</td>
                 <td className="px-4 py-3">
-                  {Number(product.price).toLocaleString()} VND
+                  {Number(product.price).toLocaleString("vi-VN")} VND
                 </td>
                 <td className="px-4 py-3">{product.stock}</td>
                 <td className="px-4 py-3">
@@ -144,39 +143,21 @@ export default async function ProductPage({
                   className="px-4 py-10 text-center text-muted-foreground"
                   colSpan={6}
                 >
-                  No products found.
+                  Không tìm thấy sản phẩm.
                 </td>
               </tr>
             ) : null}
           </tbody>
         </table>
       </div>
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>
-          Page {products.meta.page} of {Math.max(products.meta.totalPages, 1)} -{" "}
-          {products.meta.total} products
-        </span>
-        <div className="flex gap-2">
-          <Link
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-            href={{
-              pathname: "/admin/products",
-              query: { ...params, page: String(Math.max(1, page - 1)) },
-            }}
-          >
-            Trước
-          </Link>
-          <Link
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-            href={{
-              pathname: "/admin/products",
-              query: { ...params, page: String(page + 1) },
-            }}
-          >
-            Tiếp
-          </Link>
-        </div>
-      </div>
+      <AdminPagination
+        itemLabel="sản phẩm"
+        limit={products.meta.limit}
+        limitOptions={[10, 20, 50]}
+        page={products.meta.page}
+        total={products.meta.total}
+        totalPages={products.meta.totalPages}
+      />
     </div>
   );
 }

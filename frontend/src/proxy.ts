@@ -14,7 +14,6 @@ const routePolicies: RoutePolicy[] = [
   { prefix: '/cart', roles: ['CUSTOMER'] },
   { prefix: '/checkout', roles: ['CUSTOMER'] },
   { prefix: '/orders', roles: ['CUSTOMER'] },
-  { prefix: '/history', roles: ['CUSTOMER'] },
   { prefix: '/profile', roles: ['CUSTOMER'] },
   { prefix: '/ai' },
 ];
@@ -51,7 +50,6 @@ export const config = {
     '/cart/:path*',
     '/checkout/:path*',
     '/orders/:path*',
-    '/history/:path*',
     '/profile/:path*',
     '/ai/:path*',
   ],

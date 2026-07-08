@@ -1,8 +1,7 @@
-﻿'use server';
+"use server";
 
-import { randomUUID } from 'node:crypto';
-import { cookies } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
 import {
   addProductToCart,
   CART_SESSION_COOKIE,
@@ -10,7 +9,7 @@ import {
   getCurrentCart,
   removeProductFromCart,
   updateCartQuantity,
-} from '@/services/cart.service';
+} from "@/services/cart.service";
 
 async function ensureCartSessionId() {
   const cookieStore = await cookies();
@@ -21,8 +20,8 @@ async function ensureCartSessionId() {
   const sessionId = randomUUID();
   cookieStore.set(CART_SESSION_COOKIE, sessionId, {
     httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
+    sameSite: "lax",
+    path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
 
@@ -31,42 +30,42 @@ async function ensureCartSessionId() {
 
 export async function addToCartAction(productId: string, formData?: FormData) {
   const sessionId = await ensureCartSessionId();
-  const quantity = Number(formData?.get('quantity') ?? 1);
-  const cart = await addProductToCart(productId, Number.isFinite(quantity) && quantity > 0 ? quantity : 1, sessionId);
-  revalidatePath('/products');
-  revalidatePath('/cart');
-  return cart;
+  const quantity = Number(formData?.get("quantity") ?? 1);
+
+  return addProductToCart(
+    productId,
+    Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+    sessionId,
+  );
 }
 
 export async function getCartAction() {
   return getCurrentCart();
 }
 
-export async function updateCartItemQuantityAction(itemId: string, quantity: number) {
-  const cart = await updateCartQuantity(itemId, quantity);
-  return cart;
+export async function updateCartItemQuantityAction(
+  itemId: string,
+  quantity: number,
+) {
+  return updateCartQuantity(itemId, quantity);
 }
 
 export async function removeCartItemAction(itemId: string) {
-  const cart = await removeProductFromCart(itemId);
-  revalidatePath('/products');
-  revalidatePath('/cart');
-  return cart;
+  return removeProductFromCart(itemId);
 }
 
 export async function clearCartAction() {
-  const cart = await clearCurrentCart();
-  revalidatePath('/products');
-  revalidatePath('/cart');
-  return cart;
+  return clearCurrentCart();
 }
-
-
 
 export async function addToCartFormAction(productId: string, formData?: FormData) {
   await addToCartAction(productId, formData);
 }
-export async function updateCartItemQuantityFormAction(itemId: string, quantity: number) {
+
+export async function updateCartItemQuantityFormAction(
+  itemId: string,
+  quantity: number,
+) {
   await updateCartItemQuantityAction(itemId, quantity);
 }
 
@@ -77,5 +76,3 @@ export async function removeCartItemFormAction(itemId: string) {
 export async function clearCartFormAction() {
   await clearCartAction();
 }
-
-

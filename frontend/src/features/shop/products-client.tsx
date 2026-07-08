@@ -15,7 +15,6 @@ import {
   Search,
   ShoppingCart,
   Tag,
-  Trash2,
 } from "lucide-react";
 import { appToast } from "@/lib/toast";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
@@ -48,6 +47,24 @@ function emitCartUpdated(cart: Cart) {
   window.dispatchEvent(
     new CustomEvent("smartorder:cart-updated", {
       detail: getCartUpdatedEventDetail(cart),
+    }),
+  );
+}
+
+function emitCartProductStateUpdated(cartProduct: CartProductState) {
+  const cartItemCount = Object.keys(cartProduct).length;
+  const cartTotalQuantity = Object.values(cartProduct).reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+
+  window.dispatchEvent(
+    new CustomEvent("smartorder:cart-updated", {
+      detail: {
+        itemCount: cartItemCount,
+        cartItemCount,
+        cartTotalQuantity,
+      },
     }),
   );
 }
@@ -181,17 +198,16 @@ export function ProductClient({
     if (busyProductIds[product.id]) return false;
 
     const current = cartProduct[product.id];
+    const previous = cartProduct;
     setBusyProductIds((value) => ({ ...value, [product.id]: true }));
     setError(null);
 
     try {
       if (current) {
-        const previous = cartProduct;
-        setCartProduct((value) => {
-          const next = { ...value };
-          delete next[product.id];
-          return next;
-        });
+        const next = { ...cartProduct };
+        delete next[product.id];
+        setCartProduct(next);
+        emitCartProductStateUpdated(next);
 
         try {
           const cart = await removeCartItemAction(current.itemId);
@@ -200,18 +216,28 @@ export function ProductClient({
           appToast.success("Đã xoá sản phẩm khỏi giỏ hàng.");
         } catch (err) {
           setCartProduct(previous);
+          emitCartProductStateUpdated(previous);
           const message = getErrorMessage(err);
           setError(message);
           appToast.error(message);
           return false;
         }
       } else {
+        const next = {
+          ...cartProduct,
+          [product.id]: { itemId: `pending:${product.id}`, quantity: 1 },
+        };
+        setCartProduct(next);
+        emitCartProductStateUpdated(next);
+
         const cart = await addToCartAction(product.id);
         setCartProduct(mapCartProduct(cart));
         emitCartUpdated(cart);
         appToast.success("Đã thêm sản phẩm vào giỏ hàng.");
       }
     } catch (err) {
+      setCartProduct(previous);
+      emitCartProductStateUpdated(previous);
       const message = getErrorMessage(err);
       setError(message);
       appToast.error(message);
@@ -331,6 +357,7 @@ export function ProductClient({
               inCart={cartProductIds.has(product.id)}
               isBusy={Boolean(busyProductIds[product.id])}
               key={product.id}
+              cartQuantity={cartProduct[product.id]?.quantity ?? 0}
               orderingDisabledReason={orderingDisabledReason}
               onRequestRemove={setPendingRemoveProduct}
               onToggleCart={toggleCart}
@@ -387,6 +414,7 @@ export function ProductClient({
 }
 
 export function ProductCard({
+  cartQuantity,
   inCart,
   isBusy,
   onRequestRemove,
@@ -394,6 +422,7 @@ export function ProductCard({
   orderingDisabledReason,
   product,
 }: {
+  cartQuantity: number;
   inCart: boolean;
   isBusy: boolean;
   orderingDisabledReason?: string | null;
@@ -455,7 +484,7 @@ export function ProductCard({
             {Number(product.price).toLocaleString()} VND
           </div>
           <Button
-            className="min-w-24"
+            className="min-w-28"
             disabled={!isAvailable || isBusy || addDisabled}
             onClick={() => {
               if (inCart) {
@@ -465,18 +494,28 @@ export function ProductCard({
               onToggleCart(product);
             }}
             size="sm"
-            title={addDisabled ? orderingDisabledReason ?? undefined : undefined}
+            title={
+              inCart
+                ? "Bấm để xoá khỏi giỏ hàng"
+                : addDisabled
+                  ? orderingDisabledReason ?? undefined
+                  : undefined
+            }
             type="button"
             variant={inCart ? "outline" : "default"}
           >
             {isBusy ? (
               <Loader2 className="size-4 animate-spin" />
             ) : inCart ? (
-              <Trash2 className="size-4" />
+              <CheckCircle className="size-4" />
             ) : (
               <ShoppingCart className="size-4" />
             )}
-            {inCart ? "Xoá" : addDisabled ? "Tạm dừng" : "Thêm"}
+            {inCart
+              ? `Trong giỏ (${cartQuantity.toLocaleString("vi-VN")})`
+              : addDisabled
+                ? "Tạm dừng"
+                : "Thêm"}
           </Button>
         </div>
         <Link

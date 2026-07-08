@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
 import {
-  History,
   LayoutDashboard,
   LogOut,
   PackageCheck,
@@ -92,10 +91,6 @@ export function AccountMenu() {
         <DropdownMenuItem render={<Link href="/orders" />}>
           <PackageCheck className="size-4" />
           Đơn hàng của tôi
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/history" />}>
-          <History className="size-4" />
-          Lịch sử mua hàng
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/cart" />}>
           <ShoppingCart className="size-4" />

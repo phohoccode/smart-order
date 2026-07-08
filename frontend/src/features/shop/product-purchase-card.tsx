@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Loader2, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
 import { addToCartAction, updateCartItemQuantityAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
 import type { Cart, CartItem, Product } from "./types";
@@ -102,15 +102,18 @@ export function ProductPurchaseCard({
   function submitCartQuantity() {
     if (!canSubmit || isPending) return;
 
+    const previousCartItem = currentCartItem;
+
+    if (currentCartItem) {
+      setCurrentCartItem({ ...currentCartItem, quantity });
+    }
+
     startTransition(async () => {
       try {
         let cart: Cart;
 
-        if (currentCartItem) {
-          cart = await updateCartItemQuantityAction(
-            currentCartItem.id,
-            quantity,
-          );
+        if (previousCartItem) {
+          cart = await updateCartItemQuantityAction(previousCartItem.id, quantity);
           appToast.success("Đã cập nhật số lượng");
         } else {
           const formData = new FormData();
@@ -124,6 +127,8 @@ export function ProductPurchaseCard({
         setQuantity(clampQuantity(nextCartItem?.quantity ?? 1, stock));
         emitCartUpdated(cart);
       } catch (error) {
+        setCurrentCartItem(previousCartItem);
+        setQuantity(clampQuantity(previousCartItem?.quantity ?? quantity, stock));
         appToast.error(getCartErrorMessage(error));
       }
     });
@@ -170,7 +175,9 @@ export function ProductPurchaseCard({
         </div>
         <p
           className={
-            canSubmit ? "text-xs text-muted-foreground" : "text-sm font-medium text-destructive"
+            canSubmit
+              ? "text-xs text-muted-foreground"
+              : "text-sm font-medium text-destructive"
           }
         >
           {helperText}

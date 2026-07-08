@@ -55,7 +55,7 @@ export function CartClient({
               description="Bạn có chắc chắn muốn xoá toàn bộ giỏ hàng không?"
               loadingText="Đang xoá..."
               onConfirm={clearCart}
-              successText="Đã xoá toàn bộ giỏ hàng."
+              successText={null}
               title="Xác nhận xoá"
               trigger={
                 <Button type="button" variant="outline">
@@ -167,7 +167,7 @@ export function CartClient({
                       description="Bạn có chắc chắn muốn xoá sản phẩm này khỏi giỏ hàng không?"
                       loadingText="Đang xoá..."
                       onConfirm={() => removeItem(item.id)}
-                      successText="Đã xoá sản phẩm khỏi giỏ hàng."
+                      successText={null}
                       title="Xác nhận xoá"
                       trigger={
                         <Button size="sm" type="button" variant="outline">

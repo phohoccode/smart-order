@@ -41,7 +41,7 @@ export function OrderTable({
       <table className="w-full min-w-225 text-sm">
         <thead className="bg-muted/60 text-left">
           <tr>
-            <th className="px-4 py-3 font-medium">Code</th>
+            <th className="px-4 py-3 font-medium">Mã đơn</th>
             {showCustomer ? (
               <th className="px-4 py-3 font-medium">Khách hàng</th>
             ) : null}
