@@ -230,6 +230,22 @@ export class PaymentsService {
       throw new BadRequestException('Payment amount does not match.');
     }
 
+    if (webhookData.reference) {
+      const existingReference = await this.prisma.payment.findFirst({
+        where: {
+          transactionId: webhookData.reference,
+          id: { not: payment.id },
+        },
+        select: { id: true },
+      });
+
+      if (existingReference) {
+        throw new BadRequestException(
+          'Payment reference has already been used.',
+        );
+      }
+    }
+
     if (payment.status === PaymentStatus.PAID) {
       return this.findPayment(payment.id);
     }
@@ -246,7 +262,7 @@ export class PaymentsService {
         data: {
           paymentId: payment.id,
           eventType: 'PAYOS_WEBHOOK_IGNORED_CANCELLED_ORDER',
-          payload: this.toJson(dto),
+          payload: this.sanitizeWebhookPayload(dto),
         },
       });
       return this.findPayment(payment.id);
@@ -269,7 +285,7 @@ export class PaymentsService {
           data: {
             paymentId: currentPayment.id,
             eventType: `PAYOS_WEBHOOK_DUPLICATE_${nextStatus}`,
-            payload: this.toJson(dto),
+            payload: this.sanitizeWebhookPayload(dto),
           },
         });
         return currentPayment;
@@ -283,11 +299,11 @@ export class PaymentsService {
           paidAt:
             nextStatus === PaymentStatus.PAID ? new Date() : payment.paidAt,
           providerResponse: this.toJson(webhookData),
-          providerRaw: this.toJson(dto),
+          providerRaw: this.sanitizeWebhookPayload(dto),
           logs: {
             create: {
               eventType: `PAYOS_WEBHOOK_${nextStatus}`,
-              payload: this.toJson(dto),
+              payload: this.sanitizeWebhookPayload(dto),
             },
           },
         },
@@ -531,5 +547,11 @@ export class PaymentsService {
 
   private toJson(value: unknown) {
     return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+  }
+
+  private sanitizeWebhookPayload(dto: PayosWebhookDto) {
+    const safePayload: Partial<PayosWebhookDto> = { ...dto };
+    delete safePayload.signature;
+    return this.toJson(safePayload);
   }
 }

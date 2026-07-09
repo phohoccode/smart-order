@@ -22,9 +22,19 @@ export default withAuth(
   function middleware(request) {
     const { pathname } = request.nextUrl;
     const role = request.nextauth.token?.role as UserRole | undefined;
+    const authError = request.nextauth.token?.authError;
     const matchedRoute = routePolicies.find((route) =>
       pathname.startsWith(route.prefix),
     );
+
+    if (authError) {
+      const redirectUrl = new URL('/login', request.url);
+      redirectUrl.searchParams.set(
+        'callbackUrl',
+        `${request.nextUrl.pathname}${request.nextUrl.search}`,
+      );
+      return NextResponse.redirect(redirectUrl);
+    }
 
     if (matchedRoute?.roles && (!role || !matchedRoute.roles.includes(role))) {
       const redirectUrl = new URL(role ? roleHomePath[role] : '/login', request.url);
@@ -35,7 +45,7 @@ export default withAuth(
   },
   {
     callbacks: {
-      authorized: ({ token }) => Boolean(token),
+      authorized: ({ token }) => Boolean(token && !token.authError),
     },
     pages: {
       signIn: '/login',

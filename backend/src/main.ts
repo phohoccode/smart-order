@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
@@ -13,6 +14,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
   const isProduction = configService.get<string>('NODE_ENV') === 'production';
+  const frontendUrls = getAllowedOrigins(configService);
+  const expressApp = app.getHttpAdapter().getInstance() as {
+    disable?: (setting: string) => void;
+  };
+
+  expressApp.disable?.('x-powered-by');
 
   app.use(
     helmet({
@@ -21,6 +28,7 @@ async function bootstrap() {
             directives: {
               defaultSrc: ["'self'"],
               baseUri: ["'self'"],
+              connectSrc: ["'self'", ...frontendUrls],
               frameAncestors: ["'none'"],
               imgSrc: ["'self'", 'data:', 'https:'],
               objectSrc: ["'none'"],
@@ -29,6 +37,8 @@ async function bootstrap() {
             },
           }
         : false,
+      crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin' },
       crossOriginResourcePolicy: { policy: 'cross-origin' },
       hsts: isProduction
         ? {
@@ -37,23 +47,21 @@ async function bootstrap() {
             preload: false,
           }
         : false,
+      permittedCrossDomainPolicies: { permittedPolicies: 'none' },
       referrerPolicy: { policy: 'no-referrer' },
     }),
   );
 
-  const allowedOrigins = (
-    configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000'
-  )
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  if (isProduction && allowedOrigins.includes('*')) {
-    throw new Error('FRONTEND_URL must not contain * in production.');
-  }
+  app.use((_request: Request, response: Response, next: NextFunction) => {
+    response.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), payment=(), usb=(), browsing-topics=()',
+    );
+    next();
+  });
 
   app.enableCors({
-    origin: allowedOrigins,
+    origin: frontendUrls,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Requested-With'],
@@ -72,9 +80,29 @@ async function bootstrap() {
 
   const enableSwagger =
     configService.get<string>('ENABLE_SWAGGER') === 'true' ||
-    configService.get<string>('NODE_ENV') !== 'production';
+    (!isProduction && configService.get<string>('ENABLE_SWAGGER') !== 'false');
 
   if (enableSwagger) {
+    if (isProduction) {
+      const swaggerUser = normalizeConfig(
+        configService.get<string>('SWAGGER_USER'),
+      );
+      const swaggerPassword = normalizeConfig(
+        configService.get<string>('SWAGGER_PASSWORD'),
+      );
+
+      if (!swaggerUser || !swaggerPassword) {
+        throw new Error(
+          'SWAGGER_USER and SWAGGER_PASSWORD are required when ENABLE_SWAGGER=true in production.',
+        );
+      }
+
+      app.use(
+        ['/api/docs', '/api/docs-json'],
+        createBasicAuthMiddleware(swaggerUser, swaggerPassword),
+      );
+    }
+
     const swaggerConfig = new DocumentBuilder()
       .setTitle('SmartOrder API')
       .setDescription(
@@ -98,12 +126,55 @@ async function bootstrap() {
 
     SwaggerModule.setup('api/docs', app, document, {
       swaggerOptions: {
-        persistAuthorization: true,
+        persistAuthorization: !isProduction,
       },
     });
   }
 
   await app.listen(configService.get<string>('PORT') ?? 3001);
+}
+
+function getAllowedOrigins(configService: ConfigService) {
+  const isProduction = configService.get<string>('NODE_ENV') === 'production';
+  const allowedOrigins = (
+    configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (isProduction && (!allowedOrigins.length || allowedOrigins.includes('*'))) {
+    throw new Error('FRONTEND_URL must contain explicit origins in production.');
+  }
+
+  return allowedOrigins;
+}
+
+function createBasicAuthMiddleware(username: string, password: string) {
+  return (request: Request, response: Response, next: NextFunction) => {
+    const header = request.headers.authorization;
+    const unauthorized = () => {
+      response.setHeader('WWW-Authenticate', 'Basic realm="SmartOrder API"');
+      response.status(401).send('Authentication required');
+    };
+
+    if (!header?.startsWith('Basic ')) {
+      unauthorized();
+      return;
+    }
+
+    const credentials = Buffer.from(header.slice(6), 'base64')
+      .toString('utf8')
+      .split(':');
+    const [inputUser, inputPassword] = credentials;
+
+    if (inputUser !== username || inputPassword !== password) {
+      unauthorized();
+      return;
+    }
+
+    next();
+  };
 }
 
 function flattenValidationErrors(errors: ValidationError[]) {
@@ -120,6 +191,10 @@ function flattenValidationErrors(errors: ValidationError[]) {
   }
 
   return messages.length ? messages : ['Dữ liệu không hợp lệ.'];
+}
+
+function normalizeConfig(value?: string) {
+  return value?.trim().replace(/^["']|["']$/g, '') || undefined;
 }
 
 void bootstrap();

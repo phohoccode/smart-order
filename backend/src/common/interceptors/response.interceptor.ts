@@ -33,6 +33,7 @@ const SENSITIVE_KEYS = new Set([
   'tokenHash',
   'googleAccessToken',
   'secret',
+  'checksum',
   'otp',
   'resetToken',
 ]);

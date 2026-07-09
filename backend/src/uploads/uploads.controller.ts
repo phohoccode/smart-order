@@ -6,10 +6,11 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
-import { extname } from 'node:path';
+import { basename, extname } from 'node:path';
 import { UserRole } from '@prisma/client';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -49,11 +50,38 @@ function hasAllowedImageSignature(file: Express.Multer.File) {
   return false;
 }
 
+function hasSafeOriginalName(originalName: string) {
+  const normalizedName = basename(originalName).normalize('NFKC');
+  const extension = extname(normalizedName).toLowerCase();
+  const nameWithoutExtension = normalizedName.slice(0, -extension.length);
+
+  return (
+    normalizedName.length > 0 &&
+    normalizedName.length <= 120 &&
+    normalizedName === originalName &&
+    allowedExtensions.has(extension) &&
+    !nameWithoutExtension.includes('.') &&
+    !/[\\/<>:"|?*\u0000-\u001f]/u.test(normalizedName)
+  );
+}
+
 @Controller('uploads')
+@ApiTags('Uploads')
 export class UploadsController {
   constructor(private readonly r2Service: R2Service) {}
 
   @Post('product-images')
+  @ApiBearerAuth('access-token')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', format: 'binary' },
+      },
+      required: ['file'],
+    },
+  })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
@@ -67,11 +95,12 @@ export class UploadsController {
 
         if (
           !allowedMimeTypes.has(file.mimetype) ||
-          !allowedExtensions.has(extension)
+          !allowedExtensions.has(extension) ||
+          !hasSafeOriginalName(file.originalname)
         ) {
           callback(
             new BadRequestException(
-              'Chỉ cho phép tải lên ảnh jpg, jpeg, png hoặc webp.',
+              'Chỉ cho phép tải lên ảnh jpg, jpeg, png hoặc webp hợp lệ.',
             ),
             false,
           );
