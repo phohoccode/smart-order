@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useState } from "react";
 import { LocateFixed, Save, Send } from "lucide-react";
 
 import { LoadingButton, SubmitButton } from "@/components/shared/loading-button";
@@ -9,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { geocodeAddress } from "@/features/locations/api";
+import { useActionResultToast } from "@/hooks/use-action-result-toast";
 import type { ActionResult } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,6 @@ export function DeliveryZoneForm({
   className?: string;
   zone?: DeliveryZone;
 }) {
-  const router = useRouter();
   const [state, formAction] = useActionState(action, null);
   const fieldId = (name: string) => (zone ? `${name}-${zone.id}` : name);
   const [centerAddress, setCenterAddress] = useState(
@@ -35,18 +34,10 @@ export function DeliveryZoneForm({
   const [latitude, setLatitude] = useState(zone?.latitude ?? "");
   const [longitude, setLongitude] = useState(zone?.longitude ?? "");
   const [isGeocoding, setIsGeocoding] = useState(false);
-
-  useEffect(() => {
-    if (!state) return;
-
-    if (state.success) {
-      appToast.success(state.message || "Đã lưu khu vực giao hàng.");
-      router.refresh();
-      return;
-    }
-
-    appToast.error("Không thể lưu khu vực giao hàng", state.error);
-  }, [router, state]);
+  useActionResultToast(state, {
+    errorTitle: "Không thể lưu khu vực giao hàng",
+    successMessage: "Đã lưu khu vực giao hàng.",
+  });
 
   async function handleGeocode() {
     const address = centerAddress.trim();
