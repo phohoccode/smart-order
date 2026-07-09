@@ -98,6 +98,8 @@ model User {
   handledOrders        Order[]               @relation("StaffOrders")
   reviews              Review[]
   carts                Cart[]
+  favorites            Favorite[]
+  notifications        Notification[]
   auditLogs            AuditLog[]
   userPermissions      UserPermission[]
   promotionUsages      PromotionUsage[]
@@ -294,6 +296,7 @@ model Product {
   cartItems  CartItem[]
   orderItems OrderItem[]
   reviews    Review[]
+  favorites  Favorite[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -304,6 +307,61 @@ model Product {
   @@index([isFeatured])
   @@index([status, deletedAt, categoryId, isFeatured, createdAt])
   @@map("products")
+}
+
+model Banner {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  imageUrl    String
+  linkUrl     String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([isActive])
+  @@index([sortOrder])
+  @@index([startsAt, endsAt])
+  @@map("banners")
+}
+
+model Favorite {
+  id         String  @id @default(cuid())
+  customer   User    @relation(fields: [customerId], references: [id])
+  customerId String
+  product    Product @relation(fields: [productId], references: [id])
+  productId  String
+
+  createdAt DateTime @default(now())
+
+  @@unique([customerId, productId])
+  @@index([productId])
+  @@map("favorites")
+}
+
+model Notification {
+  id      String    @id @default(cuid())
+  user    User?     @relation(fields: [userId], references: [id])
+  userId  String?
+  role    UserRole?
+  title   String
+  message String    @db.Text
+  type    String    @default("INFO")
+  linkUrl String?
+  readAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([role])
+  @@index([readAt])
+  @@index([createdAt])
+  @@map("notifications")
 }
 
 model ProductImage {

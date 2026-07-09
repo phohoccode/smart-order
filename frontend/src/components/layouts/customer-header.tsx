@@ -6,7 +6,9 @@ import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import {
   Bot,
+  Bell,
   ClipboardList,
+  Heart,
   LogIn,
   ShoppingBag,
   ShoppingCart,
@@ -17,8 +19,10 @@ import { AccountMenu } from "./account-menu";
 
 const customerNavProduct = [
   { label: "Sản phẩm", href: "/products", icon: ShoppingBag },
+  { label: "Yêu thích", href: "/favorites", icon: Heart },
   { label: "Giỏ hàng", href: "/cart", icon: ShoppingCart },
   { label: "Đơn hàng của tôi", href: "/orders", icon: ClipboardList },
+  { label: "Thông báo", href: "/notifications", icon: Bell },
   { label: "Hồ sơ", href: "/profile", icon: UserRound },
 ];
 

@@ -3,19 +3,66 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bot, ClipboardList, ShoppingBag, ShoppingCart, UserRound } from "lucide-react";
+import {
+  Bell,
+  Bot,
+  ClipboardList,
+  Heart,
+  ShoppingBag,
+  ShoppingCart,
+  UserRound,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const bottomNavItems = [
-  { label: "Sản phẩm", href: "/products", icon: ShoppingBag, activePrefixes: ["/products"] },
-  { label: "Giỏ hàng", href: "/cart", icon: ShoppingCart, activePrefixes: ["/cart"] },
-  { label: "Đơn hàng", href: "/orders", icon: ClipboardList, activePrefixes: ["/orders"] },
-  { label: "AI", href: "/ai", icon: Bot, activePrefixes: ["/ai", "/ai-recommend"] },
-  { label: "Hồ sơ", href: "/profile", icon: UserRound, activePrefixes: ["/profile"] },
+  {
+    label: "Sản phẩm",
+    href: "/products",
+    icon: ShoppingBag,
+    activePrefixes: ["/products"],
+  },
+  {
+    label: "Yêu thích",
+    href: "/favorites",
+    icon: Heart,
+    activePrefixes: ["/favorites"],
+  },
+  {
+    label: "Giỏ hàng",
+    href: "/cart",
+    icon: ShoppingCart,
+    activePrefixes: ["/cart"],
+  },
+  {
+    label: "Đơn hàng",
+    href: "/orders",
+    icon: ClipboardList,
+    activePrefixes: ["/orders"],
+  },
+  {
+    label: "Thông báo",
+    href: "/notifications",
+    icon: Bell,
+    activePrefixes: ["/notifications"],
+  },
+  {
+    label: "AI",
+    href: "/ai",
+    icon: Bot,
+    activePrefixes: ["/ai", "/ai-recommend"],
+  },
+  {
+    label: "Hồ sơ",
+    href: "/profile",
+    icon: UserRound,
+    activePrefixes: ["/profile"],
+  },
 ];
 
 function isItemActive(pathname: string, prefixes: string[]) {
-  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return prefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 export function CustomerBottomNav({
@@ -44,12 +91,18 @@ export function CustomerBottomNav({
     }
 
     window.addEventListener("smartorder:cart-updated", handleCartUpdated);
-    return () => window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
+    return () =>
+      window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
   }, []);
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 shadow-[0_-8px_24px_rgba(28,25,23,0.08)] backdrop-blur md:hidden">
-      <div className={cn("mx-auto grid max-w-lg gap-1", aiEnabled ? "grid-cols-5" : "grid-cols-4")}>
+      <div
+        className="mx-auto grid max-w-lg gap-1"
+        style={{
+          gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
+        }}
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = isItemActive(pathname, item.activePrefixes);
@@ -60,13 +113,19 @@ export function CustomerBottomNav({
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-                isActive && "bg-accent text-primary shadow-sm shadow-primary/10",
+                isActive &&
+                  "bg-accent text-primary shadow-sm shadow-primary/10",
               )}
               href={item.href}
               key={item.href}
             >
               <span className="relative">
-                <Icon className={cn("size-5", isActive ? "text-primary" : "text-muted-foreground")} />
+                <Icon
+                  className={cn(
+                    "size-5",
+                    isActive ? "text-primary" : "text-muted-foreground",
+                  )}
+                />
                 {isCart && cartItemCount > 0 ? (
                   <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
                     {cartItemCount > 99 ? "99+" : cartItemCount}

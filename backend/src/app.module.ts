@@ -9,12 +9,15 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AttendancesModule } from './attendances/attendances.module';
 import { AuthModule } from './auth/auth.module';
+import { BannersModule } from './banners/banners.module';
 import { CartsModule } from './carts/carts.module';
 import { CategoriesModule } from './categories/categories.module';
 import { CustomersModule } from './customers/customers.module';
 import { DeliveryZonesModule } from './delivery-zones/delivery-zones.module';
 import { MailModule } from './mail/mail.module';
 import { LocationsModule } from './locations/locations.module';
+import { FavoritesModule } from './favorites/favorites.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
 import { ProductsModule } from './products/products.module';
@@ -45,6 +48,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     PrismaModule,
     UsersModule,
     AuthModule,
+    BannersModule,
     CategoriesModule,
     ProductsModule,
     PublicCatalogModule,
@@ -59,6 +63,8 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     StaffPosModule,
     AttendancesModule,
     CustomersModule,
+    FavoritesModule,
+    NotificationsModule,
     DeliveryZonesModule,
     AddressesModule,
     AiModule,

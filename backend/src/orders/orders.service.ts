@@ -228,6 +228,25 @@ export class OrdersService {
         });
       }
 
+      await tx.notification.createMany({
+        data: [
+          {
+            userId: customerId,
+            title: 'Đã tạo đơn hàng',
+            message: `Đơn hàng ${orderCode} đã được tạo thành công.`,
+            type: 'ORDER',
+            linkUrl: `/orders/${created.id}`,
+          },
+          {
+            role: UserRole.STAFF,
+            title: 'Có đơn hàng mới',
+            message: `Đơn hàng ${orderCode} cần được xử lý.`,
+            type: 'ORDER',
+            linkUrl: `/staff/orders/${created.id}`,
+          },
+        ],
+      });
+
       for (const item of cart.items) {
         const updated = await tx.product.updateMany({
           where: {
@@ -369,6 +388,17 @@ export class OrdersService {
     });
 
     const updatedOrder = await this.findOne(id);
+    if (updatedOrder.customerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: updatedOrder.customerId,
+          title: 'Cập nhật đơn hàng',
+          message: `Đơn hàng ${updatedOrder.orderCode} đã chuyển sang ${dto.status}.`,
+          type: 'ORDER',
+          linkUrl: `/orders/${updatedOrder.id}`,
+        },
+      });
+    }
     if (dto.status === OrderStatus.COMPLETED) {
       await this.mail.sendOrderCompleted(
         updatedOrder.customer?.email,
@@ -435,6 +465,17 @@ export class OrdersService {
     const cancelledOrder = customerId
       ? await this.findMyOne(customerId, id)
       : await this.findOne(id);
+    if (cancelledOrder.customerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: cancelledOrder.customerId,
+          title: 'Đơn hàng đã bị hủy',
+          message: `Đơn hàng ${cancelledOrder.orderCode} đã bị hủy.`,
+          type: 'ORDER',
+          linkUrl: `/orders/${cancelledOrder.id}`,
+        },
+      });
+    }
     await this.mail.sendOrderCancelled(
       cancelledOrder.customer?.email,
       cancelledOrder.orderCode,

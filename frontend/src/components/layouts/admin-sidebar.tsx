@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Folders,
   Home,
+  Images,
   LayoutDashboard,
   MapPin,
   Menu,
@@ -33,6 +34,7 @@ const adminNavItems = [
   { label: "Tổng quan", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Danh mục", href: "/admin/categories", icon: Folders },
   { label: "Sản phẩm", href: "/admin/products", icon: Package },
+  { label: "Banner", href: "/admin/banners", icon: Images },
   { label: "Nhân viên", href: "/admin/staff", icon: Users },
   { label: "Khách hàng", href: "/admin/customers", icon: UserRound },
   { label: "Doanh thu", href: "/admin/revenue", icon: ChartColumn },
@@ -73,7 +75,11 @@ function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AdminSidebar({ systemName = "SmartOrder" }: { systemName?: string }) {
+export function AdminSidebar({
+  systemName = "SmartOrder",
+}: {
+  systemName?: string;
+}) {
   return (
     <aside className="hidden h-screen w-64 shrink-0 overflow-hidden flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
@@ -91,7 +97,11 @@ export function AdminSidebar({ systemName = "SmartOrder" }: { systemName?: strin
   );
 }
 
-export function AdminMobileSidebar({ systemName = "SmartOrder" }: { systemName?: string }) {
+export function AdminMobileSidebar({
+  systemName = "SmartOrder",
+}: {
+  systemName?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -111,7 +121,9 @@ export function AdminMobileSidebar({ systemName = "SmartOrder" }: { systemName?:
         side="left"
       >
         <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
-          <SheetTitle className="text-sidebar-foreground">{systemName}</SheetTitle>
+          <SheetTitle className="text-sidebar-foreground">
+            {systemName}
+          </SheetTitle>
           <SheetDescription>Không gian quản trị</SheetDescription>
         </SheetHeader>
         <AdminNavList onNavigate={() => setOpen(false)} />

@@ -10,6 +10,7 @@ import {
   CircleSlash,
   Eye,
   Filter,
+  Heart,
   Loader2,
   Package,
   Search,
@@ -28,6 +29,10 @@ import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import {
+  addFavoriteAction,
+  removeFavoriteAction,
+} from "@/features/favorites/actions";
 import { addToCartAction, removeCartItemAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
 import type { Cart, Category, PaginatedProduct, Product } from "./types";
@@ -86,6 +91,7 @@ export function ProductClient({
   orderingDisabledReason = null,
   initialCategoryId,
   initialLimit,
+  initialFavoriteProductIds = [],
   userName,
 }: {
   aiEnabled?: boolean;
@@ -97,6 +103,7 @@ export function ProductClient({
   orderingDisabledReason?: string | null;
   initialCategoryId: string;
   initialLimit: string;
+  initialFavoriteProductIds?: string[];
   userName?: string;
 }) {
   const router = useRouter();
@@ -110,6 +117,16 @@ export function ProductClient({
   const [busyProductIds, setBusyProductIds] = useState<Record<string, boolean>>(
     {},
   );
+  const [favoriteProductIds, setFavoriteProductIds] = useState<
+    Record<string, boolean>
+  >(() =>
+    Object.fromEntries(
+      initialFavoriteProductIds.map((productId) => [productId, true]),
+    ),
+  );
+  const [busyFavoriteIds, setBusyFavoriteIds] = useState<
+    Record<string, boolean>
+  >({});
   const [pendingRemoveProduct, setPendingRemoveProduct] =
     useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,13 +188,7 @@ export function ProductClient({
     });
   }
 
-  function changePagination({
-    limit,
-    page,
-  }: {
-    limit: number;
-    page: number;
-  }) {
+  function changePagination({ limit, page }: { limit: number; page: number }) {
     startFilterTransition(async () => {
       setError(null);
       const params = buildProductParams(page, limit);
@@ -253,13 +264,42 @@ export function ProductClient({
     return true;
   }
 
+  async function toggleFavorite(product: Product) {
+    if (busyFavoriteIds[product.id]) return;
+
+    const previous = favoriteProductIds;
+    const isFavorite = Boolean(favoriteProductIds[product.id]);
+    setBusyFavoriteIds((value) => ({ ...value, [product.id]: true }));
+    setFavoriteProductIds((value) => ({
+      ...value,
+      [product.id]: !isFavorite,
+    }));
+
+    const result = isFavorite
+      ? await removeFavoriteAction(product.id)
+      : await addFavoriteAction(product.id);
+
+    if (result.success) {
+      appToast.success(
+        result.message ??
+          (isFavorite ? "Đã xoá khỏi yêu thích." : "Đã thêm vào yêu thích."),
+      );
+    } else {
+      setFavoriteProductIds(previous);
+      appToast.error(result.message);
+    }
+
+    setBusyFavoriteIds((value) => {
+      const next = { ...value };
+      delete next[product.id];
+      return next;
+    });
+  }
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <AppBreadcrumb
-        items={[
-          { label: "Trang chủ", href: "/" },
-          { label: "Sản phẩm" },
-        ]}
+        items={[{ label: "Trang chủ", href: "/" }, { label: "Sản phẩm" }]}
       />
       <PageHeader
         description={
@@ -356,10 +396,13 @@ export function ProductClient({
             <ProductCard
               inCart={cartProductIds.has(product.id)}
               isBusy={Boolean(busyProductIds[product.id])}
+              isFavorite={Boolean(favoriteProductIds[product.id])}
+              isFavoriteBusy={Boolean(busyFavoriteIds[product.id])}
               key={product.id}
               cartQuantity={cartProduct[product.id]?.quantity ?? 0}
               orderingDisabledReason={orderingDisabledReason}
               onRequestRemove={setPendingRemoveProduct}
+              onToggleFavorite={toggleFavorite}
               onToggleCart={toggleCart}
               product={product}
             />
@@ -370,11 +413,17 @@ export function ProductClient({
           <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
             <Package className="size-6" />
           </div>
-          <h2 className="font-semibold text-foreground">Không tìm thấy sản phẩm</h2>
+          <h2 className="font-semibold text-foreground">
+            Không tìm thấy sản phẩm
+          </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            Hãy thử đổi từ khóa, danh mục hoặc sắp xếp để xem thêm sản phẩm phù hợp.
+            Hãy thử đổi từ khóa, danh mục hoặc sắp xếp để xem thêm sản phẩm phù
+            hợp.
           </p>
-          <Link className={cn(buttonVariants({ variant: "outline" }), "mt-5")} href="/products">
+          <Link
+            className={cn(buttonVariants({ variant: "outline" }), "mt-5")}
+            href="/products"
+          >
             Xem tất cả sản phẩm
           </Link>
         </div>
@@ -417,7 +466,10 @@ export function ProductCard({
   cartQuantity,
   inCart,
   isBusy,
+  isFavorite,
+  isFavoriteBusy,
   onRequestRemove,
+  onToggleFavorite,
   onToggleCart,
   orderingDisabledReason,
   product,
@@ -425,8 +477,11 @@ export function ProductCard({
   cartQuantity: number;
   inCart: boolean;
   isBusy: boolean;
+  isFavorite: boolean;
+  isFavoriteBusy: boolean;
   orderingDisabledReason?: string | null;
   onRequestRemove: (product: Product) => void;
+  onToggleFavorite: (product: Product) => void;
   onToggleCart: (product: Product) => void;
   product: Product;
 }) {
@@ -436,25 +491,44 @@ export function ProductCard({
 
   return (
     <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
-      <Link
-        className="relative block aspect-[4/3] overflow-hidden bg-muted/70"
-        href={`/products/${product.slug}`}
-      >
-        {imageUrl ? (
-          <Image
-            alt={product.name}
-            className="object-cover"
-            fill
-            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            src={imageUrl}
-            unoptimized
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            Chưa có ảnh
-          </div>
-        )}
-      </Link>
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted/70">
+        <Link className="block h-full" href={`/products/${product.slug}`}>
+          {imageUrl ? (
+            <Image
+              alt={product.name}
+              className="object-cover"
+              fill
+              sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              src={imageUrl}
+              unoptimized
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              Chưa có ảnh
+            </div>
+          )}
+        </Link>
+        <Button
+          aria-label={isFavorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+          className="absolute right-3 top-3 bg-card/90 shadow-sm backdrop-blur hover:bg-card"
+          disabled={isFavoriteBusy}
+          onClick={() => onToggleFavorite(product)}
+          size="icon-sm"
+          type="button"
+          variant="outline"
+        >
+          {isFavoriteBusy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Heart
+              className={cn(
+                "size-4",
+                isFavorite && "fill-red-500 text-red-500",
+              )}
+            />
+          )}
+        </Button>
+      </div>
       <div className="space-y-3 p-4">
         <div className="space-y-1">
           <div className="flex items-start justify-between gap-3">
@@ -498,7 +572,7 @@ export function ProductCard({
               inCart
                 ? "Bấm để xoá khỏi giỏ hàng"
                 : addDisabled
-                  ? orderingDisabledReason ?? undefined
+                  ? (orderingDisabledReason ?? undefined)
                   : undefined
             }
             type="button"

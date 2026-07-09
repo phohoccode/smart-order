@@ -18,8 +18,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 }
 
-export function getCategories() {
-  return request<Category[]>('/categories');
+export async function getCategories() {
+  const response = await request<Category[] | PaginatedCategory>('/categories');
+  return Array.isArray(response) ? response : response.items;
 }
 
 export function getPaginatedCategories(searchParams?: Record<string, string | undefined>) {

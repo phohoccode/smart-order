@@ -118,6 +118,14 @@ export function OrderDetail({
     ? `${order.id}/payment`
     : `/orders/${order.id}/payment`;
   const canReviewItems = !staffMode && order.status === "COMPLETED";
+  const timelineStatuses: OrderStatus[] = [
+    "PENDING",
+    "CONFIRMED",
+    "PREPARING",
+    "DELIVERING",
+    "COMPLETED",
+  ];
+  const currentTimelineIndex = timelineStatuses.indexOf(order.status);
 
   return (
     <div className="space-y-6">
@@ -259,11 +267,51 @@ export function OrderDetail({
       </section>
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Tiến trình đơn hàng</h2>
+        <div className="grid gap-3 sm:grid-cols-5">
+          {timelineStatuses.map((status, index) => {
+            const isDone =
+              order.status === "COMPLETED" ||
+              (currentTimelineIndex >= 0 && index <= currentTimelineIndex);
+            const isCancelled = order.status === "CANCELLED";
+
+            return (
+              <div
+                className={cn(
+                  "rounded-lg border p-3 text-sm",
+                  isDone && "border-primary/30 bg-accent",
+                  isCancelled &&
+                    index === 0 &&
+                    "border-destructive/30 bg-destructive/10",
+                )}
+                key={status}
+              >
+                <div className="font-medium">
+                  {getLabel(orderStatusLabel, status)}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {isCancelled && index === 0
+                    ? "Đã hủy"
+                    : isDone
+                      ? "Đã cập nhật"
+                      : "Đang chờ"}
+                </div>
+              </div>
+            );
+          })}
+        </div>
         <div className="space-y-2">
           {order.histories.map((history) => (
             <div className="rounded-lg border p-3 text-sm" key={history.id}>
               <div className="font-medium">
-                {getLabel(orderStatusLabel, history.action ?? "")}
+                {history.action === "ORDER_CREATED"
+                  ? "Đã tạo đơn"
+                  : history.action === "STATUS_UPDATED"
+                    ? "Cập nhật trạng thái"
+                    : history.action === "ORDER_CANCELLED"
+                      ? "Đã hủy đơn"
+                      : history.action === "ORDER_ITEM_CANCELLED"
+                        ? "Đã hủy sản phẩm"
+                        : history.action}
               </div>
               <div className="text-muted-foreground">
                 {new Date(history.createdAt).toLocaleString()}{" "}
