@@ -34,19 +34,33 @@ export class FavoritesController {
   }
 
   @Get('product-ids')
-  @ApiOkResponse({ description: 'Danh sách productId đang được yêu thích.' })
+  @ApiOkResponse({
+    description: 'Danh sách productId đang được yêu thích.',
+  })
   findMyProductIds(@CurrentUser() user: AuthUser) {
     return this.favoritesService.findMyProductIds(user.id);
   }
 
+  @Get('count')
+  @ApiOkResponse({
+    description: 'Số lượng sản phẩm yêu thích của khách hàng.',
+  })
+  countMy(@CurrentUser() user: AuthUser) {
+    return this.favoritesService.countMy(user.id);
+  }
+
   @Post(':productId')
-  @ApiOkResponse({ description: 'Thêm sản phẩm vào danh sách yêu thích.' })
+  @ApiOkResponse({
+    description: 'Thêm sản phẩm vào danh sách yêu thích.',
+  })
   add(@CurrentUser() user: AuthUser, @Param('productId') productId: string) {
     return this.favoritesService.add(user.id, productId);
   }
 
   @Delete(':productId')
-  @ApiOkResponse({ description: 'Xóa sản phẩm khỏi danh sách yêu thích.' })
+  @ApiOkResponse({
+    description: 'Xóa sản phẩm khỏi danh sách yêu thích.',
+  })
   remove(@CurrentUser() user: AuthUser, @Param('productId') productId: string) {
     return this.favoritesService.remove(user.id, productId);
   }

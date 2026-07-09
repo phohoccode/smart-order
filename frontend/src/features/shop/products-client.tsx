@@ -1,40 +1,24 @@
 ﻿"use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle,
-  CircleDollarSign,
-  CircleSlash,
-  Eye,
-  Filter,
-  Heart,
-  Loader2,
-  Package,
-  Search,
-  ShoppingCart,
-  Tag,
-} from "lucide-react";
+import { Filter, Loader2, Package, Search } from "lucide-react";
 import { appToast } from "@/lib/toast";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import {
-  addFavoriteAction,
-  removeFavoriteAction,
-} from "@/features/favorites/actions";
+import { useFavoriteProducts } from "@/features/favorites/use-favorite-products";
 import { addToCartAction, removeCartItemAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
+import { ProductCard } from "./product-card";
 import type { Cart, Category, PaginatedProduct, Product } from "./types";
 
 type CartProductState = Record<string, { itemId: string; quantity: number }>;
@@ -117,16 +101,8 @@ export function ProductClient({
   const [busyProductIds, setBusyProductIds] = useState<Record<string, boolean>>(
     {},
   );
-  const [favoriteProductIds, setFavoriteProductIds] = useState<
-    Record<string, boolean>
-  >(() =>
-    Object.fromEntries(
-      initialFavoriteProductIds.map((productId) => [productId, true]),
-    ),
-  );
-  const [busyFavoriteIds, setBusyFavoriteIds] = useState<
-    Record<string, boolean>
-  >({});
+  const { busyFavoriteIds, favoriteProductIds, toggleFavorite } =
+    useFavoriteProducts({ initialFavoriteProductIds });
   const [pendingRemoveProduct, setPendingRemoveProduct] =
     useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -262,38 +238,6 @@ export function ProductClient({
     }
 
     return true;
-  }
-
-  async function toggleFavorite(product: Product) {
-    if (busyFavoriteIds[product.id]) return;
-
-    const previous = favoriteProductIds;
-    const isFavorite = Boolean(favoriteProductIds[product.id]);
-    setBusyFavoriteIds((value) => ({ ...value, [product.id]: true }));
-    setFavoriteProductIds((value) => ({
-      ...value,
-      [product.id]: !isFavorite,
-    }));
-
-    const result = isFavorite
-      ? await removeFavoriteAction(product.id)
-      : await addFavoriteAction(product.id);
-
-    if (result.success) {
-      appToast.success(
-        result.message ??
-          (isFavorite ? "Đã xoá khỏi yêu thích." : "Đã thêm vào yêu thích."),
-      );
-    } else {
-      setFavoriteProductIds(previous);
-      appToast.error(result.message);
-    }
-
-    setBusyFavoriteIds((value) => {
-      const next = { ...value };
-      delete next[product.id];
-      return next;
-    });
   }
 
   return (
@@ -459,150 +403,5 @@ export function ProductClient({
         totalPages={products.meta.totalPages}
       />
     </div>
-  );
-}
-
-export function ProductCard({
-  cartQuantity,
-  inCart,
-  isBusy,
-  isFavorite,
-  isFavoriteBusy,
-  onRequestRemove,
-  onToggleFavorite,
-  onToggleCart,
-  orderingDisabledReason,
-  product,
-}: {
-  cartQuantity: number;
-  inCart: boolean;
-  isBusy: boolean;
-  isFavorite: boolean;
-  isFavoriteBusy: boolean;
-  orderingDisabledReason?: string | null;
-  onRequestRemove: (product: Product) => void;
-  onToggleFavorite: (product: Product) => void;
-  onToggleCart: (product: Product) => void;
-  product: Product;
-}) {
-  const imageUrl = product.images[0]?.imageUrl;
-  const isAvailable = product.stock > 0;
-  const addDisabled = Boolean(orderingDisabledReason) && !inCart;
-
-  return (
-    <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted/70">
-        <Link className="block h-full" href={`/products/${product.slug}`}>
-          {imageUrl ? (
-            <Image
-              alt={product.name}
-              className="object-cover"
-              fill
-              sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-              src={imageUrl}
-              unoptimized
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Chưa có ảnh
-            </div>
-          )}
-        </Link>
-        <Button
-          aria-label={isFavorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-          className="absolute right-3 top-3 bg-card/90 shadow-sm backdrop-blur hover:bg-card"
-          disabled={isFavoriteBusy}
-          onClick={() => onToggleFavorite(product)}
-          size="icon-sm"
-          type="button"
-          variant="outline"
-        >
-          {isFavoriteBusy ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Heart
-              className={cn(
-                "size-4",
-                isFavorite && "fill-red-500 text-red-500",
-              )}
-            />
-          )}
-        </Button>
-      </div>
-      <div className="space-y-3 p-4">
-        <div className="space-y-1">
-          <div className="flex items-start justify-between gap-3">
-            <Link
-              className="font-medium text-foreground line-clamp-1 transition-colors hover:text-primary hover:underline"
-              href={`/products/${product.slug}`}
-            >
-              {product.name}
-            </Link>
-            <StatusBadge tone={isAvailable ? "success" : "neutral"}>
-              {isAvailable ? (
-                <CheckCircle className="size-3.5" />
-              ) : (
-                <CircleSlash className="size-3.5" />
-              )}
-              {isAvailable ? "Còn hàng" : "Hết hàng"}
-            </StatusBadge>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Tag className="size-3.5" />
-            {product.category.name}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <CircleDollarSign className="size-4 text-primary" />
-            {Number(product.price).toLocaleString()} VND
-          </div>
-          <Button
-            className="min-w-28"
-            disabled={!isAvailable || isBusy || addDisabled}
-            onClick={() => {
-              if (inCart) {
-                onRequestRemove(product);
-                return;
-              }
-              onToggleCart(product);
-            }}
-            size="sm"
-            title={
-              inCart
-                ? "Bấm để xoá khỏi giỏ hàng"
-                : addDisabled
-                  ? (orderingDisabledReason ?? undefined)
-                  : undefined
-            }
-            type="button"
-            variant={inCart ? "outline" : "default"}
-          >
-            {isBusy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : inCart ? (
-              <CheckCircle className="size-4" />
-            ) : (
-              <ShoppingCart className="size-4" />
-            )}
-            {inCart
-              ? `Trong giỏ (${cartQuantity.toLocaleString("vi-VN")})`
-              : addDisabled
-                ? "Tạm dừng"
-                : "Thêm"}
-          </Button>
-        </div>
-        <Link
-          className={cn(
-            buttonVariants({ size: "sm", variant: "outline" }),
-            "w-full",
-          )}
-          href={`/products/${product.slug}`}
-        >
-          <Eye className="size-4" />
-          Xem chi tiết
-        </Link>
-      </div>
-    </article>
   );
 }

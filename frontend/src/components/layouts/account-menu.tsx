@@ -42,6 +42,7 @@ const primaryRoute: Record<UserRole, { href: string; label: string; icon: typeof
 
 type AccountMenuProps = {
   cartItemCount?: number;
+  favoriteCount?: number;
   mobileNavItems?: CustomerNavItem[];
   unreadNotificationCount?: number;
 };
@@ -60,10 +61,15 @@ function getInitials(name?: string | null, email?: string | null) {
 function getMenuBadgeCount(
   href: string,
   cartItemCount: number,
+  favoriteCount: number,
   unreadNotificationCount: number,
 ) {
   if (href === '/cart') {
     return cartItemCount;
+  }
+
+  if (href === '/favorites') {
+    return favoriteCount;
   }
 
   if (href === '/notifications') {
@@ -75,6 +81,7 @@ function getMenuBadgeCount(
 
 export function AccountMenu({
   cartItemCount = 0,
+  favoriteCount = 0,
   mobileNavItems = [],
   unreadNotificationCount = 0,
 }: AccountMenuProps = {}) {
@@ -143,6 +150,7 @@ export function AccountMenu({
                 const badgeCount = getMenuBadgeCount(
                   item.href,
                   cartItemCount,
+                  favoriteCount,
                   unreadNotificationCount,
                 );
 

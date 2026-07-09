@@ -39,6 +39,10 @@ export function getFavoriteProductIds() {
   return request<{ productIds: string[] }>("/favorites/product-ids");
 }
 
+export function getFavoriteCount() {
+  return request<{ count: number }>("/favorites/count");
+}
+
 export function addFavorite(productId: string) {
   return request<FavoriteItem>(`/favorites/${productId}`, { method: "POST" });
 }

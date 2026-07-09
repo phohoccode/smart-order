@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { LogIn, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
+import { listenFavoriteUpdated } from "@/features/favorites/favorite-events";
 import { useNotificationSocket } from "@/features/notifications/notification-socket-provider";
 import {
   getCustomerNavItems,
@@ -16,11 +17,13 @@ import {
 export function CustomerHeader({
   aiEnabled = true,
   initialCartItemCount,
+  initialFavoriteCount,
   isSignedIn,
   systemName = "SmartOrder",
 }: {
   aiEnabled?: boolean;
   initialCartItemCount: number;
+  initialFavoriteCount: number;
   isSignedIn: boolean;
   systemName?: string;
 }) {
@@ -30,6 +33,7 @@ export function CustomerHeader({
   const isAuthenticated =
     status === "authenticated" || (status === "loading" && isSignedIn);
   const [cartItemCount, setCartItemCount] = useState(initialCartItemCount);
+  const [favoriteCount, setFavoriteCount] = useState(initialFavoriteCount);
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
@@ -47,6 +51,17 @@ export function CustomerHeader({
     return () =>
       window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
   }, []);
+
+  useEffect(
+    () =>
+      listenFavoriteUpdated((detail) => {
+        const delta = detail.countDelta;
+        if (typeof delta !== "number") return;
+
+        setFavoriteCount((current) => Math.max(0, current + delta));
+      }),
+    [],
+  );
 
   const navItems = getCustomerNavItems(aiEnabled);
 
@@ -67,6 +82,7 @@ export function CustomerHeader({
             const Icon = item.icon;
             const isActive = isCustomerNavItemActive(pathname, item);
             const isCart = item.href === "/cart";
+            const isFavorites = item.href === "/favorites";
             const isNotifications = item.href === "/notifications";
 
             return (
@@ -86,6 +102,11 @@ export function CustomerHeader({
                     {cartItemCount}
                   </span>
                 ) : null}
+                {isFavorites && favoriteCount > 0 ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                    {favoriteCount}
+                  </span>
+                ) : null}
                 {isNotifications && unread > 0 ? (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                     {unread}
@@ -98,6 +119,7 @@ export function CustomerHeader({
         {isAuthenticated ? (
           <AccountMenu
             cartItemCount={cartItemCount}
+            favoriteCount={favoriteCount}
             mobileNavItems={navItems}
             unreadNotificationCount={unread}
           />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { listenFavoriteUpdated } from "@/features/favorites/favorite-events";
 import { useNotificationSocket } from "@/features/notifications/notification-socket-provider";
 import {
   getCustomerNavItems,
@@ -15,13 +16,16 @@ const bottomNavsHide = ["/ai", "/favorites"];
 export function CustomerBottomNav({
   aiEnabled = true,
   initialCartItemCount,
+  initialFavoriteCount,
 }: {
   aiEnabled?: boolean;
   initialCartItemCount: number;
+  initialFavoriteCount: number;
 }) {
   const pathname = usePathname();
   const { unread } = useNotificationSocket();
   const [cartItemCount, setCartItemCount] = useState(initialCartItemCount);
+  const [favoriteCount, setFavoriteCount] = useState(initialFavoriteCount);
   const navItems = getCustomerNavItems(aiEnabled)
     .map((item) =>
       item.href === "/orders" ? { ...item, label: "Đơn hàng" } : item,
@@ -45,6 +49,17 @@ export function CustomerBottomNav({
       window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
   }, []);
 
+  useEffect(
+    () =>
+      listenFavoriteUpdated((detail) => {
+        const delta = detail.countDelta;
+        if (typeof delta !== "number") return;
+
+        setFavoriteCount((current) => Math.max(0, current + delta));
+      }),
+    [],
+  );
+
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 shadow-[0_-8px_24px_rgba(28,25,23,0.08)] backdrop-blur md:hidden">
       <div
@@ -57,6 +72,7 @@ export function CustomerBottomNav({
           const Icon = item.icon;
           const isActive = isCustomerNavItemActive(pathname, item);
           const isCart = item.href === "/cart";
+          const isFavorites = item.href === "/favorites";
           const isNotifications = item.href === "/notifications";
 
           return (
@@ -80,6 +96,11 @@ export function CustomerBottomNav({
                 {isCart && cartItemCount > 0 ? (
                   <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
                     {cartItemCount > 99 ? "99+" : cartItemCount}
+                  </span>
+                ) : null}
+                {isFavorites && favoriteCount > 0 ? (
+                  <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                    {favoriteCount > 99 ? "99+" : favoriteCount}
                   </span>
                 ) : null}
                 {isNotifications && unread > 0 ? (

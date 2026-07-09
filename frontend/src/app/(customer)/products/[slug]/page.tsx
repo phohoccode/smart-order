@@ -6,6 +6,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { getFavoriteProductIds } from "@/features/favorites/api";
+import { ProductFavoriteButton } from "@/features/favorites/product-favorite-button";
 import { ProductImageGallery } from "@/features/shop/product-image-gallery";
 import { ProductPurchaseCard } from "@/features/shop/product-purchase-card";
 import { getPublicSettings } from "@/features/settings/api";
@@ -17,6 +19,7 @@ import { getCurrentCart } from "@/services/cart.service";
 import { getProductBySlug, getProducts } from "@/services/product.service";
 import type { CartItem, Product } from "@/services/types";
 import { cn } from "@/lib/utils";
+import { getAuthSession } from "@/lib/auth";
 import { absoluteUrl, buildMetadata, defaultOgImage, JsonLd } from "@/lib/seo";
 
 type ProductCartItem = Pick<CartItem, "id" | "productId" | "quantity">;
@@ -124,10 +127,17 @@ export default async function ProductDetailPage({
 
   const isAvailable = product.stock > 0;
   const productImage = product.images?.[0]?.imageUrl || defaultOgImage;
-  const [relatedProducts, cartItem, settings] = await Promise.all([
+  const session = await getAuthSession();
+  const canUseFavorites = session?.user.role === "CUSTOMER";
+  const [relatedProducts, cartItem, settings, favorites] = await Promise.all([
     getRelatedProducts(product),
     getProductCartItem(product.id),
     getPublicSettings().catch(() => null),
+    canUseFavorites
+      ? getFavoriteProductIds().catch((): { productIds: string[] } => ({
+          productIds: [],
+        }))
+      : Promise.resolve({ productIds: [] as string[] }),
   ]);
   const productDescription = getProductSeoDescription(
     product,
@@ -250,6 +260,12 @@ export default async function ProductDetailPage({
             orderingDisabledReason={orderingDisabledReason}
             product={product}
           />
+          {canUseFavorites ? (
+            <ProductFavoriteButton
+              initialIsFavorite={favorites.productIds.includes(product.id)}
+              product={product}
+            />
+          ) : null}
         </div>
       </section>
 

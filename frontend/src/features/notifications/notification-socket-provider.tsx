@@ -76,6 +76,7 @@ export function NotificationSocketProvider({
   const socketRef = useRef<Socket | null>(null);
   const currentPageRef = useRef(1);
   const currentLimitRef = useRef(10);
+  const knownNotificationIdsRef = useRef<Set<string>>(new Set());
 
   const loadNotifications = useCallback(async (page = 1, limit = 10) => {
     currentPageRef.current = page;
@@ -84,6 +85,9 @@ export function NotificationSocketProvider({
     try {
       const data = await getMyNotificationsClient(page, limit);
       setItems(data.items);
+      knownNotificationIdsRef.current = new Set(
+        data.items.map((item) => item.id),
+      );
       setUnread(data.unread);
       setMeta(data.meta);
     } catch (error) {
@@ -109,66 +113,102 @@ export function NotificationSocketProvider({
     const socket = io(API_BASE_URL, {
       auth: { token: accessToken },
       reconnection: true,
-      reconnectionAttempts: Infinity,
+      reconnectionAttempts: 10,
       transports: ["websocket"],
     });
 
     socketRef.current = socket;
 
-    socket.on("connect", () => {
+    const handleConnect = () => {
       socket.emit("notification.join", { room: `user:${userId}` });
-    });
+    };
 
-    socket.io.on("reconnect", () => {
+    const handleReconnect = () => {
       void loadNotifications(currentPageRef.current, currentLimitRef.current);
-    });
+    };
 
-    socket.on("notification.created", (notification: NotificationItem) => {
-      setItems((current) => {
-        const exists = current.some((item) => item.id === notification.id);
-        const next = mergeNotification(current, notification);
-        if (!exists) {
-          setUnread((unreadCount) => unreadCount + (notification.readAt ? 0 : 1));
-        }
-        return next;
-      });
-      setMeta((current) => ({
-        ...current,
-        total: current.total + 1,
-        totalPages: Math.max(
-          1,
-          Math.ceil((current.total + 1) / current.limit),
-        ),
-      }));
-      appToast.info(notification.title, notification.message);
-    });
+    const handleNotificationCreated = (notification: NotificationItem) => {
+      const isKnown = knownNotificationIdsRef.current.has(notification.id);
+      knownNotificationIdsRef.current.add(notification.id);
 
-    socket.on("notification.updated", (notification: NotificationItem) => {
       setItems((current) => {
         const next = mergeNotification(current, notification);
         setUnread(countUnread(next));
         return next;
       });
-    });
 
-    socket.on("notification.read", (notification: NotificationItem) => {
-      setItems((current) => mergeNotification(current, notification));
-      setUnread((current) => Math.max(0, current - 1));
-    });
+      if (!isKnown) {
+        setMeta((current) => ({
+          ...current,
+          total: current.total + 1,
+          totalPages: Math.max(
+            1,
+            Math.ceil((current.total + 1) / current.limit),
+          ),
+        }));
+        appToast.info(notification.title, notification.message);
+      }
+    };
 
-    socket.on("notification.readAll", () => {
+    const handleNotificationUpdated = (notification: NotificationItem) => {
+      knownNotificationIdsRef.current.add(notification.id);
+      setItems((current) => {
+        const next = mergeNotification(current, notification);
+        setUnread(countUnread(next));
+        return next;
+      });
+    };
+
+    const handleNotificationRead = (notification: NotificationItem) => {
+      knownNotificationIdsRef.current.add(notification.id);
+      setItems((current) => {
+        const next = mergeNotification(current, notification);
+        setUnread(countUnread(next));
+        return next;
+      });
+    };
+
+    const handleNotificationReadAll = () => {
       const readAt = new Date().toISOString();
       setItems((current) =>
         current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })),
       );
       setUnread(0);
-    });
+    };
 
-    socket.on("notification.deleted", (payload: { id: string }) => {
-      setItems((current) => current.filter((item) => item.id !== payload.id));
-    });
+    const handleNotificationDeleted = (payload: { id: string }) => {
+      knownNotificationIdsRef.current.delete(payload.id);
+      setItems((current) => {
+        const next = current.filter((item) => item.id !== payload.id);
+        setUnread(countUnread(next));
+        return next;
+      });
+      setMeta((current) => {
+        const total = Math.max(0, current.total - 1);
+        return {
+          ...current,
+          total,
+          totalPages: Math.ceil(total / current.limit),
+        };
+      });
+    };
+
+    socket.on("connect", handleConnect);
+    socket.io.on("reconnect", handleReconnect);
+    socket.on("notification.created", handleNotificationCreated);
+    socket.on("notification.updated", handleNotificationUpdated);
+    socket.on("notification.read", handleNotificationRead);
+    socket.on("notification.readAll", handleNotificationReadAll);
+    socket.on("notification.deleted", handleNotificationDeleted);
 
     return () => {
+      socket.off("connect", handleConnect);
+      socket.io.off("reconnect", handleReconnect);
+      socket.off("notification.created", handleNotificationCreated);
+      socket.off("notification.updated", handleNotificationUpdated);
+      socket.off("notification.read", handleNotificationRead);
+      socket.off("notification.readAll", handleNotificationReadAll);
+      socket.off("notification.deleted", handleNotificationDeleted);
       socket.disconnect();
       socketRef.current = null;
     };

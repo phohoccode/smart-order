@@ -139,11 +139,7 @@ export class NotificationsGateway
       rooms.add(this.getLegacyRoleRoom(notification.role));
     }
 
-    for (const room of rooms) {
-      this.server.to(room).emit('notification.deleted', {
-        id: notification.id,
-      });
-    }
+    this.emitToRooms('notification.deleted', { id: notification.id }, rooms);
   }
 
   emitRead(notification: Notification) {
@@ -166,9 +162,12 @@ export class NotificationsGateway
       rooms.add(this.getLegacyRoleRoom(notification.role));
     }
 
-    for (const room of rooms) {
-      this.server.to(room).emit(event, notification);
-    }
+    this.emitToRooms(event, notification, rooms);
+  }
+
+  private emitToRooms(event: string, payload: unknown, rooms: Set<string>) {
+    if (!rooms.size) return;
+    this.server.to([...rooms]).emit(event, payload);
   }
 
   private async authenticate(client: NotificationSocket) {

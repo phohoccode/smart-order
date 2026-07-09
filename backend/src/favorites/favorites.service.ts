@@ -4,12 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ProductStatus } from '@prisma/client';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import {
   buildPaginationMeta,
   parsePagination,
 } from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
-import { PaginationDto } from '../common/dto/pagination.dto';
 
 const favoriteProductInclude = {
   product: {
@@ -58,6 +58,11 @@ export class FavoritesService {
     });
 
     return { productIds: favorites.map((item) => item.productId) };
+  }
+
+  async countMy(customerId: string) {
+    const count = await this.prisma.favorite.count({ where: { customerId } });
+    return { count };
   }
 
   async add(customerId: string, productId: string) {
