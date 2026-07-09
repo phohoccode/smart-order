@@ -67,6 +67,57 @@ const allowedOrderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.CANCELLED]: [],
 };
 
+function formatOrderCode(orderCode: string) {
+  return orderCode.startsWith('#') ? orderCode : `#${orderCode}`;
+}
+
+function getOrderStatusLabel(status: OrderStatus) {
+  switch (status) {
+    case OrderStatus.PENDING:
+      return 'Đang chờ xử lý';
+    case OrderStatus.CONFIRMED:
+      return 'Đã xác nhận';
+    case OrderStatus.PREPARING:
+      return 'Đang chuẩn bị món';
+    case OrderStatus.READY:
+      return 'Đã sẵn sàng';
+    case OrderStatus.DELIVERING:
+      return 'Đang giao hàng';
+    case OrderStatus.COMPLETED:
+      return 'Hoàn thành';
+    case OrderStatus.CANCELLED:
+      return 'Đã hủy';
+    default:
+      return 'Không xác định';
+  }
+}
+
+function buildCustomerOrderStatusMessage(
+  orderCode: string,
+  status: OrderStatus,
+) {
+  const code = formatOrderCode(orderCode);
+
+  switch (status) {
+    case OrderStatus.PENDING:
+      return `Đơn hàng ${code} đang chờ xác nhận.`;
+    case OrderStatus.CONFIRMED:
+      return `Đơn hàng ${code} đã được xác nhận.`;
+    case OrderStatus.PREPARING:
+      return `Nhà bếp đang chuẩn bị món cho đơn hàng ${code}.`;
+    case OrderStatus.READY:
+      return `Đơn hàng ${code} đã sẵn sàng.`;
+    case OrderStatus.DELIVERING:
+      return `Đơn hàng ${code} đang được giao đến bạn.`;
+    case OrderStatus.COMPLETED:
+      return `Đơn hàng ${code} đã hoàn thành. Cảm ơn bạn đã sử dụng SmartOrder.`;
+    case OrderStatus.CANCELLED:
+      return `Đơn hàng ${code} đã bị hủy.`;
+    default:
+      return `Đơn hàng ${code} đã được cập nhật.`;
+  }
+}
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -375,7 +426,7 @@ export class OrdersService {
 
     if (!allowedOrderStatusTransitions[order.status].includes(dto.status)) {
       throw new BadRequestException(
-        `Không thể chuyển đơn hàng từ ${order.status} sang ${dto.status}.`,
+        `Không thể chuyển đơn hàng từ ${getOrderStatusLabel(order.status)} sang ${getOrderStatusLabel(dto.status)}.`,
       );
     }
 
@@ -400,7 +451,10 @@ export class OrdersService {
       await this.notificationsService.create({
         userId: updatedOrder.customerId,
         title: 'Cập nhật đơn hàng',
-        message: `Đơn hàng ${updatedOrder.orderCode} đã chuyển sang ${dto.status}.`,
+        message: buildCustomerOrderStatusMessage(
+          updatedOrder.orderCode,
+          dto.status,
+        ),
         type: 'ORDER',
         linkUrl: `/orders/${updatedOrder.id}`,
       });

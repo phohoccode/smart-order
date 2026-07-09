@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { getPaymentStatusToastMessage } from "@/constants/labels";
 import { API_BASE_URL } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import type { Payment } from "./types";
@@ -44,7 +45,7 @@ export function PaymentStatusPoller({
 
         if (paidPayment && !hasRedirectedRef.current) {
           hasRedirectedRef.current = true;
-          appToast.success("Thanh toán thành công");
+          appToast.success(getPaymentStatusToastMessage("PAID"));
           router.push(successHref);
           return;
         }
@@ -56,11 +57,7 @@ export function PaymentStatusPoller({
           lastTerminalStatusRef.current !== latestPayment.status
         ) {
           lastTerminalStatusRef.current = latestPayment.status;
-          appToast.warning(
-            latestPayment.status === "CANCELLED"
-              ? "Liên kết thanh toán đã hết hạn."
-              : "Thanh toán chưa hoàn tất.",
-          );
+          appToast.warning(getPaymentStatusToastMessage(latestPayment.status));
           router.refresh();
         }
       } catch {

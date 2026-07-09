@@ -12,6 +12,10 @@ import {
 } from "react";
 import { useSession } from "next-auth/react";
 import { io, type Socket } from "socket.io-client";
+import {
+  formatNotificationMessage,
+  formatNotificationTitle,
+} from "@/constants/labels";
 import { API_BASE_URL } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import type { NotificationItem, PaginatedNotifications } from "./api";
@@ -146,7 +150,10 @@ export function NotificationSocketProvider({
             Math.ceil((current.total + 1) / current.limit),
           ),
         }));
-        appToast.info(notification.title, notification.message);
+        appToast.info(
+          formatNotificationTitle(notification.title),
+          formatNotificationMessage(notification.message),
+        );
       }
     };
 

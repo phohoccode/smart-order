@@ -29,9 +29,9 @@ function getCurrentPosition() {
 function isGeolocationError(error: unknown): error is GeolocationPositionError {
   return Boolean(
     error &&
-      typeof error === "object" &&
-      "code" in error &&
-      typeof (error as { code?: unknown }).code === "number",
+    typeof error === "object" &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "number",
   );
 }
 
@@ -104,9 +104,7 @@ export function AddressForm({
         setZoneLocationHint(
           "Đã tự chọn khu vực giao hàng dựa trên vị trí hiện tại.",
         );
-        appToast.success(
-          "Đã lấy vị trí và chọn khu vực giao hàng phù hợp.",
-        );
+        appToast.success("Đã lấy vị trí và chọn khu vực giao hàng phù hợp.");
         return;
       }
 

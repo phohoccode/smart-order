@@ -8,6 +8,10 @@ import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  formatNotificationMessage,
+  formatNotificationTitle,
+} from "@/constants/labels";
 import { useNotificationSocket } from "./notification-socket-provider";
 
 export function NotificationsClient({
@@ -67,13 +71,15 @@ export function NotificationsClient({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-semibold">{notification.title}</h2>
+                  <h2 className="font-semibold">
+                    {formatNotificationTitle(notification.title)}
+                  </h2>
                   <StatusBadge tone={notification.readAt ? "neutral" : "info"}>
                     {notification.readAt ? "Đã đọc" : "Mới"}
                   </StatusBadge>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {notification.message}
+                  {formatNotificationMessage(notification.message)}
                 </p>
                 <div className="text-xs text-muted-foreground">
                   {new Date(notification.createdAt).toLocaleString("vi-VN")}

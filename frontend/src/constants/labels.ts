@@ -8,11 +8,11 @@ export const productStatusLabel: Record<string, string> = {
 
 export const orderStatusLabel: Record<string, string> = {
   ALL: "Tất cả",
-  PENDING: "Chờ xác nhận",
+  PENDING: "Đang chờ xử lý",
   CONFIRMED: "Đã xác nhận",
-  PREPARING: "Đang chuẩn bị",
-  READY: "Sẵn sàng",
-  DELIVERING: "Đang giao",
+  PREPARING: "Đang chuẩn bị món",
+  READY: "Đã sẵn sàng",
+  DELIVERING: "Đang giao hàng",
   COMPLETED: "Hoàn thành",
   CANCELLED: "Đã huỷ",
   ORDER_CREATED: "Mới tạo",
@@ -35,7 +35,7 @@ export const orderItemStatusLabel: Record<string, string> = {
 export const paymentStatusLabel: Record<string, string> = {
   ALL: "Tất cả",
   UNPAID: "Chưa thanh toán",
-  PENDING: "Đang chờ",
+  PENDING: "Đang chờ xử lý",
   PAID: "Đã thanh toán",
   FAILED: "Thất bại",
   CANCELLED: "Đã huỷ",
@@ -100,5 +100,95 @@ export function getLabel(
   fallback = "Không xác định",
 ) {
   if (!value) return fallback;
-  return map[value] ?? value;
+  return map[value] ?? fallback;
+}
+
+export function getOrderStatusLabel(status?: string | null) {
+  return getLabel(orderStatusLabel, status);
+}
+
+export function getPaymentStatusLabel(status?: string | null) {
+  return getLabel(paymentStatusLabel, status);
+}
+
+const statusTextLabel: Record<string, string> = {
+  ...orderStatusLabel,
+  ...paymentStatusLabel,
+  PROCESSING: "Đang xử lý",
+};
+
+export function replaceStatusCodesInText(text: string) {
+  return text.replace(
+    /\b(READY|PREPARING|PENDING|CONFIRMED|DELIVERING|COMPLETED|CANCELLED|FAILED|PAID|UNPAID|PROCESSING|REFUNDED)\b/g,
+    (status) => statusTextLabel[status] ?? status,
+  );
+}
+
+function formatOrderCode(orderCode: string) {
+  return orderCode.startsWith("#") ? orderCode : `#${orderCode}`;
+}
+
+export function getCustomerOrderStatusMessage(
+  orderCode: string,
+  status: string,
+) {
+  const code = formatOrderCode(orderCode);
+
+  switch (status) {
+    case "PENDING":
+      return `Đơn hàng ${code} đang chờ xác nhận.`;
+    case "CONFIRMED":
+      return `Đơn hàng ${code} đã được xác nhận.`;
+    case "PREPARING":
+      return `Nhà bếp đang chuẩn bị món cho đơn hàng ${code}.`;
+    case "READY":
+      return `Đơn hàng ${code} đã sẵn sàng.`;
+    case "DELIVERING":
+      return `Đơn hàng ${code} đang được giao đến bạn.`;
+    case "COMPLETED":
+      return `Đơn hàng ${code} đã hoàn thành. Cảm ơn bạn đã sử dụng SmartOrder.`;
+    case "CANCELLED":
+      return `Đơn hàng ${code} đã bị hủy.`;
+    default:
+      return `Đơn hàng ${code} đã được cập nhật.`;
+  }
+}
+
+export function getPaymentStatusToastMessage(status: string) {
+  switch (status) {
+    case "PAID":
+      return "Bạn đã thanh toán thành công.";
+    case "PENDING":
+    case "PROCESSING":
+      return "Thanh toán đang được xử lý.";
+    case "CANCELLED":
+      return "Liên kết thanh toán đã hết hạn.";
+    case "FAILED":
+      return "Thanh toán chưa hoàn tất.";
+    case "REFUNDED":
+      return "Giao dịch đã được hoàn tiền.";
+    case "UNPAID":
+      return "Đơn hàng chưa được thanh toán.";
+    default:
+      return replaceStatusCodesInText("Không thể cập nhật trạng thái thanh toán.");
+  }
+}
+
+export function formatNotificationTitle(title: string) {
+  return replaceStatusCodesInText(title);
+}
+
+export function formatNotificationMessage(message: string) {
+  const orderStatusMatch = message.match(
+    /^Đơn hàng\s+#?([^\s.]+)\s+đã chuyển sang\s+([A-Z_]+)\.?$/,
+  );
+
+  if (orderStatusMatch) {
+    return getCustomerOrderStatusMessage(
+      orderStatusMatch[1],
+      orderStatusMatch[2],
+    );
+  }
+
+  return replaceStatusCodesInText(message);
 }
