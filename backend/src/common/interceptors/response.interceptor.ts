@@ -11,6 +11,7 @@ type PaginationMeta = {
   page?: number;
   limit?: number;
   total?: number;
+  totalItems?: number;
   totalPages?: number;
   hasNext?: boolean;
   hasPrevious?: boolean;
@@ -20,6 +21,7 @@ type ApiResponse<T> = {
   success: true;
   message: string;
   data: T;
+  meta?: PaginationMeta;
   timestamp: string;
   path: string;
 };
@@ -36,10 +38,9 @@ const SENSITIVE_KEYS = new Set([
 ]);
 
 @Injectable()
-export class ResponseInterceptor<T> implements NestInterceptor<
-  T,
-  ApiResponse<T>
-> {
+export class ResponseInterceptor<T>
+  implements NestInterceptor<T, ApiResponse<T>>
+{
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
@@ -47,56 +48,80 @@ export class ResponseInterceptor<T> implements NestInterceptor<
     const request = context.switchToHttp().getRequest<Request>();
 
     return next.handle().pipe(
-      map((data) => ({
-        success: true,
-        message: this.resolveMessage(request.method),
-        data: this.sanitize(this.withPaginationFlags(data)),
-        timestamp: new Date().toISOString(),
-        path: request.originalUrl || request.url,
-      })),
+      map((data) => {
+        const normalizedData = this.withPaginationFlags(data);
+        const response: ApiResponse<T> = {
+          success: true,
+          message: this.resolveMessage(request.method),
+          data: this.sanitize(normalizedData),
+          timestamp: new Date().toISOString(),
+          path: request.originalUrl || request.url,
+        };
+        const meta = this.extractPaginationMeta(normalizedData);
+
+        if (meta) {
+          response.meta = meta;
+        }
+
+        return response;
+      }),
     );
   }
 
   private resolveMessage(method: string) {
     switch (method.toUpperCase()) {
       case 'POST':
-        return 'Tạo dữ liệu thành công';
+        return 'Tạo dữ liệu thành công.';
       case 'PATCH':
       case 'PUT':
-        return 'Cập nhật dữ liệu thành công';
+        return 'Cập nhật dữ liệu thành công.';
       case 'DELETE':
-        return 'Xóa dữ liệu thành công';
+        return 'Xóa dữ liệu thành công.';
       case 'GET':
       default:
-        return 'Lấy dữ liệu thành công';
+        return 'Lấy dữ liệu thành công.';
     }
   }
 
   private withPaginationFlags(data: T): T {
-    if (!data || typeof data !== 'object' || !('meta' in data)) {
+    const meta = this.extractPaginationMeta(data);
+
+    if (!meta || !data || typeof data !== 'object' || !('meta' in data)) {
       return data;
     }
 
-    const value = data as T & { meta?: PaginationMeta };
-    const meta = value.meta;
+    return {
+      ...(data as T & { meta?: PaginationMeta }),
+      meta,
+    };
+  }
+
+  private extractPaginationMeta(data: T): PaginationMeta | undefined {
+    if (!data || typeof data !== 'object') {
+      return undefined;
+    }
+
+    const value = data as PaginationMeta & { meta?: PaginationMeta };
+    const meta = 'meta' in value ? value.meta : value;
 
     if (
       !meta ||
       typeof meta.page !== 'number' ||
       typeof meta.limit !== 'number' ||
-      typeof meta.total !== 'number' ||
+      typeof (meta.total ?? meta.totalItems) !== 'number' ||
       typeof meta.totalPages !== 'number'
     ) {
-      return data;
+      return undefined;
     }
 
+    const totalItems = meta.totalItems ?? meta.total ?? 0;
+
     return {
-      ...value,
-      meta: {
-        ...meta,
-        hasNext: meta.page < meta.totalPages,
-        hasPrevious: meta.page > 1,
-      },
+      ...meta,
+      total: meta.total ?? totalItems,
+      totalItems,
+      hasNext: meta.hasNext ?? meta.page < meta.totalPages,
+      hasPrevious: meta.hasPrevious ?? meta.page > 1,
     };
   }
 

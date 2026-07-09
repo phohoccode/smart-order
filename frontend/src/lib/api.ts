@@ -50,6 +50,7 @@ export type ApiEnvelope<T> = {
   message?: string | string[];
   data?: T;
   errors?: string[];
+  errorCode?: string;
   statusCode?: number;
   timestamp?: string;
   path?: string;

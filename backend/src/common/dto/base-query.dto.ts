@@ -31,6 +31,15 @@ export class BaseQueryDto extends PaginationDto {
   @IsOptional()
   @IsString()
   @MaxLength(60)
+  sortBy?: string;
+
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortOrder?: 'asc' | 'desc';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
   status?: string;
 
   @IsOptional()

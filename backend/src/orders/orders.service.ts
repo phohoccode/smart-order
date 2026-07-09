@@ -13,6 +13,10 @@ import {
   UserRole,
 } from '@prisma/client';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
@@ -31,25 +35,14 @@ const orderInclude = {
 } satisfies Prisma.OrderInclude;
 
 type PaginationQuery = {
-  limit?: string;
-  page?: string;
+  limit?: number | string;
+  page?: number | string;
 };
 
 type OrderListQuery = PaginationQuery & {
   search?: string;
   status?: OrderStatus;
 };
-
-function parsePagination(query?: PaginationQuery, defaultLimit = 10) {
-  const page = Math.max(1, Number(query?.page) || 1);
-  const requestedLimit = Math.max(1, Number(query?.limit) || defaultLimit);
-  const limit = Math.min(requestedLimit, 50);
-  return {
-    limit,
-    page,
-    skip: (page - 1) * limit,
-  };
-}
 
 const allowedOrderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
@@ -272,7 +265,10 @@ export class OrdersService {
   }
 
   async findMy(customerId: string, query?: PaginationQuery) {
-    const { limit, page, skip } = parsePagination(query, 10);
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 50,
+    });
     const where = { customerId };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.order.findMany({
@@ -287,12 +283,7 @@ export class OrdersService {
 
     return {
       items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -306,7 +297,10 @@ export class OrdersService {
   }
 
   async findAll(query?: OrderListQuery) {
-    const { limit, page, skip } = parsePagination(query, 10);
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 50,
+    });
     const search = query?.search?.trim();
     const where: Prisma.OrderWhereInput = {
       status: query?.status || undefined,
@@ -333,12 +327,7 @@ export class OrdersService {
 
     return {
       items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 

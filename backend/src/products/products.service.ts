@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { Prisma, ProductStatus } from '@prisma/client';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { createSlug } from '../common/utils/slug';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -32,19 +36,21 @@ export class ProductsService {
   ) {}
 
   async findAll(query: QueryProductsDto) {
-    const page = Number(query.page ?? 1);
-    const limit = Number(query.limit ?? 10);
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 100,
+    });
+    const search = query.search?.trim();
 
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
       status: query.status ?? { not: ProductStatus.DELETED },
       categoryId: query.categoryId || undefined,
-      OR: query.search
+      OR: search
         ? [
-            { name: { contains: query.search } },
-            { slug: { contains: query.search } },
-            { description: { contains: query.search } },
+            { name: { contains: search } },
+            { slug: { contains: search } },
+            { description: { contains: search } },
           ]
         : undefined,
     };
@@ -62,12 +68,7 @@ export class ProductsService {
 
     return {
       items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -78,7 +79,7 @@ export class ProductsService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found.');
+      throw new NotFoundException('Sản phẩm không tồn tại.');
     }
 
     return product;
@@ -236,7 +237,7 @@ export class ProductsService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found.');
+      throw new NotFoundException('Danh mục không tồn tại.');
     }
   }
 
@@ -244,7 +245,7 @@ export class ProductsService {
     const existing = await this.prisma.product.findUnique({ where: { slug } });
 
     if (existing && existing.id !== currentId) {
-      throw new ConflictException('Product slug already exists.');
+      throw new ConflictException('Slug sản phẩm đã tồn tại.');
     }
   }
 }

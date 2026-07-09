@@ -1,7 +1,43 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ProductStatus } from '@prisma/client';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReviewsService } from '../reviews/reviews.service';
+import { QueryPublicProductsDto } from './dto/query-public-products.dto';
+
+const publicProductSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  description: true,
+  price: true,
+  stock: true,
+  status: true,
+  isFeatured: true,
+  categoryId: true,
+  createdAt: true,
+  updatedAt: true,
+  category: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      isActive: true,
+    },
+  },
+  images: {
+    orderBy: { sortOrder: 'asc' as const },
+    select: {
+      id: true,
+      imageUrl: true,
+      sortOrder: true,
+    },
+  },
+} satisfies Prisma.ProductSelect;
 
 @Injectable()
 export class PublicCatalogService {
@@ -10,20 +46,12 @@ export class PublicCatalogService {
     private readonly reviewsService: ReviewsService,
   ) {}
 
-  async findProducts(query: {
-    search?: string;
-    categoryId?: string;
-    page?: string;
-    limit?: string;
-    sort?: string;
-  }) {
-    const page = Math.max(Number(query.page ?? 1), 1);
-    const requestedLimit = Number(query.limit ?? 12);
-    const limit =
-      Number.isFinite(requestedLimit) && requestedLimit > 0
-        ? Math.min(requestedLimit, 100)
-        : 12;
-    const skip = (page - 1) * limit;
+  async findProducts(query: QueryPublicProductsDto) {
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 12,
+      maxLimit: 100,
+    });
+    const search = query.search?.trim();
     const orderBy = this.buildProductOrderBy(query.sort);
 
     const where: Prisma.ProductWhereInput = {
@@ -31,11 +59,11 @@ export class PublicCatalogService {
       status: ProductStatus.ACTIVE,
       category: { isActive: true, deletedAt: null },
       categoryId: query.categoryId || undefined,
-      OR: query.search
+      OR: search
         ? [
-            { name: { contains: query.search } },
-            { slug: { contains: query.search } },
-            { description: { contains: query.search } },
+            { name: { contains: search } },
+            { slug: { contains: search } },
+            { description: { contains: search } },
           ]
         : undefined,
     };
@@ -43,7 +71,7 @@ export class PublicCatalogService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
+        select: publicProductSelect,
         orderBy,
         skip,
         take: limit,
@@ -60,12 +88,12 @@ export class PublicCatalogService {
         averageRating: stats.get(item.id)?.averageRating ?? 0,
         reviewCount: stats.get(item.id)?.reviewCount ?? 0,
       })),
-      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
   private buildProductOrderBy(
-    sort?: string,
+    sort?: QueryPublicProductsDto['sort'],
   ): Prisma.ProductOrderByWithRelationInput[] {
     switch (sort) {
       case 'price_asc':
@@ -90,11 +118,11 @@ export class PublicCatalogService {
         status: ProductStatus.ACTIVE,
         category: { isActive: true, deletedAt: null },
       },
-      include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
+      select: publicProductSelect,
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found.');
+      throw new NotFoundException('Sản phẩm không tồn tại.');
     }
 
     const reviews = await this.reviewsService.findByProduct(product.id);
@@ -110,6 +138,15 @@ export class PublicCatalogService {
   findCategories() {
     return this.prisma.category.findMany({
       where: { isActive: true, deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       orderBy: { name: 'asc' },
     });
   }

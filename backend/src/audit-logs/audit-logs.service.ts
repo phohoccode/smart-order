@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueryAuditLogsDto } from './dto/query-audit-logs.dto';
 
@@ -32,9 +36,10 @@ export class AuditLogsService {
   }
 
   async findAll(query: QueryAuditLogsDto) {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 20;
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 20,
+      maxLimit: 100,
+    });
     const where: Prisma.AuditLogWhereInput = {
       entity: query.entity || undefined,
       action: query.action || undefined,
@@ -55,7 +60,7 @@ export class AuditLogsService {
 
     return {
       items,
-      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 }

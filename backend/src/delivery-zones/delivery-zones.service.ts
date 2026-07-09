@@ -21,8 +21,8 @@ type DeliveryZoneSnapshotInput = {
 
 type FindDeliveryZonesQuery = {
   active?: string;
-  page?: string;
-  limit?: string;
+  page?: number | string;
+  limit?: number | string;
 };
 
 @Injectable()

@@ -1,4 +1,8 @@
-import { ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ValidationError,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -61,6 +65,8 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: (errors: ValidationError[]) =>
+        new BadRequestException(flattenValidationErrors(errors)),
     }),
   );
 
@@ -98,6 +104,22 @@ async function bootstrap() {
   }
 
   await app.listen(configService.get<string>('PORT') ?? 3001);
+}
+
+function flattenValidationErrors(errors: ValidationError[]) {
+  const messages: string[] = [];
+
+  for (const error of errors) {
+    if (error.constraints) {
+      messages.push(...Object.values(error.constraints));
+    }
+
+    if (error.children?.length) {
+      messages.push(...flattenValidationErrors(error.children));
+    }
+  }
+
+  return messages.length ? messages : ['Dữ liệu không hợp lệ.'];
 }
 
 void bootstrap();

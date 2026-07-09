@@ -9,6 +9,10 @@ import {
   omitPasswordHash,
   omitPasswordHashFromList,
 } from '../common/utils/sanitize-user';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { QueryCustomersDto } from './dto/query-customers.dto';
 import { UpdateCustomerVipDto } from './dto/update-customer-vip.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -58,9 +62,10 @@ export class CustomersService {
       return omitPasswordHashFromList(customers);
     }
 
-    const page = Math.max(Number(query.page ?? 1), 1);
-    const limit = Math.min(Math.max(Number(query.limit ?? 10), 1), 50);
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 50,
+    });
 
     const [customers, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
@@ -75,12 +80,7 @@ export class CustomersService {
 
     return {
       items: omitPasswordHashFromList(customers),
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -91,7 +91,7 @@ export class CustomersService {
     });
 
     if (!customer) {
-      throw new NotFoundException('Customer not found.');
+      throw new NotFoundException('Khách hàng không tồn tại.');
     }
 
     return omitPasswordHash(customer);

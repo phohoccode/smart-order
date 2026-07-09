@@ -4,6 +4,10 @@
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
@@ -16,27 +20,19 @@ type AddressWithDeliveryZone = Prisma.CustomerAddressGetPayload<{
 }>;
 
 type PaginationQuery = {
-  limit?: string;
-  page?: string;
+  limit?: number | string;
+  page?: number | string;
 };
-
-function parsePagination(query?: PaginationQuery, defaultLimit = 5) {
-  const page = Math.max(1, Number(query?.page) || 1);
-  const requestedLimit = Math.max(1, Number(query?.limit) || defaultLimit);
-  const limit = Math.min(requestedLimit, 50);
-  return {
-    limit,
-    page,
-    skip: (page - 1) * limit,
-  };
-}
 
 @Injectable()
 export class AddressesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findMy(customerId: string, query?: PaginationQuery) {
-    const { limit, page, skip } = parsePagination(query, 5);
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 5,
+      maxLimit: 50,
+    });
     const where = { customerId, deletedAt: null };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.customerAddress.findMany({
@@ -51,12 +47,7 @@ export class AddressesService {
 
     return {
       items: items.map((item) => this.withDeliveryZoneAvailability(item)),
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -162,7 +153,7 @@ export class AddressesService {
     });
 
     if (!address) {
-      throw new NotFoundException('Address not found.');
+      throw new NotFoundException('Địa chỉ không tồn tại.');
     }
 
     return address;

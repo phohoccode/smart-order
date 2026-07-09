@@ -1,9 +1,13 @@
-﻿import {
+import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AttendanceStatus, UserRole } from '@prisma/client';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 
 const attendanceInclude = {
@@ -19,20 +23,9 @@ const attendanceInclude = {
 };
 
 type PaginationQuery = {
-  limit?: string;
-  page?: string;
+  limit?: number | string;
+  page?: number | string;
 };
-
-function parsePagination(query?: PaginationQuery, defaultLimit = 10) {
-  const page = Math.max(1, Number(query?.page) || 1);
-  const requestedLimit = Math.max(1, Number(query?.limit) || defaultLimit);
-  const limit = Math.min(requestedLimit, 50);
-  return {
-    limit,
-    page,
-    skip: (page - 1) * limit,
-  };
-}
 
 @Injectable()
 export class AttendancesService {
@@ -51,7 +44,10 @@ export class AttendancesService {
   }
 
   async findMy(staffId: string, query?: PaginationQuery) {
-    const { limit, page, skip } = parsePagination(query, 10);
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 50,
+    });
     const where = { staffId };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.staffAttendance.findMany({
@@ -65,12 +61,7 @@ export class AttendancesService {
 
     return {
       items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -80,7 +71,7 @@ export class AttendancesService {
     });
 
     if (!staff) {
-      throw new NotFoundException('Staff not found.');
+      throw new NotFoundException('Nhân viên không tồn tại.');
     }
 
     const now = new Date();
@@ -105,9 +96,7 @@ export class AttendancesService {
     });
 
     if (attendance.status === AttendanceStatus.CHECKED_OUT) {
-      throw new BadRequestException(
-        'Today attendance has already been checked out.',
-      );
+      throw new BadRequestException('Ca làm hôm nay đã được ra ca.');
     }
 
     return attendance;
@@ -128,11 +117,11 @@ export class AttendancesService {
     });
 
     if (!attendance) {
-      throw new BadRequestException('No check-in record found for today.');
+      throw new BadRequestException('Chưa có bản ghi vào ca hôm nay.');
     }
 
     if (attendance.checkOutAt) {
-      throw new BadRequestException('Attendance has already been checked out.');
+      throw new BadRequestException('Ca làm đã được ra ca.');
     }
 
     const workingMinutes = Math.max(

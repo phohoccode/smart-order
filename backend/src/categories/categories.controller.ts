@@ -24,6 +24,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
+import { QueryCategoriesDto } from './dto/query-categories.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Controller('categories')
@@ -33,13 +34,8 @@ export class CategoriesController {
 
   @Get()
   @ApiOkResponse({ description: 'Danh sách danh mục.' })
-  findAll(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('search') search?: string,
-    @Query('isActive') isActive?: string,
-  ) {
-    return this.categoriesService.findAll({ isActive, limit, page, search });
+  findAll(@Query() query: QueryCategoriesDto) {
+    return this.categoriesService.findAll(query);
   }
 
   @Get(':id')

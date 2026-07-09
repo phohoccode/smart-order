@@ -8,6 +8,10 @@ import {
   Prisma,
   ProductStatus,
 } from '@prisma/client';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { buildTransferContent } from '../settings/transfer-content';
@@ -22,24 +26,25 @@ export class StaffPosService {
 
   async findProducts(query: {
     categoryId?: string;
-    limit?: string;
-    page?: string;
+    limit?: number | string;
+    page?: number | string;
     search?: string;
   }) {
-    const page = Math.max(1, Number(query.page) || 1);
-    const requestedLimit = Math.max(1, Number(query.limit) || 12);
-    const limit = Math.min(requestedLimit, 50);
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 12,
+      maxLimit: 50,
+    });
+    const search = query.search?.trim();
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
       status: ProductStatus.ACTIVE,
       category: { isActive: true, deletedAt: null },
       categoryId: query.categoryId || undefined,
-      OR: query.search
+      OR: search
         ? [
-            { name: { contains: query.search } },
-            { slug: { contains: query.search } },
-            { description: { contains: query.search } },
+            { name: { contains: search } },
+            { slug: { contains: search } },
+            { description: { contains: search } },
           ]
         : undefined,
     };
@@ -63,21 +68,16 @@ export class StaffPosService {
       categories,
       products: {
         items: products,
-        meta: {
-          page,
-          limit,
-          total,
-          totalPages: Math.ceil(total / limit),
-        },
+        meta: buildPaginationMeta({ page, limit }, total),
       },
     };
   }
 
   async createOrder(staffId: string, dto: CreatePosOrderDto) {
-    if (!dto.items.length) throw new BadRequestException('POS cart is empty.');
+    if (!dto.items.length) throw new BadRequestException('Giỏ hàng POS trống.');
     if (dto.orderType === OrderType.DELIVERY)
       throw new BadRequestException(
-        'POS only supports dine-in or pickup orders.',
+        'POS chỉ hỗ trợ đơn dùng tại chỗ hoặc mang đi.',
       );
     const settings = await this.settingsService.findAll();
     if (
@@ -116,10 +116,10 @@ export class StaffPosService {
       const product = productById.get(item.productId);
       if (!product)
         throw new BadRequestException(
-          'One or more products are not available.',
+          'Một hoặc nhiều sản phẩm không còn khả dụng.',
         );
       if (item.quantity > product.stock)
-        throw new BadRequestException(`${product.name} exceeds stock.`);
+        throw new BadRequestException(`${product.name} vượt quá tồn kho.`);
     }
 
     const subtotal = dto.items.reduce((total, item) => {
@@ -137,7 +137,7 @@ export class StaffPosService {
       dto.paymentMethod === PaymentMethod.CASH &&
       (dto.cashReceived ?? 0) < subtotal
     ) {
-      throw new BadRequestException('Cash received is less than order total.');
+      throw new BadRequestException('Tiền khách đưa nhỏ hơn tổng đơn hàng.');
     }
 
     const order = await this.prisma.$transaction(async (tx) => {
@@ -197,7 +197,7 @@ export class StaffPosService {
         if (updated.count !== 1) {
           const product = productById.get(item.productId);
           throw new BadRequestException(
-            `${product?.name ?? 'Product'} is no longer available in the requested quantity.`,
+            `${product?.name ?? 'Sản phẩm'} không còn đủ số lượng yêu cầu.`,
           );
         }
       }
