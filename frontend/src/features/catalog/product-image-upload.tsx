@@ -1,13 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import {
-  ChangeEvent,
-  DragEvent,
-  useId,
-  useMemo,
-  useState,
-} from 'react';
+import { ChangeEvent, DragEvent, useId, useMemo, useState } from 'react';
 import { getSession } from 'next-auth/react';
 import { ImageIcon, Loader2, Trash2, UploadCloud } from 'lucide-react';
 
@@ -205,7 +199,7 @@ export function ProductImageUpload({
           onChange={onFileChange}
           type="file"
         />
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2">
           <label
             className={cn(
               buttonVariants({ className: 'w-full', variant: 'outline' }),
@@ -232,9 +226,7 @@ export function ProductImageUpload({
 
         <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
           <div className="font-medium text-foreground">{title}</div>
-          <div className="mt-1 truncate">
-            {fileName || imageUrl || helpText}
-          </div>
+          <div className="mt-1 truncate">{fileName || imageUrl || helpText}</div>
         </div>
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}

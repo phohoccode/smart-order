@@ -486,11 +486,11 @@ export class PaymentsService {
 
   private async expirePendingPaymentLinks(orderId: string) {
     const where = {
-        orderId,
-        provider: 'PAYOS',
-        status: PaymentStatus.PENDING,
-        expiredAt: { lt: new Date() },
-      } satisfies Prisma.PaymentWhereInput;
+      orderId,
+      provider: 'PAYOS',
+      status: PaymentStatus.PENDING,
+      expiredAt: { lt: new Date() },
+    } satisfies Prisma.PaymentWhereInput;
     const expiredPayments = await this.prisma.payment.findMany({
       where,
       select: { id: true },

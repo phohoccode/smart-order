@@ -1,20 +1,16 @@
 import { MapPin, Power, PowerOff, Trash2, Truck } from "lucide-react";
-
 import { AdminMainScrollGuard } from "@/components/admin/admin-main-scroll-guard";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import {
+  AdminCard,
+  AdminPage,
+  AdminPageHeader,
+} from "@/components/admin/layout";
 import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { SubmitButton } from "@/components/shared/loading-button";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   createDeliveryZoneAction,
   deleteDeliveryZoneAction,
@@ -43,32 +39,21 @@ export default async function AdminDeliveryZonesPage({
   });
 
   return (
-    <div className="space-y-6">
+    <AdminPage>
       <AdminMainScrollGuard />
-      <PageHeader
+      <AdminPageHeader
         description="Quản lý khu vực giao hàng và phí giao hàng."
         icon={MapPin}
         title="Khu vực giao hàng"
       />
 
-      <Card>
-        <CardHeader className="border-b">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-              <Truck className="size-5" />
-            </div>
-            <div>
-              <CardTitle>Khu vực giao hàng mới</CardTitle>
-              <CardDescription>
-                Thêm khu vực mới, thiết lập phí giao hàng và bán kính phục vụ.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <DeliveryZoneForm action={createDeliveryZoneAction} />
-        </CardContent>
-      </Card>
+      <AdminCard
+        description="Thêm khu vực mới, thiết lập phí giao hàng và bán kính phục vụ."
+        icon={Truck}
+        title="Khu vực giao hàng mới"
+      >
+        <DeliveryZoneForm action={createDeliveryZoneAction} />
+      </AdminCard>
 
       <section className="space-y-4">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -87,12 +72,12 @@ export default async function AdminDeliveryZonesPage({
 
         <div className="grid gap-4">
           {zones.items.map((zone) => (
-            <Card className="overflow-visible" key={zone.id}>
-              <CardHeader className="border-b">
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <AdminCard className="overflow-visible" key={zone.id}>
+              <div className="space-y-6">
+                <div className="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-start md:justify-between">
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle className="text-lg">{zone.name}</CardTitle>
+                      <h3 className="text-lg font-medium">{zone.name}</h3>
                       <StatusBadge tone={zone.isActive ? "success" : "neutral"}>
                         {zone.isActive ? "Đang bật" : "Đã tắt"}
                       </StatusBadge>
@@ -163,19 +148,17 @@ export default async function AdminDeliveryZonesPage({
                     />
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent>
                 <DeliveryZoneForm
                   action={updateDeliveryZoneAction.bind(null, zone.id)}
                   zone={zone}
                 />
-              </CardContent>
-            </Card>
+              </div>
+            </AdminCard>
           ))}
 
           {!zones.items.length ? (
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <AdminCard>
+              <div className="flex flex-col items-center justify-center gap-2 py-4 text-center">
                 <div className="flex size-12 items-center justify-center rounded-full bg-accent text-primary">
                   <MapPin className="size-6" />
                 </div>
@@ -183,8 +166,8 @@ export default async function AdminDeliveryZonesPage({
                 <p className="max-w-md text-sm text-muted-foreground">
                   Tạo khu vực giao hàng đầu tiên để khách hàng có thể chọn địa chỉ phù hợp khi đặt món.
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+            </AdminCard>
           ) : null}
         </div>
 
@@ -196,6 +179,6 @@ export default async function AdminDeliveryZonesPage({
           totalPages={zones.totalPages}
         />
       </section>
-    </div>
+    </AdminPage>
   );
 }

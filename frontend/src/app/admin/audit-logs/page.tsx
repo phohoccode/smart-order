@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { AlertCircle, ClipboardList, Eye } from "lucide-react";
+import {
+  AdminCard,
+  AdminPage,
+  AdminPageHeader,
+} from "@/components/admin/layout";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -157,8 +161,8 @@ export default async function AdminAuditLogsPage({
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
         description="Xem các thao tác quan trọng của admin và nhân viên được backend ghi lại."
         icon={ClipboardList}
         title="Nhật ký thao tác"
@@ -170,8 +174,7 @@ export default async function AdminAuditLogsPage({
       />
 
       {errorMessage ? (
-        <Card>
-          <CardContent className="p-6">
+        <AdminCard>
             <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <div>
@@ -181,8 +184,7 @@ export default async function AdminAuditLogsPage({
                 <div className="mt-1 text-muted-foreground">{errorMessage}</div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+        </AdminCard>
       ) : null}
 
       {!errorMessage && logs ? (
@@ -305,6 +307,6 @@ export default async function AdminAuditLogsPage({
           </div>
         </div>
       ) : null}
-    </div>
+    </AdminPage>
   );
 }

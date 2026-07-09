@@ -1,7 +1,7 @@
-﻿import { PageHeader } from '@/components/shared/page-header';
-import { updateStaffAction } from '@/features/staff/actions';
-import { getStaffMember } from '@/features/staff/api';
-import { StaffForm } from '@/features/staff/staff-form';
+import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
+import { updateStaffAction } from "@/features/staff/actions";
+import { getStaffMember } from "@/features/staff/api";
+import { StaffForm } from "@/features/staff/staff-form";
 
 export default async function EditStaffPage({
   params,
@@ -12,9 +12,12 @@ export default async function EditStaffPage({
   const staff = await getStaffMember(id);
 
   return (
-    <div className="space-y-6">
-      <PageHeader description="Cập nhật thông tin liên hệ và đăng nhập của nhân viên." title="Sửa nhân viên" />
-      <StaffForm staff={staff} action={updateStaffAction.bind(null, id)} />
-    </div>
+    <AdminPage>
+      <AdminPageHeader
+        description="Cập nhật thông tin liên hệ và đăng nhập của nhân viên."
+        title="Sửa nhân viên"
+      />
+      <StaffForm action={updateStaffAction.bind(null, id)} staff={staff} />
+    </AdminPage>
   );
 }

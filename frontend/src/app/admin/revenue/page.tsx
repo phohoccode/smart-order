@@ -1,4 +1,8 @@
-﻿import { PageHeader } from "@/components/shared/page-header";
+import { ChartColumn } from "lucide-react";
+import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getLabel, paymentStatusLabel } from "@/constants/labels";
 import {
   OrderStatusBars,
   PaymentMethodChart,
@@ -17,10 +21,6 @@ import {
   getTopProduct,
 } from "@/features/revenue/api";
 import type { RevenueRange } from "@/features/revenue/types";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getLabel, paymentStatusLabel } from "@/constants/labels";
-import { ChartColumn } from "lucide-react";
 
 export default async function AdminRevenuePage({
   searchParams,
@@ -41,11 +41,11 @@ export default async function AdminRevenuePage({
     ]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={ChartColumn}
+    <AdminPage>
+      <AdminPageHeader
         actions={<RevenueFilters range={range} />}
         description="Theo dõi doanh thu theo ngày, tuần, tháng và năm kể từ khi hoàn thành hoặc đơn đã thanh toán."
+        icon={ChartColumn}
         title="Doanh thu"
       />
       <RevenueSummaryCards summary={summary} />
@@ -94,6 +94,6 @@ export default async function AdminRevenuePage({
           </CardContent>
         </Card>
       </div>
-    </div>
+    </AdminPage>
   );
 }

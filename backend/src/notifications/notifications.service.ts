@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, UserRole } from '@prisma/client';
+import { Notification, Prisma, UserRole } from '@prisma/client';
 import {
   buildPaginationMeta,
   parsePagination,
@@ -11,6 +11,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
+import { NotificationsGateway } from './notifications.gateway';
 
 type NotificationRecipient = {
   role: UserRole;
@@ -19,7 +20,10 @@ type NotificationRecipient = {
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsGateway: NotificationsGateway,
+  ) {}
 
   async findMine(
     recipient: NotificationRecipient,
@@ -106,7 +110,7 @@ export class NotificationsService {
       if (!user) throw new NotFoundException('Người nhận không tồn tại.');
     }
 
-    return this.prisma.notification.create({
+    const notification = await this.prisma.notification.create({
       data: {
         userId: dto.userId,
         role: dto.role,
@@ -116,6 +120,12 @@ export class NotificationsService {
         linkUrl: dto.linkUrl,
       },
     });
+    this.notificationsGateway.emitCreated(notification);
+    return notification;
+  }
+
+  emitCreated(notification: Notification) {
+    this.notificationsGateway.emitCreated(notification);
   }
 
   async markRead(recipient: NotificationRecipient, id: string) {
@@ -127,10 +137,12 @@ export class NotificationsService {
     });
     if (!notification) throw new NotFoundException('Thông báo không tồn tại.');
 
-    return this.prisma.notification.update({
+    const updated = await this.prisma.notification.update({
       where: { id },
       data: { readAt: notification.readAt ?? new Date() },
     });
+    this.notificationsGateway.emitRead(updated);
+    return updated;
   }
 
   async markAllRead(recipient: NotificationRecipient) {
@@ -142,6 +154,12 @@ export class NotificationsService {
       data: { readAt: new Date() },
     });
 
+    const payload = {
+      role: recipient.role,
+      userId: recipient.userId,
+      updated: result.count,
+    };
+    this.notificationsGateway.emitReadAll(payload);
     return { updated: result.count };
   }
 }

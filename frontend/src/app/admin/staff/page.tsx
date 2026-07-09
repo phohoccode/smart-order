@@ -9,6 +9,11 @@ import {
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AdminStatusFilterForm } from "@/components/admin/admin-filter-forms";
+import {
+  AdminPage,
+  AdminPageHeader,
+  AdminTable,
+} from "@/components/admin/layout";
 import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import {
@@ -16,7 +21,6 @@ import {
   getLabel,
   userStatusLabel,
 } from "@/constants/labels";
-import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -49,9 +53,9 @@ export default async function StaffPage({
   const staff = await getStaff(params.status);
 
   return (
-    <div className="space-y-6">
+    <AdminPage>
       {params.permissionsUpdated === "1" ? <StaffPermissionToast /> : null}
-      <PageHeader
+      <AdminPageHeader
         icon={Users}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -76,8 +80,7 @@ export default async function StaffPage({
         statusLabels={userStatusLabel}
         statuses={statuses}
       />
-      <div className="overflow-hidden rounded-lg border">
-        <table className="w-full text-sm">
+      <AdminTable>
           <thead className="bg-muted/60 text-left">
             <tr>
               <th className="px-4 py-3 font-medium">Nhân viên</th>
@@ -187,8 +190,7 @@ export default async function StaffPage({
               </tr>
             ) : null}
           </tbody>
-        </table>
-      </div>
-    </div>
+      </AdminTable>
+    </AdminPage>
   );
 }

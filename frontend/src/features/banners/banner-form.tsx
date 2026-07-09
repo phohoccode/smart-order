@@ -1,18 +1,41 @@
 import Link from "next/link";
+import { CalendarDays, ImageIcon, Save, Settings2 } from "lucide-react";
+import {
+  AdminActionBar,
+  AdminCard,
+  AdminFieldGroup,
+  AdminFormLayout,
+  AdminFormMain,
+  AdminGrid,
+  AdminImageUpload,
+  AdminSidebarCard,
+} from "@/components/admin/layout";
 import { ActionResultForm } from "@/components/shared/action-result-form";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ProductImageUpload } from "@/features/catalog/product-image-upload";
 import type { ActionResult } from "@/lib/api-error";
 import type { Banner } from "./types";
 
 function toInputDateTime(value?: string | null) {
   if (!value) return "";
   return new Date(value).toISOString().slice(0, 16);
+}
+
+function FieldLabel({
+  children,
+  htmlFor,
+}: {
+  children: string;
+  htmlFor: string;
+}) {
+  return (
+    <label className="text-sm font-medium" htmlFor={htmlFor}>
+      {children}
+    </label>
+  );
 }
 
 export function BannerForm({
@@ -23,122 +46,138 @@ export function BannerForm({
   banner?: Banner;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Thông tin banner</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ActionResultForm
-          action={action}
-          className="grid gap-5 lg:grid-cols-2"
-          errorTitle="Không thể lưu banner"
-          refreshOnSuccess={false}
-        >
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="title">
-              Tiêu đề
-            </label>
-            <Input
-              defaultValue={banner?.title ?? ""}
-              id="title"
-              name="title"
-              required
-            />
-          </div>
-          <div className="space-y-3 lg:col-span-2">
-            <div className="text-sm font-medium">Ảnh Banner</div>
-            <ProductImageUpload
-              allowRemove
+    <ActionResultForm
+      action={action}
+      errorTitle="Không thể lưu banner"
+      refreshOnSuccess={false}
+    >
+      <AdminFormLayout>
+        <AdminFormMain>
+          <AdminCard
+            description="Nội dung chính, liên kết đích và mô tả hiển thị của banner."
+            icon={ImageIcon}
+            title="Thông tin banner"
+          >
+            <AdminGrid>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="title">Tiêu đề</FieldLabel>
+                <Input
+                  defaultValue={banner?.title ?? ""}
+                  id="title"
+                  name="title"
+                  required
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="linkUrl">Link đích</FieldLabel>
+                <Input
+                  defaultValue={banner?.linkUrl ?? ""}
+                  id="linkUrl"
+                  name="linkUrl"
+                  placeholder="/products"
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup className="md:col-span-2">
+                <FieldLabel htmlFor="description">Mô tả</FieldLabel>
+                <Textarea
+                  defaultValue={banner?.description ?? ""}
+                  id="description"
+                  name="description"
+                />
+              </AdminFieldGroup>
+            </AdminGrid>
+          </AdminCard>
+
+          <AdminCard
+            description="Thiết lập thời gian hiệu lực cho banner. Bỏ trống nếu banner luôn bật."
+            icon={CalendarDays}
+            title="Thời gian hiển thị"
+          >
+            <AdminGrid>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="startsAt">Bắt đầu</FieldLabel>
+                <Input
+                  defaultValue={toInputDateTime(banner?.startsAt)}
+                  id="startsAt"
+                  name="startsAt"
+                  type="datetime-local"
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="endsAt">Kết thúc</FieldLabel>
+                <Input
+                  defaultValue={toInputDateTime(banner?.endsAt)}
+                  id="endsAt"
+                  name="endsAt"
+                  type="datetime-local"
+                />
+              </AdminFieldGroup>
+            </AdminGrid>
+          </AdminCard>
+        </AdminFormMain>
+
+        <AdminSidebarCard>
+          <AdminCard
+            description="Upload ảnh lên hệ thống lưu trữ hiện có, sau đó lưu URL vào Banner.imageUrl."
+            title="Ảnh Banner"
+          >
+            <AdminImageUpload
               aspectClassName="aspect-[16/7]"
-              chooseLabel="Chọn ảnh"
-              emptyDescription="PNG JPG WEBP"
-              emptyTitle="Chưa có ảnh banner"
-              enableDropzone
-              helpText="PNG, JPG hoặc WEBP. Tối đa 5MB."
               initialImageUrl={banner?.imageUrl ?? ""}
               inputId="banner-image"
-              invalidTypeMessage="Chỉ hỗ trợ JPG, PNG hoặc WEBP."
-              maxSizeMessage="Ảnh tối đa 5MB."
-              previewAlt="Xem trước banner"
-              replaceLabel="Thay ảnh"
               title="Ảnh Banner"
             />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="linkUrl">
-              Link đích
-            </label>
-            <Input
-              defaultValue={banner?.linkUrl ?? ""}
-              id="linkUrl"
-              name="linkUrl"
-              placeholder="/products"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="sortOrder">
-              Thứ tự
-            </label>
-            <Input
-              defaultValue={banner?.sortOrder ?? 0}
-              id="sortOrder"
-              min="0"
-              name="sortOrder"
-              type="number"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="startsAt">
-              Bắt đầu
-            </label>
-            <Input
-              defaultValue={toInputDateTime(banner?.startsAt)}
-              id="startsAt"
-              name="startsAt"
-              type="datetime-local"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="endsAt">
-              Kết thúc
-            </label>
-            <Input
-              defaultValue={toInputDateTime(banner?.endsAt)}
-              id="endsAt"
-              name="endsAt"
-              type="datetime-local"
-            />
-          </div>
-          <div className="space-y-2 lg:col-span-2">
-            <label className="text-sm font-medium" htmlFor="description">
-              Mô tả
-            </label>
-            <Textarea
-              defaultValue={banner?.description ?? ""}
-              id="description"
-              name="description"
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <Checkbox
-              defaultChecked={banner?.isActive ?? true}
-              name="isActive"
-            />
-            Đang bật
-          </label>
-          <div className="flex items-center justify-end gap-2 lg:col-span-2">
-            <Link
-              className={buttonVariants({ variant: "outline" })}
-              href="/admin/banners"
-            >
-              Hủy
-            </Link>
-            <SubmitButton loadingText="Đang lưu..." type="submit">
-              Lưu banner
-            </SubmitButton>
-          </div>
-        </ActionResultForm>
-      </CardContent>
-    </Card>
+          </AdminCard>
+
+          <AdminCard
+            description="Trạng thái và thứ tự dùng để điều khiển banner ở trang chủ."
+            icon={Settings2}
+            title="Xuất bản"
+          >
+            <div className="space-y-5">
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="sortOrder">Thứ tự</FieldLabel>
+                <Input
+                  defaultValue={banner?.sortOrder ?? 0}
+                  id="sortOrder"
+                  min="0"
+                  name="sortOrder"
+                  type="number"
+                />
+              </AdminFieldGroup>
+              <label className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3 text-sm font-medium">
+                <Checkbox
+                  defaultChecked={banner?.isActive ?? true}
+                  name="isActive"
+                />
+                Đang bật
+              </label>
+            </div>
+          </AdminCard>
+
+          <AdminCard title="Hành động">
+            <AdminActionBar className="xl:flex-col-reverse">
+              <Link
+                className={buttonVariants({
+                  className: "w-full",
+                  variant: "outline",
+                })}
+                href="/admin/banners"
+              >
+                Hủy
+              </Link>
+              <SubmitButton
+                className="w-full"
+                loadingText="Đang lưu..."
+                type="submit"
+              >
+                <Save className="size-4" />
+                Lưu banner
+              </SubmitButton>
+            </AdminActionBar>
+          </AdminCard>
+        </AdminSidebarCard>
+      </AdminFormLayout>
+    </ActionResultForm>
   );
 }

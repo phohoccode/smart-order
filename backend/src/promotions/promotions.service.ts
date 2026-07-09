@@ -328,9 +328,7 @@ export class PromotionsService {
 
   private ensureDateRange(startDate: string, endDate: string) {
     if (new Date(startDate) > new Date(endDate)) {
-      throw new BadRequestException(
-        'Ngày bắt đầu phải trước ngày kết thúc.',
-      );
+      throw new BadRequestException('Ngày bắt đầu phải trước ngày kết thúc.');
     }
   }
 }

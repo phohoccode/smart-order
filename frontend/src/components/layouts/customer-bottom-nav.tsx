@@ -3,67 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Bell,
-  Bot,
-  ClipboardList,
-  Heart,
-  ShoppingBag,
-  ShoppingCart,
-  UserRound,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useNotificationSocket } from "@/features/notifications/notification-socket-provider";
+import {
+  getCustomerNavItems,
+  isCustomerNavItemActive,
+} from "./customer-navigation";
 
-const bottomNavItems = [
-  {
-    label: "Sản phẩm",
-    href: "/products",
-    icon: ShoppingBag,
-    activePrefixes: ["/products"],
-  },
-  {
-    label: "Yêu thích",
-    href: "/favorites",
-    icon: Heart,
-    activePrefixes: ["/favorites"],
-  },
-  {
-    label: "Giỏ hàng",
-    href: "/cart",
-    icon: ShoppingCart,
-    activePrefixes: ["/cart"],
-  },
-  {
-    label: "Đơn hàng",
-    href: "/orders",
-    icon: ClipboardList,
-    activePrefixes: ["/orders"],
-  },
-  {
-    label: "Thông báo",
-    href: "/notifications",
-    icon: Bell,
-    activePrefixes: ["/notifications"],
-  },
-  {
-    label: "AI",
-    href: "/ai",
-    icon: Bot,
-    activePrefixes: ["/ai", "/ai-recommend"],
-  },
-  {
-    label: "Hồ sơ",
-    href: "/profile",
-    icon: UserRound,
-    activePrefixes: ["/profile"],
-  },
-];
-
-function isItemActive(pathname: string, prefixes: string[]) {
-  return prefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
+const bottomNavsHide = ["/ai", "/favorites"];
 
 export function CustomerBottomNav({
   aiEnabled = true,
@@ -73,10 +20,13 @@ export function CustomerBottomNav({
   initialCartItemCount: number;
 }) {
   const pathname = usePathname();
+  const { unread } = useNotificationSocket();
   const [cartItemCount, setCartItemCount] = useState(initialCartItemCount);
-  const navItems = aiEnabled
-    ? bottomNavItems
-    : bottomNavItems.filter((item) => item.href !== "/ai");
+  const navItems = getCustomerNavItems(aiEnabled)
+    .map((item) =>
+      item.href === "/orders" ? { ...item, label: "Đơn hàng" } : item,
+    )
+    .filter((item) => !bottomNavsHide.includes(item.href));
 
   useEffect(() => {
     function handleCartUpdated(event: Event) {
@@ -105,8 +55,9 @@ export function CustomerBottomNav({
       >
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = isItemActive(pathname, item.activePrefixes);
+          const isActive = isCustomerNavItemActive(pathname, item);
           const isCart = item.href === "/cart";
+          const isNotifications = item.href === "/notifications";
 
           return (
             <Link
@@ -129,6 +80,11 @@ export function CustomerBottomNav({
                 {isCart && cartItemCount > 0 ? (
                   <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
                     {cartItemCount > 99 ? "99+" : cartItemCount}
+                  </span>
+                ) : null}
+                {isNotifications && unread > 0 ? (
+                  <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                    {unread > 99 ? "99+" : unread}
                   </span>
                 ) : null}
               </span>

@@ -143,8 +143,13 @@ function getAllowedOrigins(configService: ConfigService) {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  if (isProduction && (!allowedOrigins.length || allowedOrigins.includes('*'))) {
-    throw new Error('FRONTEND_URL must contain explicit origins in production.');
+  if (
+    isProduction &&
+    (!allowedOrigins.length || allowedOrigins.includes('*'))
+  ) {
+    throw new Error(
+      'FRONTEND_URL must contain explicit origins in production.',
+    );
   }
 
   return allowedOrigins;

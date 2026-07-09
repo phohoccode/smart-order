@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { Edit, Package, Plus, Trash2 } from "lucide-react";
+import {
+  AdminPage,
+  AdminPageHeader,
+  AdminTable,
+} from "@/components/admin/layout";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { AdminProductFilterForm } from "@/components/admin/admin-filter-forms";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
-import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -42,16 +46,16 @@ export default async function ProductPage({
   ]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
         actions={
           <Link className={buttonVariants()} href="/admin/products/new">
             <Plus className="size-4" />
             Sản phẩm mới
           </Link>
         }
-        icon={Package}
         description="Tìm kiếm, lọc và quản lý sản phẩm. Sản phẩm được xóa mềm."
+        icon={Package}
         title="Sản phẩm"
       />
       <AdminProductFilterForm
@@ -62,94 +66,92 @@ export default async function ProductPage({
         statusLabels={productStatusLabel}
         statuses={statuses}
       />
-      <div className="overflow-hidden rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/60 text-left">
-            <tr>
-              <th className="px-4 py-3 font-medium">Sản phẩm</th>
-              <th className="px-4 py-3 font-medium">Danh mục</th>
-              <th className="px-4 py-3 font-medium">Giá</th>
-              <th className="px-4 py-3 font-medium">Tồn kho</th>
-              <th className="px-4 py-3 font-medium">Trạng thái</th>
-              <th className="px-4 py-3 text-right font-medium">Hành động</th>
+      <AdminTable>
+        <thead className="bg-muted/60 text-left">
+          <tr>
+            <th className="px-4 py-3 font-medium">Sản phẩm</th>
+            <th className="px-4 py-3 font-medium">Danh mục</th>
+            <th className="px-4 py-3 font-medium">Giá</th>
+            <th className="px-4 py-3 font-medium">Tồn kho</th>
+            <th className="px-4 py-3 font-medium">Trạng thái</th>
+            <th className="px-4 py-3 text-right font-medium">Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.items.map((product) => (
+            <tr className="border-t" key={product.id}>
+              <td className="px-4 py-3">
+                <div className="font-medium">{product.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {product.slug}
+                </div>
+              </td>
+              <td className="px-4 py-3">{product.category.name}</td>
+              <td className="px-4 py-3">
+                {Number(product.price).toLocaleString("vi-VN")} VND
+              </td>
+              <td className="px-4 py-3">{product.stock}</td>
+              <td className="px-4 py-3">
+                <StatusBadge tone={statusTone(product.status)}>
+                  {getLabel(productStatusLabel, product.status)}
+                </StatusBadge>
+              </td>
+              <td className="px-4 py-3">
+                <div className="flex justify-end gap-2">
+                  <Link
+                    className={buttonVariants({
+                      size: "sm",
+                      variant: "outline",
+                    })}
+                    href={`/admin/products/${product.id}/edit`}
+                  >
+                    <Edit className="size-4" />
+                    Sửa
+                  </Link>
+                  <ActionResultForm
+                    action={updateProductStatusAction.bind(
+                      null,
+                      product.id,
+                      product.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+                    )}
+                    errorTitle="Không thể cập nhật sản phẩm"
+                  >
+                    <SubmitButton
+                      loadingText="Đang cập nhật..."
+                      size="sm"
+                      type="submit"
+                      variant="outline"
+                    >
+                      {product.status === "ACTIVE" ? "Tắt" : "Bật"}
+                    </SubmitButton>
+                  </ActionResultForm>
+                  <ConfirmDeleteDialog
+                    action={deleteProductAction.bind(null, product.id)}
+                    description="Bạn có chắc chắn muốn xoá sản phẩm này không? Dữ liệu sẽ được ẩn khỏi hệ thống nhưng vẫn được lưu trong lịch sử."
+                    loadingText="Đang xoá..."
+                    trigger={
+                      <Button size="sm" type="button" variant="outline">
+                        <Trash2 className="size-4" />
+                        Xoá
+                      </Button>
+                    }
+                  />
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {products.items.map((product) => (
-              <tr className="border-t" key={product.id}>
-                <td className="px-4 py-3">
-                  <div className="font-medium">{product.name}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {product.slug}
-                  </div>
-                </td>
-                <td className="px-4 py-3">{product.category.name}</td>
-                <td className="px-4 py-3">
-                  {Number(product.price).toLocaleString("vi-VN")} VND
-                </td>
-                <td className="px-4 py-3">{product.stock}</td>
-                <td className="px-4 py-3">
-                  <StatusBadge tone={statusTone(product.status)}>
-                    {getLabel(productStatusLabel, product.status)}
-                  </StatusBadge>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">
-                    <Link
-                      className={buttonVariants({
-                        size: "sm",
-                        variant: "outline",
-                      })}
-                      href={`/admin/products/${product.id}/edit`}
-                    >
-                      <Edit className="size-4" />
-                      Sửa
-                    </Link>
-                    <ActionResultForm
-                      action={updateProductStatusAction.bind(
-                        null,
-                        product.id,
-                        product.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-                      )}
-                      errorTitle="Không thể cập nhật sản phẩm"
-                    >
-                      <SubmitButton
-                        loadingText="Đang cập nhật..."
-                        size="sm"
-                        type="submit"
-                        variant="outline"
-                      >
-                        {product.status === "ACTIVE" ? "Tắt" : "Bật"}
-                      </SubmitButton>
-                    </ActionResultForm>
-                    <ConfirmDeleteDialog
-                      action={deleteProductAction.bind(null, product.id)}
-                      description="Bạn có chắc chắn muốn xoá sản phẩm này không? Dữ liệu sẽ được ẩn khỏi hệ thống nhưng vẫn được lưu trong lịch sử."
-                      loadingText="Đang xoá..."
-                      trigger={
-                        <Button size="sm" type="button" variant="outline">
-                          <Trash2 className="size-4" />
-                          Xoá
-                        </Button>
-                      }
-                    />
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {!products.items.length ? (
-              <tr>
-                <td
-                  className="px-4 py-10 text-center text-muted-foreground"
-                  colSpan={6}
-                >
-                  Không tìm thấy sản phẩm.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
+          ))}
+          {!products.items.length ? (
+            <tr>
+              <td
+                className="px-4 py-10 text-center text-muted-foreground"
+                colSpan={6}
+              >
+                Không tìm thấy sản phẩm.
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </AdminTable>
       <AdminPagination
         itemLabel="sản phẩm"
         limit={products.meta.limit}
@@ -158,6 +160,6 @@ export default async function ProductPage({
         total={products.meta.total}
         totalPages={products.meta.totalPages}
       />
-    </div>
+    </AdminPage>
   );
 }

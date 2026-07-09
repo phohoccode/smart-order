@@ -18,6 +18,7 @@ import {
   parsePagination,
 } from '../common/utils/pagination';
 import { MailService } from '../mail/mail.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import { SettingsService } from '../settings/settings.service';
@@ -74,6 +75,7 @@ export class OrdersService {
     private readonly mail: MailService,
     private readonly auditLogs: AuditLogsService,
     private readonly settingsService: SettingsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async create(customerId: string, dto: CreateOrderDto) {
@@ -175,105 +177,111 @@ export class OrdersService {
     const total = Math.max(0, baseTotal - discountAmount);
     const orderCode = await this.generateOrderCode();
 
-    const order = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.order.create({
-        data: {
-          orderCode,
-          customerId,
-          deliveryAddressId: address.id,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-          receiverName: address.receiverName,
-          receiverPhone: address.phone,
-          deliveryAddressText: address.addressLine,
-          deliveryZoneName: address.deliveryZone.name,
-          note: dto.note,
-          paymentMethod,
-          paymentStatus: PaymentStatus.UNPAID,
-          subtotalAmount: subtotal,
-          discountAmount,
-          deliveryFee,
-          totalAmount: total,
-          items: {
-            create: cart.items.map((item) => ({
-              productId: item.productId,
-              productName: item.product.name,
-              price: item.product.price,
-              quantity: item.quantity,
-            })),
-          },
-          histories: {
-            create: {
-              actorId: customerId,
-              action: 'ORDER_CREATED',
-              newStatus: OrderStatus.PENDING,
-              note: dto.note,
+    const { created: order, notifications } = await this.prisma.$transaction(
+      async (tx) => {
+        const created = await tx.order.create({
+          data: {
+            orderCode,
+            customerId,
+            deliveryAddressId: address.id,
+            customerName: customer.name,
+            customerPhone: customer.phone,
+            receiverName: address.receiverName,
+            receiverPhone: address.phone,
+            deliveryAddressText: address.addressLine,
+            deliveryZoneName: address.deliveryZone.name,
+            note: dto.note,
+            paymentMethod,
+            paymentStatus: PaymentStatus.UNPAID,
+            subtotalAmount: subtotal,
+            discountAmount,
+            deliveryFee,
+            totalAmount: total,
+            items: {
+              create: cart.items.map((item) => ({
+                productId: item.productId,
+                productName: item.product.name,
+                price: item.product.price,
+                quantity: item.quantity,
+              })),
+            },
+            histories: {
+              create: {
+                actorId: customerId,
+                action: 'ORDER_CREATED',
+                newStatus: OrderStatus.PENDING,
+                note: dto.note,
+              },
             },
           },
-        },
-      });
-
-      if (promotionResult) {
-        await tx.promotion.update({
-          where: { id: promotionResult.promotion.id },
-          data: { usedCount: { increment: 1 } },
         });
-        await tx.promotionUsage.create({
-          data: {
-            promotionId: promotionResult.promotion.id,
-            orderId: created.id,
-            customerId,
-            discountAmount,
-          },
-        });
-      }
 
-      await tx.notification.createMany({
-        data: [
-          {
-            userId: customerId,
-            title: 'Đã tạo đơn hàng',
-            message: `Đơn hàng ${orderCode} đã được tạo thành công.`,
-            type: 'ORDER',
-            linkUrl: `/orders/${created.id}`,
-          },
-          {
-            role: UserRole.STAFF,
-            title: 'Có đơn hàng mới',
-            message: `Đơn hàng ${orderCode} cần được xử lý.`,
-            type: 'ORDER',
-            linkUrl: `/staff/orders/${created.id}`,
-          },
-        ],
-      });
-
-      for (const item of cart.items) {
-        const updated = await tx.product.updateMany({
-          where: {
-            id: item.productId,
-            deletedAt: null,
-            status: ProductStatus.ACTIVE,
-            stock: { gte: item.quantity },
-          },
-          data: { stock: { decrement: item.quantity } },
-        });
-        if (updated.count !== 1) {
-          throw new BadRequestException(
-            `${item.product.name} is no longer available in the requested quantity.`,
-          );
+        if (promotionResult) {
+          await tx.promotion.update({
+            where: { id: promotionResult.promotion.id },
+            data: { usedCount: { increment: 1 } },
+          });
+          await tx.promotionUsage.create({
+            data: {
+              promotionId: promotionResult.promotion.id,
+              orderId: created.id,
+              customerId,
+              discountAmount,
+            },
+          });
         }
-      }
 
-      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-      await tx.customerProfile.upsert({
-        where: { userId: customerId },
-        create: { userId: customerId },
-        update: {},
-      });
+        const customerNotification = {
+          userId: customerId,
+          title: 'Đã tạo đơn hàng',
+          message: `Đơn hàng ${orderCode} đã được tạo thành công.`,
+          type: 'ORDER',
+          linkUrl: `/orders/${created.id}`,
+        };
+        const staffNotification = {
+          role: UserRole.STAFF,
+          title: 'Có đơn hàng mới',
+          message: `Đơn hàng ${orderCode} cần được xử lý.`,
+          type: 'ORDER',
+          linkUrl: `/staff/orders/${created.id}`,
+        };
 
-      return created;
-    });
+        const notifications = await Promise.all([
+          tx.notification.create({ data: customerNotification }),
+          tx.notification.create({ data: staffNotification }),
+        ]);
 
+        for (const item of cart.items) {
+          const updated = await tx.product.updateMany({
+            where: {
+              id: item.productId,
+              deletedAt: null,
+              status: ProductStatus.ACTIVE,
+              stock: { gte: item.quantity },
+            },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (updated.count !== 1) {
+            throw new BadRequestException(
+              `${item.product.name} is no longer available in the requested quantity.`,
+            );
+          }
+        }
+
+        await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+        await tx.customerProfile.upsert({
+          where: { userId: customerId },
+          create: { userId: customerId },
+          update: {},
+        });
+
+        return { created, notifications };
+      },
+    );
+
+    for (const notification of notifications) {
+      this.notificationsService.emitCreated(notification);
+    }
     const createdOrder = await this.findMyOne(customerId, order.id);
     await this.mail.sendOrderCreated(
       customer.email,
@@ -389,14 +397,12 @@ export class OrdersService {
 
     const updatedOrder = await this.findOne(id);
     if (updatedOrder.customerId) {
-      await this.prisma.notification.create({
-        data: {
-          userId: updatedOrder.customerId,
-          title: 'Cập nhật đơn hàng',
-          message: `Đơn hàng ${updatedOrder.orderCode} đã chuyển sang ${dto.status}.`,
-          type: 'ORDER',
-          linkUrl: `/orders/${updatedOrder.id}`,
-        },
+      await this.notificationsService.create({
+        userId: updatedOrder.customerId,
+        title: 'Cập nhật đơn hàng',
+        message: `Đơn hàng ${updatedOrder.orderCode} đã chuyển sang ${dto.status}.`,
+        type: 'ORDER',
+        linkUrl: `/orders/${updatedOrder.id}`,
       });
     }
     if (dto.status === OrderStatus.COMPLETED) {
@@ -466,14 +472,12 @@ export class OrdersService {
       ? await this.findMyOne(customerId, id)
       : await this.findOne(id);
     if (cancelledOrder.customerId) {
-      await this.prisma.notification.create({
-        data: {
-          userId: cancelledOrder.customerId,
-          title: 'Đơn hàng đã bị hủy',
-          message: `Đơn hàng ${cancelledOrder.orderCode} đã bị hủy.`,
-          type: 'ORDER',
-          linkUrl: `/orders/${cancelledOrder.id}`,
-        },
+      await this.notificationsService.create({
+        userId: cancelledOrder.customerId,
+        title: 'Đơn hàng đã bị hủy',
+        message: `Đơn hàng ${cancelledOrder.orderCode} đã bị hủy.`,
+        type: 'ORDER',
+        linkUrl: `/orders/${cancelledOrder.id}`,
       });
     }
     await this.mail.sendOrderCancelled(

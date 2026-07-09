@@ -1,0 +1,251 @@
+import {
+  ConnectedSocket,
+  MessageBody,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
+  OnGatewayInit,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+} from '@nestjs/websockets';
+import { Logger, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { UserRole, type Notification } from '@prisma/client';
+import { DefaultEventsMap, Server, Socket } from 'socket.io';
+import { PrismaService } from '../prisma/prisma.service';
+import type { JwtPayload } from '../common/types/auth-user';
+
+type SocketUser = {
+  id: string;
+  role: UserRole;
+};
+
+type NotificationSocketData = {
+  user?: SocketUser;
+};
+
+type NotificationSocket = Socket<
+  DefaultEventsMap,
+  DefaultEventsMap,
+  DefaultEventsMap,
+  NotificationSocketData
+>;
+
+type NotificationServer = Server<
+  DefaultEventsMap,
+  DefaultEventsMap,
+  DefaultEventsMap,
+  NotificationSocketData
+>;
+
+type RoomPayload = {
+  room: string;
+};
+
+@WebSocketGateway({
+  cors: {
+    origin: process.env.FRONTEND_URL?.split(',').map((origin) =>
+      origin.trim(),
+    ) ?? ['http://localhost:3000'],
+    credentials: true,
+  },
+})
+export class NotificationsGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
+  @WebSocketServer()
+  private server!: NotificationServer;
+
+  private readonly logger = new Logger(NotificationsGateway.name);
+
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  afterInit() {
+    this.logger.log('Notification gateway initialized');
+  }
+
+  async handleConnection(client: NotificationSocket) {
+    try {
+      const user = await this.authenticate(client);
+      client.data.user = { id: user.id, role: user.role };
+      await this.joinDefaultRooms(client, user.id, user.role);
+    } catch (error) {
+      this.logger.warn(
+        `Rejected notification socket: ${
+          error instanceof Error ? error.message : 'Unauthorized'
+        }`,
+      );
+      client.disconnect(true);
+    }
+  }
+
+  handleDisconnect(client: NotificationSocket) {
+    const user = client.data.user;
+    if (user) {
+      this.logger.debug(`Notification socket disconnected: ${user.id}`);
+    }
+  }
+
+  @SubscribeMessage('notification.join')
+  async joinRoom(
+    @ConnectedSocket() client: NotificationSocket,
+    @MessageBody() payload?: unknown,
+  ) {
+    const user = client.data.user;
+    const roomPayload = this.parseRoomPayload(payload);
+    if (!user || !roomPayload) return { ok: false };
+
+    const allowedRooms = this.getAllowedRooms(user.id, user.role);
+    if (!allowedRooms.includes(roomPayload.room)) return { ok: false };
+
+    await client.join(roomPayload.room);
+    return { ok: true };
+  }
+
+  @SubscribeMessage('notification.leave')
+  async leaveRoom(
+    @ConnectedSocket() client: NotificationSocket,
+    @MessageBody() payload?: unknown,
+  ) {
+    const user = client.data.user;
+    const roomPayload = this.parseRoomPayload(payload);
+    if (!user || !roomPayload) return { ok: false };
+
+    const allowedRooms = this.getAllowedRooms(user.id, user.role);
+    if (!allowedRooms.includes(roomPayload.room)) return { ok: false };
+
+    await client.leave(roomPayload.room);
+    return { ok: true };
+  }
+
+  emitCreated(notification: Notification) {
+    this.emitToNotificationRooms('notification.created', notification);
+  }
+
+  emitUpdated(notification: Notification) {
+    this.emitToNotificationRooms('notification.updated', notification);
+  }
+
+  emitDeleted(notification: Notification) {
+    const rooms = new Set<string>();
+    if (notification.userId) rooms.add(this.getUserRoom(notification.userId));
+    if (notification.role) {
+      rooms.add(this.getRoleRoom(notification.role));
+      rooms.add(this.getLegacyRoleRoom(notification.role));
+    }
+
+    for (const room of rooms) {
+      this.server.to(room).emit('notification.deleted', {
+        id: notification.id,
+      });
+    }
+  }
+
+  emitRead(notification: Notification) {
+    this.emitToNotificationRooms('notification.read', notification);
+  }
+
+  emitReadAll(payload: { role: UserRole; userId: string; updated: number }) {
+    this.server
+      .to(this.getUserRoom(payload.userId))
+      .to(this.getRoleRoom(payload.role))
+      .to(this.getLegacyRoleRoom(payload.role))
+      .emit('notification.readAll', payload);
+  }
+
+  private emitToNotificationRooms(event: string, notification: Notification) {
+    const rooms = new Set<string>();
+    if (notification.userId) rooms.add(this.getUserRoom(notification.userId));
+    if (notification.role) {
+      rooms.add(this.getRoleRoom(notification.role));
+      rooms.add(this.getLegacyRoleRoom(notification.role));
+    }
+
+    for (const room of rooms) {
+      this.server.to(room).emit(event, notification);
+    }
+  }
+
+  private async authenticate(client: NotificationSocket) {
+    const token = this.extractToken(client);
+    if (!token) throw new UnauthorizedException('Missing token.');
+
+    const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
+      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
+    });
+    if (!payload.sub) throw new UnauthorizedException('Invalid token.');
+
+    const user = await this.prisma.user.findFirst({
+      where: { id: payload.sub, deletedAt: null },
+      select: { id: true, role: true, status: true },
+    });
+    if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedException('User is not active.');
+    }
+
+    return user;
+  }
+
+  private extractToken(client: NotificationSocket) {
+    const auth = client.handshake.auth as unknown;
+    if (this.isRecord(auth)) {
+      const token = auth.token;
+      if (typeof token === 'string' && token.trim()) {
+        return token.trim();
+      }
+    }
+
+    const header = client.handshake.headers.authorization;
+    if (typeof header === 'string' && header.startsWith('Bearer ')) {
+      return header.slice(7).trim();
+    }
+
+    return null;
+  }
+
+  private async joinDefaultRooms(
+    client: NotificationSocket,
+    userId: string,
+    role: UserRole,
+  ) {
+    for (const room of this.getAllowedRooms(userId, role)) {
+      await client.join(room);
+    }
+  }
+
+  private getAllowedRooms(userId: string, role: UserRole) {
+    return [
+      this.getUserRoom(userId),
+      this.getRoleRoom(role),
+      this.getLegacyRoleRoom(role),
+    ];
+  }
+
+  private getUserRoom(userId: string) {
+    return `user:${userId}`;
+  }
+
+  private getRoleRoom(role: UserRole) {
+    return `role:${role}`;
+  }
+
+  private getLegacyRoleRoom(role: UserRole) {
+    return role.toLowerCase();
+  }
+
+  private parseRoomPayload(payload: unknown): RoomPayload | null {
+    if (!this.isRecord(payload)) return null;
+    return typeof payload.room === 'string' && payload.room.trim()
+      ? { room: payload.room.trim() }
+      : null;
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
+  }
+}

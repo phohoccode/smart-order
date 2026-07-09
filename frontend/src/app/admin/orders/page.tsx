@@ -1,10 +1,10 @@
+import { ShoppingCart } from "lucide-react";
 import { AdminOrderFilterForm } from "@/components/admin/admin-filter-forms";
 import { AdminPagination } from "@/components/admin/admin-pagination";
-import { PageHeader } from "@/components/shared/page-header";
+import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
 import { orderStatusLabel } from "@/constants/labels";
 import { getPaginatedOrders } from "@/features/orders/api";
 import { OrderTable } from "@/features/orders/order-ui";
-import { ShoppingCart } from "lucide-react";
 
 const statuses = [
   "",
@@ -34,10 +34,10 @@ export default async function OrderPage({
   const basePath = "/admin/orders";
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={ShoppingCart}
+    <AdminPage>
+      <AdminPageHeader
         description="Xem, lọc và xử lý đơn hàng."
+        icon={ShoppingCart}
         title="Đơn hàng"
       />
       <AdminOrderFilterForm
@@ -55,6 +55,6 @@ export default async function OrderPage({
         total={orders.meta.total}
         totalPages={orders.meta.totalPages}
       />
-    </div>
+    </AdminPage>
   );
 }

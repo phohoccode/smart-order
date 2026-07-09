@@ -1,5 +1,5 @@
-﻿import { LayoutDashboard } from "lucide-react";
-import { PageHeader } from "@/components/shared/page-header";
+import { LayoutDashboard } from "lucide-react";
+import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
 import {
   OrderStatusBars,
   PaymentMethodChart,
@@ -23,8 +23,8 @@ export default async function AdminDashboardPage() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
         description="Tổng quan doanh thu, hiệu quả đơn hàng, sản phẩm bán ra và phương thức thanh toán."
         icon={LayoutDashboard}
         title="Tổng quan"
@@ -36,6 +36,6 @@ export default async function AdminDashboardPage() {
         <PaymentMethodChart data={orderStats.byPaymentMethod} />
         <OrderStatusBars data={orderStats.byStatus} />
       </div>
-    </div>
+    </AdminPage>
   );
 }

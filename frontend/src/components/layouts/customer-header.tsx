@@ -4,29 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import {
-  Bot,
-  Bell,
-  ClipboardList,
-  Heart,
-  LogIn,
-  ShoppingBag,
-  ShoppingCart,
-  UserRound,
-} from "lucide-react";
+import { LogIn, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
-
-const customerNavProduct = [
-  { label: "Sản phẩm", href: "/products", icon: ShoppingBag },
-  { label: "Yêu thích", href: "/favorites", icon: Heart },
-  { label: "Giỏ hàng", href: "/cart", icon: ShoppingCart },
-  { label: "Đơn hàng của tôi", href: "/orders", icon: ClipboardList },
-  { label: "Thông báo", href: "/notifications", icon: Bell },
-  { label: "Hồ sơ", href: "/profile", icon: UserRound },
-];
-
-const aiNavItem = { label: "AI", href: "/ai", icon: Bot };
+import { useNotificationSocket } from "@/features/notifications/notification-socket-provider";
+import {
+  getCustomerNavItems,
+  isCustomerNavItemActive,
+} from "./customer-navigation";
 
 export function CustomerHeader({
   aiEnabled = true,
@@ -41,6 +26,7 @@ export function CustomerHeader({
 }) {
   const pathname = usePathname();
   const { status } = useSession();
+  const { unread } = useNotificationSocket();
   const isAuthenticated =
     status === "authenticated" || (status === "loading" && isSignedIn);
   const [cartItemCount, setCartItemCount] = useState(initialCartItemCount);
@@ -62,9 +48,7 @@ export function CustomerHeader({
       window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
   }, []);
 
-  const navItems = aiEnabled
-    ? [...customerNavProduct, aiNavItem]
-    : customerNavProduct;
+  const navItems = getCustomerNavItems(aiEnabled);
 
   return (
     <header className="sticky top-0 z-20 border-b bg-card/90 shadow-sm shadow-stone-950/5 backdrop-blur">
@@ -81,9 +65,9 @@ export function CustomerHeader({
         <nav className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isActive = isCustomerNavItemActive(pathname, item);
             const isCart = item.href === "/cart";
+            const isNotifications = item.href === "/notifications";
 
             return (
               <Link
@@ -102,12 +86,21 @@ export function CustomerHeader({
                     {cartItemCount}
                   </span>
                 ) : null}
+                {isNotifications && unread > 0 ? (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                    {unread}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
         </nav>
         {isAuthenticated ? (
-          <AccountMenu />
+          <AccountMenu
+            cartItemCount={cartItemCount}
+            mobileNavItems={navItems}
+            unreadNotificationCount={unread}
+          />
         ) : (
           <Link
             className="flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
