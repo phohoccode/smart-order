@@ -43,7 +43,7 @@ export function AddressForm({
   disabledMessage,
 }: {
   address?: CustomerAddress;
-  zones: DeliveryZone[];
+  zones?: DeliveryZone[] | null;
   action: (
     prevState: ActionResult | null,
     formData: FormData,
@@ -62,7 +62,8 @@ export function AddressForm({
   const [locating, setLocating] = useState(false);
   const [locationHint, setLocationHint] = useState<string | null>(null);
   const [zoneLocationHint, setZoneLocationHint] = useState<string | null>(null);
-  const formDisabled = disabled || !zones.length;
+  const safeZones = Array.isArray(zones) ? zones : [];
+  const formDisabled = disabled || !safeZones.length;
   const missingDeliveryZone = !selectedDeliveryZoneId;
   useActionResultToast(state, {
     errorTitle: "Không thể lưu địa chỉ",
@@ -145,7 +146,7 @@ export function AddressForm({
           {disabledMessage}
         </div>
       ) : null}
-      {!zones.length ? (
+      {!safeZones.length ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 lg:col-span-3">
           Hiện chưa có khu vực giao hàng nào đang hoạt động. Vui lòng quay lại
           sau hoặc liên hệ cửa hàng.
@@ -211,7 +212,7 @@ export function AddressForm({
           value={selectedDeliveryZoneId}
         >
           <option value="">Chọn khu vực giao hàng</option>
-          {zones.map((zone) => (
+          {safeZones.map((zone) => (
             <option key={zone.id} value={zone.id}>
               {zone.name} - {Number(zone.deliveryFee).toLocaleString()} VND
             </option>
@@ -225,7 +226,7 @@ export function AddressForm({
             {zoneLocationHint}
           </p>
         ) : null}
-        {missingDeliveryZone && zones.length ? (
+        {missingDeliveryZone && safeZones.length ? (
           <p className="text-xs text-amber-700">
             Vui lòng chọn khu vực giao hàng hợp lệ trước khi lưu địa chỉ.
           </p>

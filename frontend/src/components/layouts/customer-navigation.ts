@@ -55,12 +55,6 @@ const customerNavItems: CustomerNavItem[] = [
     icon: Bot,
     activePrefixes: ["/ai", "/ai-recommend"],
   },
-  {
-    label: "Hồ sơ",
-    href: "/profile",
-    icon: UserRound,
-    activePrefixes: ["/profile"],
-  },
 ];
 
 export function getCustomerNavItems(aiEnabled = true) {

@@ -88,7 +88,9 @@ export function updateMyProfile(data: unknown) {
 
 export function getDeliveryZones(active = "true") {
   const query = active ? `?active=${encodeURIComponent(active)}` : "";
-  return request<DeliveryZone[]>(`/delivery-zones${query}`);
+  return request<DeliveryZone[] | PaginatedDeliveryZone>(
+    `/delivery-zones${query}`,
+  ).then((data) => (Array.isArray(data) ? data : data.items));
 }
 
 export function getPaginatedDeliveryZones({
