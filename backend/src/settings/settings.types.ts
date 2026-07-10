@@ -18,13 +18,17 @@ export type SystemSettings = {
   qrPaymentEnabled: boolean;
   payosPaymentEnabled: boolean;
   defaultTransferContent: string;
-  systemDisplayName: string;
   primaryAccentColor: string;
   showStoreStatusBadge: boolean;
   storeStatus: StoreStatus;
   customerAnnouncement: string;
   aiRecommendationEnabled: boolean;
 };
+
+export type PublicSystemSettings = Omit<
+  SystemSettings,
+  'defaultTransferContent'
+>;
 
 export const defaultSystemSettings: SystemSettings = {
   storeName: 'SmartOrder',
@@ -44,7 +48,6 @@ export const defaultSystemSettings: SystemSettings = {
   qrPaymentEnabled: true,
   payosPaymentEnabled: false,
   defaultTransferContent: 'SMARTORDER {orderCode}',
-  systemDisplayName: 'SmartOrder',
   primaryAccentColor: '#F97316',
   showStoreStatusBadge: true,
   storeStatus: 'OPEN',

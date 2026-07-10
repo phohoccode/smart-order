@@ -87,7 +87,6 @@ export const permissionsLabel: Record<string, string> = {
   "products:manage": "Quản lý sản phẩm",
   "staff:manage": "Quản lý nhân viên",
   "promotions:manage": "Quản lý khuyến mãi",
-  "settings:manage": "Quản lý cài đặt",
   "dashboard:view": "Xem tổng quan",
   "reports:view": "Xem báo cáo",
   "pos:use": "Sử dụng bán hàng tại quầy",

@@ -10,7 +10,7 @@ import {
   Truck,
 } from "lucide-react";
 
-import type { SystemSettings } from "@/features/settings/types";
+import type { PublicSystemSettings } from "@/features/settings/types";
 import { getSystemDisplayName } from "@/features/settings/settings-ui";
 
 const policyLinks = [
@@ -24,7 +24,7 @@ const policyLinks = [
   { href: "/faq", label: "Câu hỏi thường gặp", icon: HelpCircle },
 ];
 
-export function SiteFooter({ settings }: { settings?: SystemSettings | null }) {
+export function SiteFooter({ settings }: { settings?: PublicSystemSettings | null }) {
   const systemName = getSystemDisplayName(settings);
   const contacts = [
     settings?.storePhone?.trim()

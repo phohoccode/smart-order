@@ -17,8 +17,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Product } from "./types";
 
-export type ProductCardPrimaryAction = "cart" | "favorite";
-
 export function ProductCard({
   cartQuantity = 0,
   inCart = false,
@@ -29,7 +27,6 @@ export function ProductCard({
   onToggleCart,
   onToggleFavorite,
   orderingDisabledReason,
-  primaryAction = "cart",
   product,
 }: {
   cartQuantity?: number;
@@ -41,12 +38,12 @@ export function ProductCard({
   onToggleCart?: (product: Product) => void;
   onToggleFavorite: (product: Product) => void;
   orderingDisabledReason?: string | null;
-  primaryAction?: ProductCardPrimaryAction;
   product: Product;
 }) {
   const imageUrl = product.images[0]?.imageUrl;
   const isAvailable = product.stock > 0;
   const addDisabled = Boolean(orderingDisabledReason) && !inCart;
+  const hasCartAction = Boolean(onToggleCart || inCart || onRequestRemove);
 
   return (
     <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
@@ -69,7 +66,10 @@ export function ProductCard({
         </Link>
         <Button
           aria-label={isFavorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-          className="absolute right-3 top-3 bg-card/90 shadow-sm backdrop-blur hover:bg-card"
+          className={cn(
+            "absolute right-3 top-3 bg-card/90 shadow-sm backdrop-blur hover:bg-card",
+            "transition-transform duration-150 active:scale-95",
+          )}
           disabled={isFavoriteBusy}
           onClick={() => onToggleFavorite(product)}
           size="icon-sm"
@@ -81,7 +81,7 @@ export function ProductCard({
           ) : (
             <Heart
               className={cn(
-                "size-4",
+                "size-4 transition-colors duration-150",
                 isFavorite && "fill-red-500 text-red-500",
               )}
             />
@@ -116,23 +116,7 @@ export function ProductCard({
             <CircleDollarSign className="size-4 text-primary" />
             {Number(product.price).toLocaleString()} VND
           </div>
-          {primaryAction === "favorite" ? (
-            <Button
-              className="min-w-32"
-              disabled={isFavoriteBusy}
-              onClick={() => onToggleFavorite(product)}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {isFavoriteBusy ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Heart className="size-4 fill-red-500 text-red-500" />
-              )}
-              Bỏ yêu thích
-            </Button>
-          ) : (
+          {hasCartAction ? (
             <Button
               className="min-w-28"
               disabled={!isAvailable || isBusy || addDisabled}
@@ -167,7 +151,7 @@ export function ProductCard({
                   ? "Tạm dừng"
                   : "Thêm"}
             </Button>
-          )}
+          ) : null}
         </div>
         <Link
           className={cn(

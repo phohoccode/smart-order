@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +22,7 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { AuthUser, JwtPayload } from '../common/types/auth-user';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
 import { LoginDto } from './dto/login.dto';
@@ -37,8 +40,15 @@ const authUserInclude = {
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 const DEFAULT_REFRESH_TOKEN_DAYS = 30;
 
+type ChangePasswordMeta = {
+  ipAddress?: string;
+  userAgent?: string;
+};
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
@@ -160,24 +170,43 @@ export class AuthService {
     const tokenHash = this.hashResetToken(token);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
-    await this.prisma.$transaction([
-      this.prisma.passwordResetToken.updateMany({
+    const resetToken = await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
         where: { userId: user.id, usedAt: null },
         data: { usedAt: new Date() },
-      }),
-      this.prisma.passwordResetToken.create({
+      });
+
+      return tx.passwordResetToken.create({
         data: {
           userId: user.id,
           tokenHash,
           expiresAt,
         },
-      }),
-    ]);
+      });
+    });
 
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') ?? 'http://localhost:3000';
     const resetUrl = `${frontendUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
-    await this.mail.sendPasswordReset(user.email, user.name, resetUrl);
+
+    try {
+      await this.mail.sendPasswordReset(user.email, user.name, resetUrl);
+      this.logger.log(`Password reset email sent for user ${user.id}.`);
+    } catch (error) {
+      await this.prisma.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { usedAt: new Date() },
+      });
+      this.logger.error(`Password reset email failed for user ${user.id}.`);
+
+      if (error instanceof ServiceUnavailableException) {
+        throw error;
+      }
+
+      throw new ServiceUnavailableException(
+        'Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau.',
+      );
+    }
 
     return response;
   }
@@ -222,6 +251,105 @@ export class AuthService {
     return {
       success: true,
       message: 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập.',
+    };
+  }
+
+  async changePassword(
+    authUser: AuthUser,
+    dto: ChangePasswordDto,
+    meta: ChangePasswordMeta = {},
+  ) {
+    if (dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('Mật khẩu xác nhận không khớp.');
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        id: authUser.id,
+        deletedAt: null,
+        status: UserStatus.ACTIVE,
+      },
+    });
+
+    if (!user || !user.passwordHash || user.provider !== AuthProvider.LOCAL) {
+      throw new BadRequestException(
+        'Tài khoản này không thể đổi mật khẩu bằng phương thức này.',
+      );
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(
+      dto.currentPassword,
+      user.passwordHash,
+    );
+
+    if (!isCurrentPasswordValid) {
+      throw new BadRequestException('Mật khẩu hiện tại không hợp lệ.');
+    }
+
+    const isSamePassword = await bcrypt.compare(
+      dto.newPassword,
+      user.passwordHash,
+    );
+
+    if (isSamePassword) {
+      throw new BadRequestException(
+        'Mật khẩu mới không được trùng mật khẩu hiện tại.',
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: authUser.id },
+        data: { passwordHash },
+      });
+
+      const revokedRefreshTokens = await tx.refreshToken.updateMany({
+        where: { userId: authUser.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      const shouldRevokeCurrentAccessToken = Boolean(
+        authUser.accessTokenId && authUser.accessTokenExpiresAt,
+      );
+
+      if (authUser.accessTokenId && authUser.accessTokenExpiresAt) {
+        await tx.revokedAccessToken.upsert({
+          where: { tokenId: authUser.accessTokenId },
+          update: {},
+          create: {
+            tokenId: authUser.accessTokenId,
+            userId: authUser.id,
+            expiresAt: new Date(authUser.accessTokenExpiresAt),
+          },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          actorId: authUser.id,
+          action: 'AUTH_CHANGE_PASSWORD',
+          entity: 'User',
+          entityId: authUser.id,
+          oldValue: {
+            passwordChanged: false,
+          },
+          newValue: {
+            passwordChanged: true,
+            revokedCurrentAccessToken: shouldRevokeCurrentAccessToken,
+            revokedRefreshTokenCount: revokedRefreshTokens.count,
+            userAgent: meta.userAgent ?? null,
+          },
+          ipAddress: meta.ipAddress,
+        },
+      });
+    });
+
+    return {
+      success: true,
+      message: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.',
     };
   }
 

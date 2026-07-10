@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 
 export type SendMailInput = {
+  requireDelivery?: boolean;
   to?: string | null;
   subject: string;
   text: string;
@@ -13,7 +14,9 @@ export type SendMailInput = {
 
 @Injectable()
 export class MailService {
+  private readonly logger = new Logger(MailService.name);
   private transporter?: Transporter;
+  private transporterVerified = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -23,16 +26,25 @@ export class MailService {
 
   async send(input: SendMailInput) {
     if (!input.to) {
-      return this.logEmail(input, 'SKIPPED', 'Missing recipient email.');
+      return this.handleDeliveryFailure(
+        input,
+        'SKIPPED',
+        'Missing recipient email.',
+      );
     }
 
     const transporter = this.getTransporter();
     if (!transporter) {
-      return this.logEmail(input, 'SKIPPED', 'SMTP is not configured.');
+      return this.handleDeliveryFailure(
+        input,
+        'SKIPPED',
+        'SMTP is not configured.',
+      );
     }
 
     const brandName = await this.getBrandName();
     try {
+      await this.verifyTransporter(transporter);
       await transporter.sendMail({
         from:
           this.config.get<string>('SMTP_FROM') ??
@@ -46,7 +58,7 @@ export class MailService {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Unknown mail error.';
-      return this.logEmail(input, 'FAILED', message);
+      return this.handleDeliveryFailure(input, 'FAILED', message);
     }
   }
 
@@ -70,6 +82,7 @@ export class MailService {
   ) {
     const brandName = await this.getBrandName();
     return this.send({
+      requireDelivery: true,
       to,
       subject: `${brandName} password reset`,
       text: `Xin chào ${name}, dùng liên kết sau để đặt lại mật khẩu trong 15 phút: ${resetUrl}`,
@@ -141,14 +154,32 @@ export class MailService {
     return this.transporter;
   }
 
+  private async verifyTransporter(transporter: Transporter) {
+    if (this.transporterVerified) return;
+
+    await transporter.verify();
+    this.transporterVerified = true;
+  }
+
+  private async handleDeliveryFailure(
+    input: SendMailInput,
+    status: 'FAILED' | 'SKIPPED',
+    error: string,
+  ) {
+    await this.logEmail(input, status, error);
+    this.logger.error(`Email delivery ${status.toLowerCase()}: ${error}`);
+
+    if (input.requireDelivery) {
+      throw new ServiceUnavailableException(
+        'Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau.',
+      );
+    }
+  }
+
   private async getBrandName() {
     try {
       const settings = await this.settingsService.findAll();
-      return (
-        settings.systemDisplayName?.trim() ||
-        settings.storeName?.trim() ||
-        'SmartOrder'
-      );
+      return settings.storeName?.trim() || 'SmartOrder';
     } catch {
       return 'SmartOrder';
     }

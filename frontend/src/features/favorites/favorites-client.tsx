@@ -106,7 +106,6 @@ export function FavoritesClient({
               isFavoriteBusy={Boolean(busyFavoriteIds[item.product.id])}
               key={item.id}
               onToggleFavorite={(product: Product) => toggleFavorite(product)}
-              primaryAction="favorite"
               product={item.product}
             />
           ))}

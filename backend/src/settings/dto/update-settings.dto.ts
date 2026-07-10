@@ -5,6 +5,7 @@ import {
   IsEmail,
   IsIn,
   IsInt,
+  Matches,
   IsOptional,
   IsString,
   MaxLength,
@@ -112,16 +113,11 @@ export class UpdateSettingsDto {
   @MaxLength(160)
   defaultTransferContent?: string;
 
-  @ApiPropertyOptional({ example: 'SmartOrder' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  systemDisplayName?: string;
-
   @ApiPropertyOptional({ example: '#f97316' })
   @IsOptional()
   @IsString()
   @MaxLength(20)
+  @Matches(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
   primaryAccentColor?: string;
 
   @ApiPropertyOptional({ example: true })

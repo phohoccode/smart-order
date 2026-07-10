@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/shared/loading-button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { getLabel, paymentStatusLabel } from "@/constants/labels";
 import type { Order } from "@/features/orders/types";
-import type { SystemSettings } from "@/features/settings/types";
+import type { PublicSystemSettings } from "@/features/settings/types";
 import { createQrPaymentAction, payCashAction } from "./actions";
 import { PaymentCheckoutButton } from "./payment-checkout-button";
 import { PaymentCountdown } from "./payment-countdown";
@@ -32,7 +32,7 @@ export function PaymentPanel({
   order: Order;
   payments: Payment[];
   allowCash?: boolean;
-  settings?: SystemSettings | null;
+  settings?: PublicSystemSettings | null;
 }) {
   const latestTransferPayment = payments.find(isTransferPayment);
   const paidPayment = payments.find((payment) => payment.status === "PAID");

@@ -1,5 +1,5 @@
 ﻿import { apiFetch } from '@/lib/api';
-import type { SystemSettings } from './types';
+import type { PublicSystemSettings, SystemSettings } from './types';
 
 async function request<T>(
   path: string,
@@ -20,7 +20,7 @@ export function getSettings(token: string) {
 }
 
 export async function getPublicSettings() {
-  return apiFetch<SystemSettings>('/settings/public');
+  return apiFetch<PublicSystemSettings>('/settings/public');
 }
 
 export function updateSettings(token: string, data: SystemSettings) {

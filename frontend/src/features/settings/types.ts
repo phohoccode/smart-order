@@ -18,10 +18,14 @@ export type SystemSettings = {
   qrPaymentEnabled: boolean;
   payosPaymentEnabled: boolean;
   defaultTransferContent: string;
-  systemDisplayName: string;
   primaryAccentColor: string;
   showStoreStatusBadge: boolean;
   storeStatus: StoreStatus;
   customerAnnouncement: string;
   aiRecommendationEnabled: boolean;
 };
+
+export type PublicSystemSettings = Omit<
+  SystemSettings,
+  "defaultTransferContent"
+>;

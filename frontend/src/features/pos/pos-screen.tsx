@@ -15,7 +15,7 @@ import { getLabel, paymentMethodLabel } from "@/constants/labels";
 import type { ActionResult } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/features/orders/types";
-import type { SystemSettings } from "@/features/settings/types";
+import type { PublicSystemSettings } from "@/features/settings/types";
 import type { Category, PaginatedProduct, Product } from "@/features/shop/types";
 
 type PosItem = { product: Product; quantity: number };
@@ -33,7 +33,7 @@ export function PosScreen({
   initialCategoryId?: string;
   initialSearch?: string;
   products: PaginatedProduct;
-  settings?: SystemSettings | null;
+  settings?: PublicSystemSettings | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();

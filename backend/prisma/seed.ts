@@ -76,7 +76,6 @@ const defaultSettings = {
   qrPaymentEnabled: true,
   payosPaymentEnabled: false,
   defaultTransferContent: 'SMARTORDER {orderCode}',
-  systemDisplayName: 'SmartOrder',
   primaryAccentColor: '#F97316',
   showStoreStatusBadge: true,
   storeStatus: 'OPEN',

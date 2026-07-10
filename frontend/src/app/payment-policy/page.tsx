@@ -62,9 +62,9 @@ export default async function PaymentPolicyPage() {
             trực tiếp theo đúng phương thức đã chọn.
           </PolicyCard>
           <PolicyCard title="2. Nội dung chuyển khoản">
-            {settings?.defaultTransferContent?.trim()
-              ? `Khi thanh toán chuyển khoản hoặc quét mã QR, khách hàng nên sử dụng nội dung mặc định: ${settings.defaultTransferContent.trim()}.`
-              : "Khi thanh toán chuyển khoản hoặc quét mã QR, khách hàng nên dùng đúng nội dung hướng dẫn trên màn hình thanh toán để cửa hàng đối soát nhanh hơn."}
+            Khi thanh toán chuyển khoản hoặc quét mã QR, khách hàng nên dùng đúng
+            nội dung hướng dẫn trên màn hình thanh toán để cửa hàng đối soát nhanh
+            hơn.
           </PolicyCard>
           <PolicyCard title="3. Kiểm tra trước khi xác nhận đơn">
             Khách hàng cần kiểm tra lại tổng tiền, khuyến mãi áp dụng và phương

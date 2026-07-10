@@ -193,7 +193,7 @@ export default async function Home() {
               </Badge>
               <div className="space-y-4">
                 <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
-                  Hệ thống bán hàng và đặt món trực tuyến cho {systemName}
+                  Hệ thống bán hàng và đặt món trực tuyến
                 </h1>
               </div>
               {showStoreStatusBadge && settings?.storeStatus ? (
