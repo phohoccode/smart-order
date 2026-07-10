@@ -61,6 +61,9 @@ export function LoginForm({
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const showDemoAccounts =
+    process.env.NODE_ENV !== "production" ||
+    process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true";
   const introDescription =
     storeDescription ||
     "Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và hỗ trợ khách hàng trong cùng một hệ thống.";
@@ -298,48 +301,50 @@ export function LoginForm({
             </Link>
           </p>
 
-          <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
-            <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
-              <Smartphone className="size-4 text-primary" />
-              Tài khoản demo
+          {showDemoAccounts ? (
+            <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
+              <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
+                <Smartphone className="size-4 text-primary" />
+                Tài khoản demo
+              </div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div>
+                  Admin:{" "}
+                  <span className="font-medium text-foreground">
+                    admin@example.com
+                  </span>
+                </div>
+                <div>
+                  Mật khẩu:{" "}
+                  <span className="font-medium text-foreground">123456</span>
+                </div>
+              </div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div>
+                  Khách hàng:{" "}
+                  <span className="font-medium text-foreground">
+                    customer@example.com
+                  </span>
+                </div>
+                <div>
+                  Mật khẩu:{" "}
+                  <span className="font-medium text-foreground">123456</span>
+                </div>
+              </div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div>
+                  Nhân viên:{" "}
+                  <span className="font-medium text-foreground">
+                    staff@example.com
+                  </span>
+                </div>
+                <div>
+                  Mật khẩu:{" "}
+                  <span className="font-medium text-foreground">123456</span>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div>
-                Admin:{" "}
-                <span className="font-medium text-foreground">
-                  admin@example.com
-                </span>
-              </div>
-              <div>
-                Mật khẩu:{" "}
-                <span className="font-medium text-foreground">123456</span>
-              </div>
-            </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div>
-                Khách hàng:{" "}
-                <span className="font-medium text-foreground">
-                  customer@example.com
-                </span>
-              </div>
-              <div>
-                Mật khẩu:{" "}
-                <span className="font-medium text-foreground">123456</span>
-              </div>
-            </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div>
-                Nhân viên:{" "}
-                <span className="font-medium text-foreground">
-                  staff@example.com
-                </span>
-              </div>
-              <div>
-                Mật khẩu:{" "}
-                <span className="font-medium text-foreground">123456</span>
-              </div>
-            </div>
-          </div>
+          ) : null}
 
           <p className={cn("mt-5 text-center text-xs text-muted-foreground")}>
             Bằng việc đăng nhập, bạn tiếp tục sử dụng {systemName} theo quyền

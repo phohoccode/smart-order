@@ -43,6 +43,10 @@ export class DeliveryZonesController {
 
   @Get(':id')
   @ApiOkResponse({ description: 'Chi tiết khu vực giao hàng.' })
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('delivery-zones:manage')
   findOne(@Param('id') id: string) {
     return this.deliveryZonesService.findOne(id);
   }

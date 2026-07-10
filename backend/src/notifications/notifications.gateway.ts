@@ -177,7 +177,17 @@ export class NotificationsGateway
     const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
       secret: this.configService.getOrThrow<string>('JWT_SECRET'),
     });
-    if (!payload.sub) throw new UnauthorizedException('Invalid token.');
+    if (!payload.sub || !payload.jti) {
+      throw new UnauthorizedException('Invalid token.');
+    }
+
+    const revokedToken = await this.prisma.revokedAccessToken.findUnique({
+      where: { tokenId: payload.jti },
+      select: { id: true },
+    });
+    if (revokedToken) {
+      throw new UnauthorizedException('Access token has been revoked.');
+    }
 
     const user = await this.prisma.user.findFirst({
       where: { id: payload.sub, deletedAt: null },

@@ -23,6 +23,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { resetPassword } from "@/features/auth/api";
+import {
+  isStrongPassword,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+} from "@/lib/password-policy";
 import { appToast } from "@/lib/toast";
 
 export function ResetPasswordForm({
@@ -42,7 +48,7 @@ export function ResetPasswordForm({
 
   const validationError = useMemo(() => {
     if (!token) return "Liên kết đặt lại mật khẩu không hợp lệ.";
-    if (password.length < 6) return "Mật khẩu phải có ít nhất 6 ký tự.";
+    if (!isStrongPassword(password)) return PASSWORD_POLICY_MESSAGE;
     if (password !== confirmPassword) {
       return "Mật khẩu xác nhận không khớp.";
     }
@@ -183,9 +189,10 @@ function PasswordInput({
           autoComplete="new-password"
           className="h-11 pl-9 pr-12"
           id={id}
-          minLength={6}
+          maxLength={PASSWORD_MAX_LENGTH}
+          minLength={PASSWORD_MIN_LENGTH}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Tối thiểu 6 ký tự"
+          placeholder="Tối thiểu 8 ký tự"
           required
           type={show ? "text" : "password"}
           value={value}

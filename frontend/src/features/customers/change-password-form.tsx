@@ -14,33 +14,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { changePassword } from "@/features/auth/api";
+import { PASSWORD_RULES } from "@/lib/password-policy";
 import { cn } from "@/lib/utils";
 import { appToast } from "@/lib/toast";
 
 type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
 
-const PASSWORD_RULES = [
-  {
-    label: "Ít nhất 8 ký tự",
-    test: (value: string) => value.length >= 8,
-  },
-  {
-    label: "Có chữ hoa",
-    test: (value: string) => /[A-Z]/.test(value),
-  },
-  {
-    label: "Có chữ thường",
-    test: (value: string) => /[a-z]/.test(value),
-  },
-  {
-    label: "Có số",
-    test: (value: string) => /\d/.test(value),
-  },
-  {
-    label: "Có ký tự đặc biệt",
-    test: (value: string) => /[^A-Za-z\d]/.test(value),
-  },
-];
 
 export function ChangePasswordForm() {
   const { data: session, status } = useSession();

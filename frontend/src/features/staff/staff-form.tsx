@@ -11,6 +11,10 @@ import { SubmitButton } from '@/components/shared/loading-button';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ActionResult } from '@/lib/api-error';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from '@/lib/password-policy';
 import type { StaffUser } from './types';
 
 export function StaffForm({
@@ -71,7 +75,8 @@ export function StaffForm({
             </label>
             <Input
               id="password"
-              minLength={6}
+              maxLength={PASSWORD_MAX_LENGTH}
+              minLength={PASSWORD_MIN_LENGTH}
               name="password"
               placeholder={
                 staff ? 'Để trống nếu muốn giữ mật khẩu hiện tại' : ''

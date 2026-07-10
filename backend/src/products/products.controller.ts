@@ -39,6 +39,10 @@ export class ProductsController {
 
   @Get()
   @ApiOkResponse({ description: 'Danh sách sản phẩm.' })
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('products:manage')
   findAll(@Query() query: QueryProductsDto) {
     return this.productsService.findAll(query);
   }
@@ -46,6 +50,10 @@ export class ProductsController {
   @Get(':id')
   @ApiOkResponse({ description: 'Chi tiết sản phẩm.' })
   @ApiNotFoundResponse({ description: 'Không tìm thấy sản phẩm.' })
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('products:manage')
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(id);
   }

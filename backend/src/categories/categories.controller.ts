@@ -34,12 +34,20 @@ export class CategoriesController {
 
   @Get()
   @ApiOkResponse({ description: 'Danh sách danh mục.' })
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('products:manage')
   findAll(@Query() query: QueryCategoriesDto) {
     return this.categoriesService.findAll(query);
   }
 
   @Get(':id')
   @ApiOkResponse({ description: 'Chi tiết danh mục.' })
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('products:manage')
   findOne(@Param('id') id: string) {
     return this.categoriesService.findOne(id);
   }
