@@ -88,7 +88,7 @@ export function NotificationsClient({
               <div className="flex shrink-0 gap-2">
                 {notification.linkUrl ? (
                   <Link
-                    className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium"
+                    className="inline-flex h-11 items-center rounded-md border px-3 text-sm font-medium lg:h-9"
                     href={notification.linkUrl}
                   >
                     Xem

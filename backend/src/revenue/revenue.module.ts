@@ -7,5 +7,6 @@ import { RevenueService } from './revenue.service';
   imports: [PrismaModule],
   controllers: [RevenueController],
   providers: [RevenueService],
+  exports: [RevenueService],
 })
 export class RevenueModule {}

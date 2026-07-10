@@ -135,7 +135,7 @@ export function ProductPurchaseCard({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border bg-card p-5 shadow-sm shadow-stone-950/5">
+    <div className="space-y-4 rounded-xl border bg-card p-4 shadow-sm shadow-stone-950/5 sm:p-5">
       <div className="space-y-2">
         <label className="text-sm font-medium" htmlFor="quantity">
           Số lượng

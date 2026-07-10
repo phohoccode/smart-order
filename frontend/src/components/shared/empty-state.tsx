@@ -11,7 +11,7 @@ export function EmptyState({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed bg-card px-6 py-10 text-center shadow-sm shadow-stone-950/5">
+    <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-dashed bg-card px-4 py-8 text-center shadow-sm shadow-stone-950/5 sm:min-h-56 sm:px-6 sm:py-10">
       <div className="flex size-10 items-center justify-center rounded-full bg-accent">
         <Inbox className="size-5 text-primary" />
       </div>

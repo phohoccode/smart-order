@@ -21,7 +21,7 @@ export function AdminHeader({
   user?: HeaderUser | null;
 }) {
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-card/90 px-4 shadow-sm shadow-stone-950/5 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b bg-card/90 px-4 shadow-sm shadow-stone-950/5 backdrop-blur sm:h-16 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <AdminMobileSidebar systemName={systemName} />
         <div className="min-w-0">

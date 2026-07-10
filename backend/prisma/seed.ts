@@ -24,6 +24,7 @@ const permissions = [
   { code: 'orders:manage', name: 'Manage orders' },
   { code: 'staff:manage', name: 'Manage staff' },
   { code: 'customers:manage', name: 'Manage customers' },
+  { code: 'dashboard:view', name: 'View dashboard overview' },
   { code: 'revenue:view', name: 'View revenue reports' },
   { code: 'delivery-zones:manage', name: 'Manage delivery zones' },
   { code: 'promotions:manage', name: 'Manage promotions' },

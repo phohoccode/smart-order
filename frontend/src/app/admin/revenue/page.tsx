@@ -1,23 +1,19 @@
 import { ChartColumn } from "lucide-react";
 import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getLabel, paymentStatusLabel } from "@/constants/labels";
 import {
   OrderStatusBars,
   PaymentMethodChart,
-  RevenueLineChart,
   TopProductChart,
 } from "@/features/revenue/revenue-charts";
+import { RevenueAnalytics } from "@/features/revenue/revenue-analytics";
 import { RevenueFilters } from "@/features/revenue/revenue-filters";
 import { RevenueSummaryCards } from "@/features/revenue/summary-cards";
 import {
   getOrderStats,
   getRevenueDaily,
-  getRevenueMonthly,
   getRevenueSummary,
-  getRevenueWeekly,
-  getRevenueYearly,
   getTopProduct,
 } from "@/features/revenue/api";
 import type { RevenueRange } from "@/features/revenue/types";
@@ -29,16 +25,12 @@ export default async function AdminRevenuePage({
 }) {
   const params = await searchParams;
   const range: RevenueRange = { from: params.from, to: params.to };
-  const [summary, daily, weekly, monthly, yearly, topProduct, orderStats] =
-    await Promise.all([
-      getRevenueSummary(range),
-      getRevenueDaily(range),
-      getRevenueWeekly(range),
-      getRevenueMonthly(range),
-      getRevenueYearly(range),
-      getTopProduct(range),
-      getOrderStats(range),
-    ]);
+  const [summary, daily, topProduct, orderStats] = await Promise.all([
+    getRevenueSummary(range),
+    getRevenueDaily(range),
+    getTopProduct(range),
+    getOrderStats(range),
+  ]);
 
   return (
     <AdminPage>
@@ -49,26 +41,7 @@ export default async function AdminRevenuePage({
         title="Doanh thu"
       />
       <RevenueSummaryCards summary={summary} />
-      <Tabs defaultValue="daily">
-        <TabsList>
-          <TabsTrigger value="daily">Hằng ngày</TabsTrigger>
-          <TabsTrigger value="weekly">Hằng tuần</TabsTrigger>
-          <TabsTrigger value="monthly">Hằng tháng</TabsTrigger>
-          <TabsTrigger value="yearly">Theo năm</TabsTrigger>
-        </TabsList>
-        <TabsContent value="daily" className="mt-4">
-          <RevenueLineChart data={daily} />
-        </TabsContent>
-        <TabsContent value="weekly" className="mt-4">
-          <RevenueLineChart data={weekly} />
-        </TabsContent>
-        <TabsContent value="monthly" className="mt-4">
-          <RevenueLineChart data={monthly} />
-        </TabsContent>
-        <TabsContent value="yearly" className="mt-4">
-          <RevenueLineChart data={yearly} />
-        </TabsContent>
-      </Tabs>
+      <RevenueAnalytics daily={daily} range={range} />
       <div className="grid gap-4 xl:grid-cols-2">
         <TopProductChart data={topProduct} />
         <PaymentMethodChart data={orderStats.byPaymentMethod} />

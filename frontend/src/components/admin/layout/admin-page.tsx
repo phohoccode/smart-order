@@ -17,7 +17,7 @@ export function AdminPage({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("space-y-6", className)}>{children}</div>;
+  return <div className={cn("space-y-4 sm:space-y-6", className)}>{children}</div>;
 }
 
 export function AdminPageHeader({
@@ -33,7 +33,13 @@ export function AdminPageHeader({
 }) {
   return (
     <PageHeader
-      actions={actions}
+      actions={
+        actions ? (
+          <div className="flex w-full flex-col gap-2 max-md:[&>*]:h-12 max-md:[&>*]:min-h-12 max-md:[&>*]:w-full max-md:[&>*]:justify-center md:w-auto md:flex-row">
+            {actions}
+          </div>
+        ) : undefined
+      }
       description={description}
       icon={icon}
       title={title}
@@ -48,7 +54,7 @@ export function AdminPageContent({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("space-y-6", className)}>{children}</div>;
+  return <div className={cn("space-y-4 sm:space-y-6", className)}>{children}</div>;
 }
 
 export function AdminCard({
@@ -67,7 +73,7 @@ export function AdminCard({
   return (
     <Card className={cn("rounded-lg", className)}>
       {title || description ? (
-        <CardHeader className="border-b px-6 py-5">
+        <CardHeader className="border-b px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex items-start gap-3">
             {Icon ? (
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
@@ -83,7 +89,7 @@ export function AdminCard({
           </div>
         </CardHeader>
       ) : null}
-      {children ? <CardContent className="p-6">{children}</CardContent> : null}
+      {children ? <CardContent className="p-4 sm:p-6">{children}</CardContent> : null}
     </Card>
   );
 }
@@ -96,7 +102,7 @@ export function AdminFormLayout({
   className?: string;
 }) {
   return (
-    <div className={cn("grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] items-start", className)}>
+    <div className={cn("grid items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_380px]", className)}>
       {children}
     </div>
   );
@@ -109,7 +115,7 @@ export function AdminFormMain({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("grid gap-6", className)}>{children}</div>;
+  return <div className={cn("grid gap-4 sm:gap-6", className)}>{children}</div>;
 }
 
 export function AdminSidebarCard({
@@ -120,7 +126,7 @@ export function AdminSidebarCard({
   className?: string;
 }) {
   return (
-    <aside className={cn("grid h-fit gap-6 xl:sticky xl:top-24", className)}>
+    <aside className={cn("grid h-fit gap-4 sm:gap-6 xl:sticky xl:top-24", className)}>
       {children}
     </aside>
   );

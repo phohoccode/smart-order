@@ -315,7 +315,7 @@ function ProductReviews({ product }: { product: Product }) {
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+        <div className="rounded-lg border p-4 text-sm text-muted-foreground sm:p-6">
           Sản phẩm chưa có đánh giá.
         </div>
       )}

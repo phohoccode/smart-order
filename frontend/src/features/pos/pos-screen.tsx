@@ -213,7 +213,7 @@ export function PosScreen({
             );
           })}
           {!products.items.length ? (
-            <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
+            <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:col-span-2 sm:p-8 lg:col-span-3">
               Không tìm thấy sản phẩm.
             </div>
           ) : null}
@@ -278,7 +278,7 @@ export function PosScreen({
             </div>
           ))}
           {!items.length ? (
-            <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
               Chọn sản phẩm để bắt đầu tạo đơn.
             </div>
           ) : null}

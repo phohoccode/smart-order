@@ -92,7 +92,7 @@ export function SiteFooter({ settings }: { settings?: SystemSettings | null }) {
 
                 return contact.href ? (
                   <Link
-                    className="flex items-start gap-2 transition-colors hover:text-primary"
+                    className="flex items-center gap-2 transition-colors hover:text-primary"
                     href={contact.href}
                     key={contact.label}
                   >

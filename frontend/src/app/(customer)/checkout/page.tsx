@@ -161,7 +161,7 @@ export default async function CheckoutPage({
       ) : null}
       <CheckoutOrderForm action={createOrderAction}>
         {!cart.items.length ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
             Giỏ hàng đang trống.{" "}
             <Link className="underline" href="/products">
               Xem sản phẩm
@@ -169,7 +169,7 @@ export default async function CheckoutPage({
           </div>
         ) : null}
         {cart.items.length && !addresses.length ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
             Hãy thêm địa chỉ giao hàng trước khi đặt hàng.{" "}
             <Link className="underline" href="/profile/addresses">
               Quản lý địa chỉ
@@ -242,7 +242,7 @@ export default async function CheckoutPage({
               <Textarea id="note" name="note" />
             </section>
           </div>
-          <aside className="h-fit space-y-4 rounded-lg border p-5">
+          <aside className="h-fit space-y-4 rounded-lg border p-4 sm:p-5">
             <div className="space-y-2">
               <label
                 className="flex items-center gap-2 text-sm font-medium"

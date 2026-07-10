@@ -84,7 +84,7 @@ export function ForgotPasswordForm({
       </section>
 
       <Card className="rounded-none border-0 bg-card shadow-none ring-0">
-        <CardHeader className="space-y-5 p-6 pb-2 sm:p-8 sm:pb-3">
+        <CardHeader className="space-y-5 p-4 pb-2 sm:p-8 sm:pb-3">
           <div className="flex items-center gap-3 lg:hidden">
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
               <ShoppingBag className="size-5" />

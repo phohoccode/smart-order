@@ -123,7 +123,7 @@ export function RegisterForm({
       </section>
 
       <Card className="rounded-none border-0 bg-card shadow-none ring-0">
-        <CardHeader className="space-y-5 p-6 pb-2 sm:p-8 sm:pb-3">
+        <CardHeader className="space-y-5 p-4 pb-2 sm:p-8 sm:pb-3">
           <div className="flex items-center gap-3 lg:hidden">
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
               <ShoppingBag className="size-5" />
@@ -291,7 +291,7 @@ function PasswordInput({
         <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           autoComplete="new-password"
-          className="h-11 pl-9 pr-10"
+          className="h-11 pl-9 pr-12"
           id={id}
           minLength={6}
           onChange={(event) => onChange(event.target.value)}
@@ -302,11 +302,11 @@ function PasswordInput({
         />
         <button
           aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           onClick={toggleShow}
           type="button"
         >
-          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
         </button>
       </div>
     </div>

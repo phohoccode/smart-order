@@ -140,7 +140,7 @@ export function CartClient({
                       </Button>
                       <input
                         aria-label={`Số lượng ${item.product.name}`}
-                        className="h-8 w-16 rounded-md border bg-card px-2 text-center text-sm font-medium outline-none transition-colors focus:border-primary focus:ring-3 focus:ring-primary/20"
+                        className="h-11 w-16 rounded-md border bg-card px-2 text-center text-sm font-medium outline-none transition-colors focus:border-primary focus:ring-3 focus:ring-primary/20"
                         disabled={item.product.stock <= 0}
                         max={item.product.stock}
                         min={1}
@@ -181,7 +181,7 @@ export function CartClient({
               );
             })}
           </div>
-          <aside className="h-fit space-y-4 rounded-lg border p-5">
+          <aside className="h-fit space-y-4 rounded-lg border p-4 sm:p-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Số sản phẩm</span>
               <span>{cart.items.length}</span>

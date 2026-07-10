@@ -102,8 +102,8 @@ export function AccountMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-primary/20">
-        <Avatar className="size-9 transition-shadow hover:shadow-md hover:shadow-primary/20">
+      <DropdownMenuTrigger className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-primary/20 md:size-9">
+        <Avatar className="size-9 transition-shadow hover:shadow-md hover:shadow-primary/20 md:size-8">
           {user.image ? <AvatarImage alt={user.name ?? user.email ?? 'Tài khoản'} src={user.image} /> : null}
           <AvatarFallback className="bg-accent font-semibold text-accent-foreground">
             {initials}
@@ -158,13 +158,13 @@ export function AccountMenu({
                   <DropdownMenuItem
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'min-h-10 gap-2 px-2 py-2',
+                      'min-h-11 gap-2 px-3 py-2',
                       isActive && 'bg-accent text-primary [&_svg]:text-primary',
                     )}
                     key={item.href}
                     render={<Link href={item.href} />}
                   >
-                    <Icon className="size-4" />
+                    <Icon className="size-5 md:size-4" />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {badgeCount > 0 ? (
                       <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">

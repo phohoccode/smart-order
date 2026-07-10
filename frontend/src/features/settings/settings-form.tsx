@@ -208,7 +208,11 @@ function SaveButton({
   isSaving: boolean;
 }) {
   return (
-    <Button className="w-full sm:w-auto" disabled={disabled} type="submit">
+    <Button
+      className="h-12 min-h-12 w-full justify-center md:h-11 md:min-h-0 md:w-auto"
+      disabled={disabled}
+      type="submit"
+    >
       {isSaving ? (
         <Loader2 className="size-4 animate-spin" />
       ) : (

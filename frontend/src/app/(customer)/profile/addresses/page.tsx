@@ -142,7 +142,7 @@ export default async function ProfileAddressesPage({
                 }
               />
             ) : (
-              <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+              <div className="rounded-lg border p-4 text-sm text-muted-foreground sm:p-6">
                 Hiện chưa có khu vực giao hàng nào đang hoạt động. Vui lòng quay
                 lại sau hoặc liên hệ cửa hàng.
               </div>
@@ -219,7 +219,7 @@ export default async function ProfileAddressesPage({
                 </div>
               ))}
               {!addresses.items.length ? (
-                <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+                <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
                   Chưa có địa chỉ nào được lưu. Hãy thêm địa chỉ mới ở trên để
                   tiện cho việc đặt hàng.
                 </div>

@@ -34,7 +34,7 @@ export function ReviewForm({
         Điểm đánh giá
       </label>
       <select
-        className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm"
+        className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm lg:h-9"
         defaultValue="5"
         id="rating"
         name="rating"

@@ -15,7 +15,7 @@ export function ForbiddenState({
   title?: string;
 }) {
   return (
-    <div className="rounded-xl border bg-card p-8 text-center shadow-sm shadow-stone-950/5">
+    <div className="rounded-xl border bg-card p-4 text-center shadow-sm shadow-stone-950/5 sm:p-8">
       <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
         <ShieldAlert className="size-6" />
       </div>

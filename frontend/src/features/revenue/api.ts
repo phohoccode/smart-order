@@ -50,6 +50,19 @@ export function getRevenueYearly(range?: RevenueRange) {
   return request<RevenuePoint[]>(`/revenue/yearly${buildQuery(range)}`);
 }
 
+export function getRevenueSeriesClient(
+  granularity: Exclude<"daily" | "weekly" | "monthly" | "yearly", "daily">,
+  range: RevenueRange,
+  accessToken: string,
+) {
+  return apiFetch<RevenuePoint[]>(
+    `/revenue/${granularity}${buildQuery(range)}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+}
+
 export function getTopProduct(range?: RevenueRange) {
   return request<TopProduct[]>(`/revenue/top-products${buildQuery(range)}`);
 }

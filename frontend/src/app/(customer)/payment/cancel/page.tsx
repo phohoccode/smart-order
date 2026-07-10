@@ -41,7 +41,7 @@ export default async function PaymentCancelPage({
         icon={XCircle}
         title="Thanh toán chưa hoàn tất"
       />
-      <section className="space-y-4 rounded-lg border p-5">
+      <section className="space-y-4 rounded-lg border p-4 sm:p-5">
         {order ? (
           <>
             <div className="flex items-center justify-between gap-3">

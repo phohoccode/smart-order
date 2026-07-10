@@ -14,6 +14,7 @@ import { CartsModule } from './carts/carts.module';
 import { CategoriesModule } from './categories/categories.module';
 import { CustomersModule } from './customers/customers.module';
 import { DeliveryZonesModule } from './delivery-zones/delivery-zones.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { MailModule } from './mail/mail.module';
 import { LocationsModule } from './locations/locations.module';
 import { FavoritesModule } from './favorites/favorites.module';
@@ -53,6 +54,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     ProductsModule,
     PublicCatalogModule,
     RevenueModule,
+    DashboardModule,
     ReviewsModule,
     SettingsModule,
     CartsModule,

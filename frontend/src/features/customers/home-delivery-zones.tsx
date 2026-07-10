@@ -118,7 +118,7 @@ export function HomeDeliveryZones({
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed bg-card p-4 text-center text-sm text-muted-foreground sm:p-6">
             Hiện chưa có khu vực giao hàng được hỗ trợ.
           </div>
         )}

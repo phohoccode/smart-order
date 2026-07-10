@@ -67,15 +67,15 @@ export function CustomerHeader({
 
   return (
     <header className="sticky top-0 z-20 border-b bg-card/90 shadow-sm shadow-stone-950/5 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6">
         <Link
-          className="shrink-0 text-lg font-semibold text-foreground flex items-center gap-2"
+          className="flex h-11 min-w-0 max-w-[calc(100vw-9rem)] items-center gap-2 truncate text-lg font-semibold text-foreground sm:max-w-none"
           href="/"
         >
           <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <ShoppingBag className="size-4" />
           </span>
-          {systemName}
+          <span className="truncate">{systemName}</span>
         </Link>
         <nav className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => {
@@ -125,7 +125,7 @@ export function CustomerHeader({
           />
         ) : (
           <Link
-            className="flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground md:h-9"
             href="/login"
           >
             <LogIn className="size-4" />

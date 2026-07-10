@@ -61,16 +61,16 @@ export function DataPagination({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground shadow-sm shadow-stone-950/5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground shadow-sm shadow-stone-950/5 lg:flex-row lg:items-center lg:justify-between">
       <div>
         Hiển thị {from}-{to} trong tổng {totalItems} {itemLabel}
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {limitOptions?.length ? (
           <label className="flex items-center gap-2">
             <span>Số dòng</span>
             <select
-              className="h-9 rounded-lg border border-input bg-card px-2 text-sm"
+              className="h-11 rounded-lg border border-input bg-card px-3 text-sm lg:h-9"
               disabled={isDisabled}
               onChange={(event) =>
                 updateParams({ limit: event.target.value, page: "1" })

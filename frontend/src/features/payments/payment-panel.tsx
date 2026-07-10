@@ -67,7 +67,7 @@ export function PaymentPanel({
 
   return (
     <div className={allowCash ? "grid gap-6 lg:grid-cols-[1fr_360px]" : ""}>
-      <section className="space-y-4 rounded-lg border p-5">
+      <section className="space-y-4 rounded-lg border p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -146,7 +146,7 @@ export function PaymentPanel({
         ) : null}
       </section>
       {allowCash ? (
-        <aside className="h-fit space-y-4 rounded-lg border p-5">
+        <aside className="h-fit space-y-4 rounded-lg border p-4 sm:p-5">
           <div className="flex items-center gap-2 font-semibold">
             <Banknote className="size-4 text-primary" />
             Thanh toán tiền mặt
