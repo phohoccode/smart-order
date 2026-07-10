@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle, FileText, Folder, Save, Settings2 } from "lucide-react";
+import { CheckCircle, Folder, Save, Settings2 } from "lucide-react";
 import {
   AdminActionBar,
   AdminCard,
@@ -110,8 +110,7 @@ export function CategoryForm({
             </label>
           </AdminCard>
 
-          <AdminCard icon={FileText} title="Hành động">
-            <AdminActionBar className="xl:flex-col-reverse">
+          <AdminActionBar sticky>
               <Link
                 className={buttonVariants({
                   className: "w-full",
@@ -129,8 +128,7 @@ export function CategoryForm({
                 <Save className="size-4" />
                 Lưu danh mục
               </SubmitButton>
-            </AdminActionBar>
-          </AdminCard>
+          </AdminActionBar>
         </AdminSidebarCard>
       </AdminFormLayout>
     </ActionResultForm>

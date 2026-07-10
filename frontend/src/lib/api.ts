@@ -45,16 +45,43 @@ export class ApiRequestError extends Error {
   }
 }
 
+export type ApiMeta = {
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+  limit?: number;
+  page?: number;
+  total?: number;
+  totalItems?: number;
+  totalPages?: number;
+  [key: string]: unknown;
+};
+
 export type ApiEnvelope<T> = {
   success: boolean;
   message?: string | string[];
   data?: T;
   errors?: string[];
   errorCode?: string;
+  meta?: ApiMeta;
   statusCode?: number;
   timestamp?: string;
   path?: string;
+  [key: string]: unknown;
 };
+
+export type PaginatedResponse<T> = {
+  items: T[];
+  meta: ApiMeta;
+  [key: string]: unknown;
+};
+
+export function toArrayData<T>(
+  value: PaginatedResponse<T> | T[] | null | undefined,
+): T[] {
+  if (Array.isArray(value)) return value;
+  if (value && Array.isArray(value.items)) return value.items;
+  return [];
+}
 
 export function getApiErrorKind(status: number): ApiErrorKind {
   if (status === 400 || status === 422) return "validation";
@@ -98,10 +125,60 @@ export function unwrapApiResponse<T>(payload: unknown): T {
     "success" in payload &&
     "data" in payload
   ) {
-    return (payload as ApiEnvelope<T>).data as T;
+    const envelope = payload as ApiEnvelope<unknown>;
+
+    if (envelope.meta && Array.isArray(envelope.data)) {
+      return normalizePaginatedEnvelope(envelope) as T;
+    }
+
+    if (Array.isArray(envelope.data)) {
+      const extras = extractEnvelopeExtras(envelope);
+
+      if (Object.keys(extras).length) {
+        return {
+          items: envelope.data,
+          ...extras,
+        } as T;
+      }
+    }
+
+    return envelope.data as T;
   }
 
   return payload as T;
+}
+
+function normalizePaginatedEnvelope<T>(
+  envelope: ApiEnvelope<unknown>,
+): PaginatedResponse<T> {
+  const extras = extractEnvelopeExtras(envelope);
+
+  return {
+    items: envelope.data as T[],
+    meta: envelope.meta ?? {},
+    ...extras,
+  };
+}
+
+function extractEnvelopeExtras(envelope: ApiEnvelope<unknown>) {
+  const reservedKeys = new Set([
+    "success",
+    "message",
+    "data",
+    "errors",
+    "errorCode",
+    "meta",
+    "statusCode",
+    "timestamp",
+    "path",
+  ]);
+  const extras: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(envelope)) {
+    if (!reservedKeys.has(key)) extras[key] = value;
+  }
+
+  return extras;
 }
 
 export async function readApiResponse<T>(response: Response): Promise<T> {

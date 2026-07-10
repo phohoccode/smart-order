@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import {
   BadgeCheck,
-  Boxes,
   CircleDollarSign,
   FileText,
   Info,
@@ -220,8 +219,7 @@ export function ProductForm({
             </div>
           </AdminCard>
 
-          <AdminCard icon={Boxes} title="Hành động">
-            <AdminActionBar className="xl:flex-col-reverse">
+          <AdminActionBar sticky>
               <Link
                 className={buttonVariants({
                   className: 'w-full',
@@ -239,8 +237,7 @@ export function ProductForm({
                 <Save className="size-4" />
                 {isEditing ? 'Lưu sản phẩm' : 'Lưu sản phẩm'}
               </SubmitButton>
-            </AdminActionBar>
-          </AdminCard>
+          </AdminActionBar>
         </AdminSidebarCard>
       </AdminFormLayout>
     </ActionResultForm>

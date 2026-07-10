@@ -1,5 +1,4 @@
 export {
-  AdminActionBar,
   AdminCard,
   AdminDescription,
   AdminDivider,
@@ -14,6 +13,7 @@ export {
   AdminSidebarCard,
   AdminToolbar,
 } from "./admin-page";
+export { ActionBar, AdminActionBar } from "../action-bar";
 export { AdminEmptyState, AdminLoading, AdminTable } from "./admin-table";
 export { AdminImageUpload } from "./admin-image-upload";
 export { AdminRefreshButton } from "./admin-refresh-button";

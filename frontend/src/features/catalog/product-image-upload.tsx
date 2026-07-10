@@ -2,14 +2,13 @@
 
 import Image from 'next/image';
 import { ChangeEvent, DragEvent, useId, useMemo, useState } from 'react';
-import { getSession } from 'next-auth/react';
 import { ImageIcon, Loader2, Trash2, UploadCloud } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
-import { apiFetch } from '@/lib/api';
 import { getErrorMessage } from '@/lib/api-error';
 import { appToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { uploadProductImage } from './upload-api';
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maxFileSize = 5 * 1024 * 1024;
@@ -83,20 +82,7 @@ export function ProductImageUpload({
     setIsUploading(true);
 
     try {
-      const session = await getSession();
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const data = await apiFetch<{ imageUrl: string }>(
-        '/uploads/product-images',
-        {
-          method: 'POST',
-          headers: session?.accessToken
-            ? { Authorization: `Bearer ${session.accessToken}` }
-            : undefined,
-          body: formData,
-        },
-      );
+      const data = await uploadProductImage(file);
       setImageUrl(data.imageUrl);
       setLocalPreview('');
     } catch (error) {

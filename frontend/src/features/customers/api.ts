@@ -1,4 +1,4 @@
-﻿import { apiFetch } from "@/lib/api";
+﻿import { apiFetch, toArrayData } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type {
   Customer,
@@ -90,7 +90,7 @@ export function getDeliveryZones(active = "true") {
   const query = active ? `?active=${encodeURIComponent(active)}` : "";
   return request<DeliveryZone[] | PaginatedDeliveryZone>(
     `/delivery-zones${query}`,
-  ).then((data) => (Array.isArray(data) ? data : data.items));
+  ).then(toArrayData);
 }
 
 export function getPaginatedDeliveryZones({

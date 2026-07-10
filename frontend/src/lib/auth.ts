@@ -116,8 +116,13 @@ export const authOptions: NextAuthOptions = {
 
 
       if (!response.ok) {
-        const errorData = await response.json();
-        if (errorData?.code === "GOOGLE_LINK_NOT_ALLOWED") {
+        const errorData = (await response.json().catch(() => null)) as
+          | Record<string, unknown>
+          | null;
+        const errorCode =
+          getStringProperty(errorData, "code") ??
+          getStringProperty(errorData, "errorCode");
+        if (errorCode === "GOOGLE_LINK_NOT_ALLOWED") {
           return "/login?error=google&error_code=google_link_not_allowed";
         }
         return "/login?error=google";
@@ -203,4 +208,12 @@ export const authOptions: NextAuthOptions = {
 
 export function getAuthSession() {
   return getServerSession(authOptions);
+}
+
+function getStringProperty(
+  source: Record<string, unknown> | null,
+  key: string,
+) {
+  const value = source?.[key];
+  return typeof value === "string" ? value : null;
 }

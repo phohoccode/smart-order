@@ -126,31 +126,6 @@ export function AdminSidebarCard({
   );
 }
 
-export function AdminActionBar({
-  children,
-  className,
-  note,
-}: {
-  children: ReactNode;
-  className?: string;
-  note?: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end",
-        note && "sm:justify-between",
-        className,
-      )}
-    >
-      {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function AdminToolbar({
   children,
   className,

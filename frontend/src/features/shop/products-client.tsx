@@ -12,12 +12,12 @@ import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiFetch } from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { useFavoriteProducts } from "@/features/favorites/use-favorite-products";
 import { addToCartAction, removeCartItemAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
+import { getPublicProductsClient } from "./client-api";
 import { ProductCard } from "./product-card";
 import type { Cart, Category, PaginatedProduct, Product } from "./types";
 
@@ -55,13 +55,6 @@ function emitCartProductStateUpdated(cartProduct: CartProductState) {
         cartTotalQuantity,
       },
     }),
-  );
-}
-
-async function fetchProduct(params: Record<string, string>) {
-  const query = new URLSearchParams(params).toString();
-  return apiFetch<PaginatedProduct>(
-    `/public/products${query ? `?${query}` : ""}`,
   );
 }
 
@@ -153,7 +146,7 @@ export function ProductClient({
       const params = buildProductParams(1);
 
       try {
-        const nextProduct = await fetchProduct(params);
+        const nextProduct = await getPublicProductsClient(params);
         setProduct(nextProduct);
         replaceProductUrl(params);
       } catch (err) {
@@ -170,7 +163,7 @@ export function ProductClient({
       const params = buildProductParams(page, limit);
 
       try {
-        const nextProduct = await fetchProduct(params);
+        const nextProduct = await getPublicProductsClient(params);
         setProduct(nextProduct);
         replaceProductUrl(params);
       } catch (err) {

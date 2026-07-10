@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type {
+  AvailablePromotion,
   AppliedPromotion,
   AvailablePromotionsResponse,
   PaginatedPromotion,
@@ -61,8 +62,10 @@ export function getAvailablePromotions(orderAmount?: number) {
   }
 
   const query = params.toString();
-  return request<AvailablePromotionsResponse>(
+  return request<AvailablePromotionsResponse | AvailablePromotion[]>(
     `/promotions/available${query ? `?${query}` : ""}`,
+  ).then((response) =>
+    Array.isArray(response) ? { items: response } : response,
   );
 }
 

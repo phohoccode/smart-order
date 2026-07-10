@@ -328,12 +328,15 @@ export function PosScreen({
           ) : null}
           {cashPaymentSelected ? (
             <Input
-              min={subtotal}
+              inputMode="numeric"
               name="cashReceived"
               placeholder="Tiền khách đưa"
-              type="number"
+              pattern="[0-9]*"
+              type="text"
               value={cashReceived}
-              onChange={(event) => setCashReceived(event.target.value)}
+              onChange={(event) =>
+                setCashReceived(event.target.value.replace(/\D/g, ""))
+              }
             />
           ) : null}
           <Textarea name="note" placeholder="Ghi chú đơn hàng" />

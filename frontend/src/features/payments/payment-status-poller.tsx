@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { getPaymentStatusToastMessage } from "@/constants/labels";
-import { API_BASE_URL } from "@/lib/api";
 import { appToast } from "@/lib/toast";
-import type { Payment } from "./types";
+import { getPaymentsByOrderClient } from "./client-api";
 
 type PaymentStatusPollerProps = {
   enabled: boolean;
@@ -26,21 +25,18 @@ export function PaymentStatusPoller({
 
   useEffect(() => {
     if (!enabled || !session?.accessToken) return;
+    const accessToken = session.accessToken;
+    const controller = new AbortController();
 
     const poll = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/payments/order/${orderId}`, {
-          cache: "no-store",
-          headers: {
-            Authorization: `Bearer ${session.accessToken}`,
-          },
+        const payments = await getPaymentsByOrderClient({
+          accessToken,
+          orderId,
+          signal: controller.signal,
         });
-        if (!response.ok) return;
+        if (!payments) return;
 
-        const payload = (await response.json()) as
-          | Payment[]
-          | { data?: Payment[] };
-        const payments = Array.isArray(payload) ? payload : (payload.data ?? []);
         const paidPayment = payments.find((payment) => payment.status === "PAID");
 
         if (paidPayment && !hasRedirectedRef.current) {
@@ -71,7 +67,10 @@ export function PaymentStatusPoller({
 
     void poll();
 
-    return () => window.clearInterval(intervalId);
+    return () => {
+      controller.abort();
+      window.clearInterval(intervalId);
+    };
   }, [enabled, orderId, router, session?.accessToken, successHref]);
 
   return null;

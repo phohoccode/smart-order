@@ -62,11 +62,11 @@ export default async function StaffDeliveryZonesPage({
       </Card>
       <AdminPagination
         itemLabel="khu vực"
-        limit={zones.limit}
+        limit={zones.meta.limit}
         limitOptions={[5, 10, 20, 50]}
-        page={zones.page}
-        total={zones.total}
-        totalPages={zones.totalPages}
+        page={zones.meta.page}
+        total={zones.meta.total}
+        totalPages={zones.meta.totalPages}
       />
     </div>
   );

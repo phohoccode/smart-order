@@ -155,8 +155,7 @@ export function BannerForm({
             </div>
           </AdminCard>
 
-          <AdminCard title="Hành động">
-            <AdminActionBar className="xl:flex-col-reverse">
+          <AdminActionBar sticky>
               <Link
                 className={buttonVariants({
                   className: "w-full",
@@ -174,8 +173,7 @@ export function BannerForm({
                 <Save className="size-4" />
                 Lưu banner
               </SubmitButton>
-            </AdminActionBar>
-          </AdminCard>
+          </AdminActionBar>
         </AdminSidebarCard>
       </AdminFormLayout>
     </ActionResultForm>

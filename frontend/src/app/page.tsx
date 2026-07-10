@@ -126,10 +126,12 @@ export default async function Home() {
     zonesPreviewResult,
     {
       items: [],
-      limit: 8,
-      page: 1,
-      total: 0,
-      totalPages: 0,
+      meta: {
+        limit: 8,
+        page: 1,
+        total: 0,
+        totalPages: 0,
+      },
     },
   );
   const allDeliveryZones = resultValue<DeliveryZone[]>(zonesAllResult, []);
@@ -252,7 +254,7 @@ export default async function Home() {
                   {[
                     [String(categories.length), "Danh mục"],
                     [String(products.length), "Món nổi bật"],
-                    [String(deliveryZonesPreview.total), "Khu giao hàng"],
+                    [String(deliveryZonesPreview.meta.total), "Khu giao hàng"],
                   ].map(([value, label]) => (
                     <div
                       className="rounded-lg border bg-card p-3 shadow-sm shadow-stone-950/5"
@@ -443,7 +445,7 @@ export default async function Home() {
             <HomeDeliveryZones
               allZones={allDeliveryZones}
               previewZones={deliveryZonesPreview.items}
-              total={deliveryZonesPreview.total}
+              total={deliveryZonesPreview.meta.total}
             />
           </div>
         </section>

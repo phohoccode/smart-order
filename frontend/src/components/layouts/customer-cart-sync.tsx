@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect } from "react";
 import { getCartUpdatedEventDetail } from "@/features/shop/cart-count";
+import { getCartClient } from "@/features/shop/client-api";
 import type { Cart } from "@/features/shop/types";
-import { API_BASE_URL, readApiResponse } from "@/lib/api";
 
 function emitCartUpdated(cart: Cart) {
   window.dispatchEvent(
@@ -37,18 +37,7 @@ export function CustomerCartSync() {
 
     const controller = new AbortController();
 
-    void fetch(`${API_BASE_URL}/cart`, {
-      cache: "no-store",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) return null;
-        return readApiResponse<Cart>(response);
-      })
+    void getCartClient({ accessToken, signal: controller.signal })
       .then((cart) => {
         if (cart) emitCartUpdated(cart);
       })

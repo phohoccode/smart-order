@@ -167,11 +167,11 @@ export function PaymentPanel({
                 </label>
                 <Input
                   id="cashReceived"
-                  min={total}
+                  inputMode="numeric"
                   name="cashReceived"
+                  pattern="[0-9]*"
                   required
-                  step="1000"
-                  type="number"
+                  type="text"
                 />
               </div>
               <div className="text-sm text-muted-foreground">

@@ -66,7 +66,7 @@ export default async function AdminDeliveryZonesPage({
             </p>
           </div>
           <div className="text-sm text-muted-foreground">
-            {zones.total} khu vực
+            {zones.meta.total} khu vực
           </div>
         </div>
 
@@ -173,10 +173,10 @@ export default async function AdminDeliveryZonesPage({
 
         <AdminPagination
           itemLabel="khu vực"
-          limit={zones.limit}
-          page={zones.page}
-          total={zones.total}
-          totalPages={zones.totalPages}
+          limit={zones.meta.limit}
+          page={zones.meta.page}
+          total={zones.meta.total}
+          totalPages={zones.meta.totalPages}
         />
       </section>
     </AdminPage>

@@ -15,15 +15,17 @@ type PaginationMeta = {
   totalPages?: number;
   hasNext?: boolean;
   hasPrevious?: boolean;
+  [key: string]: unknown;
 };
 
-type ApiResponse<T> = {
+type ApiResponse = {
   success: true;
   message: string;
-  data: T;
+  data: unknown;
   meta?: PaginationMeta;
   timestamp: string;
   path: string;
+  [key: string]: unknown;
 };
 
 const SENSITIVE_KEYS = new Set([
@@ -39,23 +41,21 @@ const SENSITIVE_KEYS = new Set([
 ]);
 
 @Injectable()
-export class ResponseInterceptor<T> implements NestInterceptor<
-  T,
-  ApiResponse<T>
-> {
+export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse> {
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiResponse<T>> {
+  ): Observable<ApiResponse> {
     const request = context.switchToHttp().getRequest<Request>();
 
     return next.handle().pipe(
       map((data) => {
         const normalizedData = this.withPaginationFlags(data);
-        const response: ApiResponse<T> = {
+        const paginatedItems = this.extractPaginationItems(normalizedData);
+        const response: ApiResponse = {
           success: true,
-          message: this.resolveMessage(request.method),
-          data: this.sanitize(normalizedData),
+          message: this.resolveMessage(request.method, normalizedData),
+          data: this.sanitize(paginatedItems ?? normalizedData),
           timestamp: new Date().toISOString(),
           path: request.originalUrl || request.url,
         };
@@ -65,12 +65,24 @@ export class ResponseInterceptor<T> implements NestInterceptor<
           response.meta = meta;
         }
 
+        const extras = this.extractPaginationExtras(normalizedData);
+        for (const [key, value] of Object.entries(extras)) {
+          response[key] = this.sanitize(value);
+        }
+
         return response;
       }),
     );
   }
 
-  private resolveMessage(method: string) {
+  private resolveMessage(method: string, data?: T) {
+    if (data && typeof data === 'object' && 'message' in data) {
+      const message = (data as { message?: unknown }).message;
+      if (typeof message === 'string' && message.trim()) {
+        return message;
+      }
+    }
+
     switch (method.toUpperCase()) {
       case 'POST':
         return 'Tạo dữ liệu thành công.';
@@ -117,9 +129,11 @@ export class ResponseInterceptor<T> implements NestInterceptor<
     }
 
     const totalItems = meta.totalItems ?? meta.total ?? 0;
+    const extras = this.extractPaginationExtras(data);
 
     return {
       ...meta,
+      ...extras,
       total: meta.total ?? totalItems,
       totalItems,
       hasNext: meta.hasNext ?? meta.page < meta.totalPages,
@@ -127,8 +141,44 @@ export class ResponseInterceptor<T> implements NestInterceptor<
     };
   }
 
-  private sanitize(value: T): T {
-    return sanitizeSensitiveData(value) as T;
+  private extractPaginationItems(data: T): unknown[] | undefined {
+    if (!data || typeof data !== 'object' || !('items' in data)) {
+      return undefined;
+    }
+
+    const items = (data as { items?: unknown }).items;
+    return Array.isArray(items) ? items : undefined;
+  }
+
+  private extractPaginationExtras(data: T): Record<string, unknown> {
+    if (!data || typeof data !== 'object' || !('items' in data)) {
+      return {};
+    }
+
+    const reservedKeys = new Set([
+      'items',
+      'meta',
+      'page',
+      'limit',
+      'total',
+      'totalItems',
+      'totalPages',
+      'hasNext',
+      'hasPrevious',
+    ]);
+    const extras: Record<string, unknown> = {};
+
+    for (const [key, value] of Object.entries(data)) {
+      if (!reservedKeys.has(key)) {
+        extras[key] = value;
+      }
+    }
+
+    return extras;
+  }
+
+  private sanitize(value: unknown): unknown {
+    return sanitizeSensitiveData(value);
   }
 }
 

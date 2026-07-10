@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api';
+import { apiFetch, toArrayData } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Category, PaginatedCategory, PaginatedProduct, Product } from './types';
 
@@ -20,7 +20,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function getCategories() {
   const response = await request<Category[] | PaginatedCategory>('/categories');
-  return Array.isArray(response) ? response : response.items;
+  return toArrayData(response);
 }
 
 export function getPaginatedCategories(searchParams?: Record<string, string | undefined>) {

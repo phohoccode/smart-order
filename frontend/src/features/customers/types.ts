@@ -16,10 +16,12 @@ export type DeliveryZone = {
 
 export type PaginatedDeliveryZone = {
   items: DeliveryZone[];
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 };
 
 export type CustomerAddress = {
