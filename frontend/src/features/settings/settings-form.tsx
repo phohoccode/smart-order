@@ -70,10 +70,6 @@ const settingsSchema = z.object({
   qrPaymentEnabled: z.boolean(),
   payosPaymentEnabled: z.boolean(),
   defaultTransferContent: z.string().max(160, "Nội dung chuyển khoản quá dài."),
-  systemDisplayName: z
-    .string()
-    .trim()
-    .min(1, "Tên hiển thị hệ thống không được để trống."),
   primaryAccentColor: z.string().max(20, "Mã màu quá dài."),
   showStoreStatusBadge: z.boolean(),
   storeStatus: z.enum(["OPEN", "PAUSED"]),
@@ -99,7 +95,6 @@ const defaultValues: SystemSettings = {
   qrPaymentEnabled: true,
   payosPaymentEnabled: false,
   defaultTransferContent: "SMARTORDER {orderCode}",
-  systemDisplayName: "SmartOrder",
   primaryAccentColor: "#F97316",
   showStoreStatusBadge: true,
   storeStatus: "OPEN",
@@ -609,17 +604,6 @@ export function SettingsForm({
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-5 lg:grid-cols-2">
-              <div className="space-y-2">
-                <FieldLabel htmlFor="systemDisplayName" icon={Palette}>
-                  Tên hiển thị hệ thống
-                </FieldLabel>
-                <Input
-                  id="systemDisplayName"
-                  placeholder="Nhập tên hiển thị"
-                  {...form.register("systemDisplayName")}
-                />
-                {fieldError(errors, "systemDisplayName")}
-              </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="primaryAccentColor" icon={Palette}>
                   Màu nhấn chính

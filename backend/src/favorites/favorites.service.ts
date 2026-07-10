@@ -15,7 +15,7 @@ const favoriteProductInclude = {
   product: {
     include: {
       category: true,
-      images: { orderBy: { sortOrder: 'asc' as const } },
+      images: { orderBy: { sortOrder: 'asc' as const }, take: 1 },
     },
   },
 };

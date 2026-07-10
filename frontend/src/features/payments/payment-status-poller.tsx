@@ -21,6 +21,7 @@ export function PaymentStatusPoller({
   const router = useRouter();
   const { data: session } = useSession();
   const hasRedirectedRef = useRef(false);
+  const inFlightRef = useRef(false);
   const lastTerminalStatusRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -29,6 +30,9 @@ export function PaymentStatusPoller({
     const controller = new AbortController();
 
     const poll = async () => {
+      if (inFlightRef.current || controller.signal.aborted) return;
+      inFlightRef.current = true;
+
       try {
         const payments = await getPaymentsByOrderClient({
           accessToken,
@@ -37,7 +41,9 @@ export function PaymentStatusPoller({
         });
         if (!payments) return;
 
-        const paidPayment = payments.find((payment) => payment.status === "PAID");
+        const paidPayment = payments.find(
+          (payment) => payment.status === "PAID",
+        );
 
         if (paidPayment && !hasRedirectedRef.current) {
           hasRedirectedRef.current = true;
@@ -56,8 +62,12 @@ export function PaymentStatusPoller({
           appToast.warning(getPaymentStatusToastMessage(latestPayment.status));
           router.refresh();
         }
-      } catch {
-        appToast.warning("Không thể cập nhật trạng thái thanh toán.");
+      } catch (error) {
+        if (!isAbortError(error)) {
+          appToast.warning("Không thể cập nhật trạng thái thanh toán.");
+        }
+      } finally {
+        inFlightRef.current = false;
       }
     };
 
@@ -74,4 +84,8 @@ export function PaymentStatusPoller({
   }, [enabled, orderId, router, session?.accessToken, successHref]);
 
   return null;
+}
+
+function isAbortError(error: unknown) {
+  return error instanceof DOMException && error.name === "AbortError";
 }

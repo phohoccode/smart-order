@@ -56,7 +56,10 @@ export class StaffPosService {
       }),
       this.prisma.product.findMany({
         where,
-        include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+        },
         orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
         skip,
         take: limit,

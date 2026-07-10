@@ -39,6 +39,19 @@ const publicProductSelect = {
   },
 } satisfies Prisma.ProductSelect;
 
+const publicProductListSelect = {
+  ...publicProductSelect,
+  images: {
+    orderBy: { sortOrder: 'asc' as const },
+    take: 1,
+    select: {
+      id: true,
+      imageUrl: true,
+      sortOrder: true,
+    },
+  },
+} satisfies Prisma.ProductSelect;
+
 @Injectable()
 export class PublicCatalogService {
   constructor(
@@ -71,7 +84,7 @@ export class PublicCatalogService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        select: publicProductSelect,
+        select: publicProductListSelect,
         orderBy,
         skip,
         take: limit,

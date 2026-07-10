@@ -58,7 +58,10 @@ export class ProductsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        include: { category: true, images: true },
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+        },
         orderBy: { [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc' },
         skip,
         take: limit,
@@ -132,6 +135,16 @@ export class ProductsService {
       await this.ensureSlugAvailable(slug, id);
     }
 
+    const imagesUpdate =
+      dto.imageUrl === undefined
+        ? undefined
+        : {
+            deleteMany: {},
+            ...(dto.imageUrl
+              ? { create: { imageUrl: dto.imageUrl, sortOrder: 0 } }
+              : {}),
+          };
+
     const product = await this.prisma.product.update({
       where: { id },
       data: {
@@ -143,31 +156,24 @@ export class ProductsService {
         categoryId: dto.categoryId,
         status: dto.status,
         isFeatured: dto.isFeatured,
+        images: imagesUpdate,
       },
-      include: { category: true, images: true },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+      },
     });
 
-    if (dto.imageUrl !== undefined) {
-      await this.prisma.productImage.deleteMany({ where: { productId: id } });
-
-      if (dto.imageUrl) {
-        await this.prisma.productImage.create({
-          data: { productId: id, imageUrl: dto.imageUrl, sortOrder: 0 },
-        });
-      }
-    }
-
-    const after = await this.findOne(product.id);
     await this.auditLogs.record({
       actorId,
       action: 'PRODUCT_UPDATED',
       entity: 'Product',
       entityId: id,
       oldValue: this.snapshot(before),
-      newValue: this.snapshot(after),
+      newValue: this.snapshot(product),
     });
 
-    return after;
+    return product;
   }
 
   async updateStatus(
