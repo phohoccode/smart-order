@@ -15,6 +15,7 @@ import { getLabel, paymentMethodLabel } from "@/constants/labels";
 import type { ActionResult } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/features/orders/types";
+import { OrdersRealtimeSubscriber } from "@/features/orders/order-realtime";
 import type { PublicSystemSettings } from "@/features/settings/types";
 import type { Category, PaginatedProduct, Product } from "@/features/shop/types";
 
@@ -153,6 +154,7 @@ export function PosScreen({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <OrdersRealtimeSubscriber rooms={["staff:orders"]} />
       <section className="space-y-4">
         <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_220px_auto]">
           <Input

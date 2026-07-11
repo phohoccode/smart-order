@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
 import { SettingsService } from '../settings/settings.service';
 import { buildTransferContent } from '../settings/transfer-content';
+import { OrdersGateway } from '../orders/orders.gateway';
 import { CashPaymentDto } from './dto/cash-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
 import { PaymentsGateway } from './payments.gateway';
@@ -49,6 +50,7 @@ export class PaymentsService {
     private readonly mail: MailService,
     private readonly settingsService: SettingsService,
     private readonly paymentsGateway: PaymentsGateway,
+    private readonly ordersGateway: OrdersGateway,
   ) {}
 
   async createManualQrPayment(user: AuthUser, orderId: string) {
@@ -275,6 +277,7 @@ export class PaymentsService {
     await this.notifyPaymentSuccess(payment.orderId, total);
     const result = await this.findPayment(payment.id);
     this.emitPaymentRealtime(result);
+    this.emitOrderRealtimeFromPayment(result);
     return result;
   }
 
@@ -328,6 +331,7 @@ export class PaymentsService {
     await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
     const result = await this.findPayment(payment.id);
     this.emitPaymentRealtime(result);
+    this.emitOrderRealtimeFromPayment(result);
     return result;
   }
 
@@ -456,6 +460,7 @@ export class PaymentsService {
 
     const result = await this.findPayment(updated.id);
     this.emitPaymentRealtime(result);
+    this.emitOrderRealtimeFromPayment(result);
     return result;
   }
 
@@ -478,6 +483,19 @@ export class PaymentsService {
     if (payment.status === PaymentStatus.PAID) {
       this.paymentsGateway.emitPaymentPaid(payload);
     }
+  }
+
+  private emitOrderRealtimeFromPayment(payment: {
+    order?: {
+      customerId: string | null;
+      id: string;
+      paymentStatus: PaymentStatus;
+      status: OrderStatus;
+      updatedAt: Date | string;
+    };
+  }) {
+    if (!payment.order) return;
+    this.ordersGateway.emitUpdated(payment.order);
   }
 
   private async createPayosPaymentLink(order: AccessibleOrder) {

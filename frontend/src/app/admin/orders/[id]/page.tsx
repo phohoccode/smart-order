@@ -1,6 +1,6 @@
 import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
 import { getOrder } from "@/features/orders/api";
-import { OrderDetail } from "@/features/orders/order-ui";
+import { OrderRealtimeDetail } from "@/features/orders/order-realtime";
 
 export default async function OrderDetailPage({
   params,
@@ -16,7 +16,7 @@ export default async function OrderDetailPage({
         description="Xử lý trạng thái đơn hàng và món trong đơn."
         title={order.orderCode}
       />
-      <OrderDetail order={order} staffMode />
+      <OrderRealtimeDetail initialOrder={order} mode="admin" staffMode />
     </AdminPage>
   );
 }

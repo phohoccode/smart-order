@@ -12,6 +12,7 @@ import {
   parsePagination,
 } from '../common/utils/pagination';
 import type { AuthUser } from '../common/types/auth-user';
+import { OrdersGateway } from '../orders/orders.gateway';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -23,6 +24,7 @@ export class StaffPosService {
     private readonly prisma: PrismaService,
     private readonly settingsService: SettingsService,
     private readonly paymentsService: PaymentsService,
+    private readonly ordersGateway: OrdersGateway,
   ) {}
 
   async findProducts(query: {
@@ -259,6 +261,7 @@ export class StaffPosService {
     if (paidPayment) {
       this.paymentsService.emitPaymentRealtime(paidPayment);
     }
+    this.ordersGateway.emitCreated(createdOrder);
 
     return createdOrder;
   }

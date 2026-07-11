@@ -3,6 +3,13 @@ export type PaymentMethod = 'CASH' | 'QR' | 'PAYOS';
 export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
 export type OrderItemStatus = 'ACTIVE' | 'CANCELLED';
 
+export type OrderRealtimePayload = {
+  orderId: string;
+  paymentStatus: PaymentStatus;
+  status: OrderStatus;
+  updatedAt: string;
+};
+
 export type OrderItem = {
   id: string;
   productId: string;

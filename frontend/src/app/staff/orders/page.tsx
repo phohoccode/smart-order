@@ -1,10 +1,9 @@
 import { AdminOrderFilterForm } from "@/components/admin/admin-filter-forms";
-import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { ForbiddenState } from "@/components/shared/forbidden-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { orderStatusLabel } from "@/constants/labels";
 import { getPaginatedOrders } from "@/features/orders/api";
-import { OrderTable } from "@/features/orders/order-ui";
+import { OrderRealtimeList } from "@/features/orders/order-realtime";
 import { parsePositiveInt } from "@/lib/search-params";
 import { hasStaffPermission } from "@/lib/staff-permissions";
 
@@ -50,14 +49,18 @@ export default async function OrdersPage({
         statusLabels={orderStatusLabel}
         statuses={statuses}
       />
-      <OrderTable orders={orders.items} basePath="/staff/orders" showCustomer />
-      <CustomerPagination
-        itemLabel="đơn hàng"
-        limit={orders.meta.limit}
+      <OrderRealtimeList
+        initialOrders={orders}
+        basePath="/staff/orders"
         limitOptions={[10, 20, 50]}
-        page={orders.meta.page}
-        total={orders.meta.total}
-        totalPages={orders.meta.totalPages}
+        mode="staff"
+        query={{
+          limit,
+          page,
+          search: params.search,
+          status: params.status,
+        }}
+        showCustomer
       />
     </div>
   );

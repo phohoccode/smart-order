@@ -26,6 +26,7 @@ import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { OrdersGateway } from './orders.gateway';
 
 const orderInclude = {
   customer: { select: { id: true, name: true, email: true, phone: true } },
@@ -127,6 +128,7 @@ export class OrdersService {
     private readonly auditLogs: AuditLogsService,
     private readonly settingsService: SettingsService,
     private readonly notificationsService: NotificationsService,
+    private readonly ordersGateway: OrdersGateway,
   ) {}
 
   async create(customerId: string, dto: CreateOrderDto) {
@@ -348,6 +350,7 @@ export class OrdersService {
       createdOrder.orderCode,
       Number(createdOrder.totalAmount),
     );
+    this.ordersGateway.emitCreated(createdOrder);
     return createdOrder;
   }
 
@@ -474,6 +477,8 @@ export class OrdersService {
         updatedOrder.orderCode,
       );
     }
+    this.ordersGateway.emitUpdated(updatedOrder);
+    this.ordersGateway.emitStatusChanged(updatedOrder);
     return updatedOrder;
   }
 
@@ -547,6 +552,8 @@ export class OrdersService {
       cancelledOrder.customer?.email,
       cancelledOrder.orderCode,
     );
+    this.ordersGateway.emitUpdated(cancelledOrder);
+    this.ordersGateway.emitStatusChanged(cancelledOrder);
     return cancelledOrder;
   }
 
@@ -622,7 +629,9 @@ export class OrdersService {
       },
     });
 
-    return this.findOne(orderId);
+    const updatedOrder = await this.findOne(orderId);
+    this.ordersGateway.emitUpdated(updatedOrder);
+    return updatedOrder;
   }
 
   private async generateOrderCode() {

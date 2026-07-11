@@ -1,10 +1,9 @@
 import { ShoppingCart } from "lucide-react";
 import { AdminOrderFilterForm } from "@/components/admin/admin-filter-forms";
-import { AdminPagination } from "@/components/admin/admin-pagination";
 import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
 import { orderStatusLabel } from "@/constants/labels";
 import { getPaginatedOrders } from "@/features/orders/api";
-import { OrderTable } from "@/features/orders/order-ui";
+import { OrderRealtimeList } from "@/features/orders/order-realtime";
 
 const statuses = [
   "",
@@ -46,14 +45,18 @@ export default async function OrderPage({
         statusLabels={orderStatusLabel}
         statuses={statuses}
       />
-      <OrderTable orders={orders.items} basePath={basePath} showCustomer />
-      <AdminPagination
-        itemLabel="đơn hàng"
-        limit={orders.meta.limit}
+      <OrderRealtimeList
+        initialOrders={orders}
+        basePath={basePath}
         limitOptions={[5, 10, 20, 50]}
-        page={orders.meta.page}
-        total={orders.meta.total}
-        totalPages={orders.meta.totalPages}
+        mode="admin"
+        query={{
+          limit,
+          page,
+          search: params.search,
+          status: params.status,
+        }}
+        showCustomer
       />
     </AdminPage>
   );

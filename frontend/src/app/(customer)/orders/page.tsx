@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { ClipboardList } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
-import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { PageHeader } from "@/components/shared/page-header";
 import { getPaginatedMyOrders } from "@/features/orders/api";
-import { OrderTable } from "@/features/orders/order-ui";
+import { OrderRealtimeList } from "@/features/orders/order-realtime";
 import { parsePositiveInt } from "@/lib/search-params";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
@@ -37,18 +36,13 @@ export default async function OrderPage({
         icon={ClipboardList}
         title="Đơn hàng của tôi"
       />
-      <OrderTable
+      <OrderRealtimeList
         emptyText="Chưa có đơn hàng."
-        orders={orders.items}
+        initialOrders={orders}
         basePath="/orders"
-      />
-      <CustomerPagination
-        itemLabel="đơn hàng"
-        limit={orders.meta.limit}
         limitOptions={[10, 20, 50]}
-        page={orders.meta.page}
-        total={orders.meta.total}
-        totalPages={orders.meta.totalPages}
+        mode="customer"
+        query={{ limit, page }}
       />
     </div>
   );

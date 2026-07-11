@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { appToast } from "@/lib/toast";
 
@@ -27,7 +26,6 @@ export function OrderStatusUpdateForm({
   defaultStatus: OrderStatus;
   orderId: string;
 }) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {
@@ -40,7 +38,6 @@ export function OrderStatusUpdateForm({
       }
 
       appToast.success(result.message ?? "Đã cập nhật trạng thái đơn hàng.");
-      router.refresh();
     });
   }
 
