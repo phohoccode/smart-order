@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";

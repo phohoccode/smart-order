@@ -1,5 +1,4 @@
-﻿import { BadRequestException, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   OrderStatus,
   OrderType,
@@ -12,9 +11,10 @@ import {
   buildPaginationMeta,
   parsePagination,
 } from '../common/utils/pagination';
+import type { AuthUser } from '../common/types/auth-user';
+import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
-import { buildTransferContent } from '../settings/transfer-content';
 import { CreatePosOrderDto } from './dto/create-pos-order.dto';
 
 @Injectable()
@@ -22,6 +22,7 @@ export class StaffPosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settingsService: SettingsService,
+    private readonly paymentsService: PaymentsService,
   ) {}
 
   async findProducts(query: {
@@ -76,7 +77,8 @@ export class StaffPosService {
     };
   }
 
-  async createOrder(staffId: string, dto: CreatePosOrderDto) {
+  async createOrder(user: AuthUser, dto: CreatePosOrderDto) {
+    const staffId = user.id;
     if (!dto.items.length) throw new BadRequestException('Giỏ hàng POS trống.');
     if (dto.orderType === OrderType.DELIVERY)
       throw new BadRequestException(
@@ -94,6 +96,15 @@ export class StaffPosService {
     if (dto.paymentMethod === PaymentMethod.QR && !settings.qrPaymentEnabled) {
       throw new BadRequestException(
         'Phương thức thanh toán QR hiện đang tạm tắt.',
+      );
+    }
+    if (
+      dto.paymentMethod === PaymentMethod.QR &&
+      (!settings.manualQrBankCode?.trim() ||
+        !settings.manualQrAccountNumber?.trim())
+    ) {
+      throw new BadRequestException(
+        'Chưa cấu hình đủ thông tin ngân hàng cho chuyển khoản QR thủ công.',
       );
     }
     if (
@@ -227,45 +238,15 @@ export class StaffPosService {
         });
       }
 
-      if (
-        dto.paymentMethod === PaymentMethod.QR ||
-        dto.paymentMethod === PaymentMethod.PAYOS
-      ) {
-        const provider =
-          dto.paymentMethod === PaymentMethod.PAYOS ? 'PAYOS' : 'QR';
-        const providerRef = `${provider}-POS-${orderCode}-${Date.now()}`;
-        const qrPayload = buildTransferContent(
-          settings.defaultTransferContent,
-          {
-            amount: subtotal,
-            orderCode,
-            providerRef,
-          },
-        );
-        await tx.payment.create({
-          data: {
-            orderId: created.id,
-            provider,
-            method: dto.paymentMethod,
-            status: PaymentStatus.PENDING,
-            amount: subtotal,
-            transactionId: randomUUID(),
-            providerRef,
-            checkoutUrl: null,
-            qrCode: qrPayload,
-            qrCodeUrl: null,
-            logs: {
-              create: {
-                eventType: 'POS_QR_CREATED',
-                payload: { providerRef, qrPayload },
-              },
-            },
-          },
-        });
-      }
-
       return created;
     });
+
+    if (dto.paymentMethod === PaymentMethod.QR) {
+      await this.paymentsService.createManualQrPayment(user, order.id);
+    }
+    if (dto.paymentMethod === PaymentMethod.PAYOS) {
+      await this.paymentsService.createPayosPayment(user, order.id);
+    }
 
     return this.prisma.order.findUniqueOrThrow({
       where: { id: order.id },

@@ -1,4 +1,4 @@
-﻿import { apiFetch, toArrayData } from "@/lib/api";
+import { apiFetch, toArrayData } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type {
   Customer,

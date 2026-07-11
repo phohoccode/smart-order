@@ -1,4 +1,4 @@
-﻿import { apiFetch } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import type { PublicSystemSettings, SystemSettings } from './types';
 
 async function request<T>(

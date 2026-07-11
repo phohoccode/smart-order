@@ -4,16 +4,19 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CashPaymentDto } from './dto/cash-payment.dto';
-import { CreateQrPaymentDto } from './dto/create-qr-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
 import { PaymentsService } from './payments.service';
 
@@ -22,13 +25,28 @@ import { PaymentsService } from './payments.service';
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @Post('create-qr')
+  @Post('orders/:orderId/manual-qr')
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ description: 'Tạo thanh toán QR.' })
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
-  createQr(@CurrentUser() user: AuthUser, @Body() dto: CreateQrPaymentDto) {
-    return this.paymentsService.createQrPayment(user, dto);
+  createManualQr(
+    @CurrentUser() user: AuthUser,
+    @Param('orderId') orderId: string,
+  ) {
+    return this.paymentsService.createManualQrPayment(user, orderId);
+  }
+
+  @Post('orders/:orderId/payos')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ description: 'Tạo liên kết thanh toán PayOS.' })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard)
+  createPayos(
+    @CurrentUser() user: AuthUser,
+    @Param('orderId') orderId: string,
+  ) {
+    return this.paymentsService.createPayosPayment(user, orderId);
   }
 
   @Get('order/:orderId')
@@ -47,6 +65,19 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   payCash(@CurrentUser() user: AuthUser, @Body() dto: CashPaymentDto) {
     return this.paymentsService.payCash(user, dto);
+  }
+
+  @Patch(':paymentId/confirm-manual')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ description: 'Xác nhận thanh toán QR thủ công.' })
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  confirmManualPayment(
+    @CurrentUser() user: AuthUser,
+    @Param('paymentId') paymentId: string,
+  ) {
+    return this.paymentsService.confirmManualPayment(user, paymentId);
   }
 
   @Post('payos/webhook')

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -159,7 +159,7 @@ export function LoginForm({
           {[
             ["Đặt món trực tuyến", "Theo dõi sản phẩm và giỏ hàng"],
             ["Thanh toán QR", "Kiểm tra trạng thái thanh toán nhanh"],
-            ["Vận hành cửa hàng", "Admin và nhân viên dùng đúng quyền"],
+            ["Vận hành cửa hàng", "Quản lý đơn hàng, doanh thu và khách hàng"],
           ].map(([title, description]) => (
             <div
               className="rounded-xl border bg-card/70 p-4 shadow-sm shadow-stone-950/5"

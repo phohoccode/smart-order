@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next"
+import type { Metadata } from "next"
 import { Truck } from "lucide-react"
 
 import { PolicyCard } from "@/components/shared/policy-card"

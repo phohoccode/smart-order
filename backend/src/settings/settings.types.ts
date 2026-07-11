@@ -18,6 +18,10 @@ export type SystemSettings = {
   qrPaymentEnabled: boolean;
   payosPaymentEnabled: boolean;
   defaultTransferContent: string;
+  manualQrBankCode: string;
+  manualQrAccountNumber: string;
+  manualQrAccountName: string;
+  manualQrTemplate: string;
   primaryAccentColor: string;
   showStoreStatusBadge: boolean;
   storeStatus: StoreStatus;
@@ -48,6 +52,10 @@ export const defaultSystemSettings: SystemSettings = {
   qrPaymentEnabled: true,
   payosPaymentEnabled: false,
   defaultTransferContent: 'SMARTORDER {orderCode}',
+  manualQrBankCode: '',
+  manualQrAccountNumber: '',
+  manualQrAccountName: '',
+  manualQrTemplate: 'compact2',
   primaryAccentColor: '#F97316',
   showStoreStatusBadge: true,
   storeStatus: 'OPEN',

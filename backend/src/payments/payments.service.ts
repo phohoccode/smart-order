@@ -19,9 +19,10 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/types/auth-user';
 import { SettingsService } from '../settings/settings.service';
+import { buildTransferContent } from '../settings/transfer-content';
 import { CashPaymentDto } from './dto/cash-payment.dto';
-import { CreateQrPaymentDto } from './dto/create-qr-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
+import { buildVietQrPayload } from './vietqr';
 
 const paymentInclude = {
   order: true,
@@ -37,6 +38,8 @@ type AccessibleOrder = Prisma.OrderGetPayload<{
   include: typeof accessibleOrderInclude;
 }>;
 
+const MANUAL_QR_PROVIDER = 'MANUAL_QR';
+
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -46,9 +49,85 @@ export class PaymentsService {
     private readonly settingsService: SettingsService,
   ) {}
 
-  async createQrPayment(user: AuthUser, dto: CreateQrPaymentDto) {
+  async createManualQrPayment(user: AuthUser, orderId: string) {
     const settings = await this.settingsService.findAll();
-    const order = await this.findAccessibleOrder(user, dto.orderId);
+    const order = await this.findAccessibleOrder(user, orderId);
+    this.assertPayableOrder(order);
+
+    if (order.paymentMethod !== PaymentMethod.QR) {
+      throw new BadRequestException(
+        'Đơn hàng này không sử dụng chuyển khoản QR thủ công.',
+      );
+    }
+    if (!settings.qrPaymentEnabled) {
+      throw new BadRequestException(
+        'Phương thức chuyển khoản QR thủ công hiện đang tạm tắt.',
+      );
+    }
+
+    const activePayment = await this.findActiveManualQrPayment(order.id);
+    if (activePayment) return this.findPayment(activePayment.id);
+
+    const manualQrConfig = this.getManualQrConfig(settings);
+    const amount = Math.round(Number(order.totalAmount));
+    if (amount <= 0) {
+      throw new BadRequestException(
+        'Payment amount must be greater than zero.',
+      );
+    }
+
+    const providerRef = `${MANUAL_QR_PROVIDER}-${order.orderCode}-${Date.now()}`;
+    const transferContent = buildTransferContent(
+      settings.defaultTransferContent,
+      {
+        amount,
+        orderCode: order.orderCode,
+        providerRef,
+      },
+    );
+    const qrCode = buildVietQrPayload({
+      accountName: manualQrConfig.accountName,
+      accountNumber: manualQrConfig.accountNumber,
+      amount,
+      bankCode: manualQrConfig.bankCode,
+      transferContent,
+    });
+    const manualQrPayload = this.toJson({
+      accountName: manualQrConfig.accountName,
+      accountNumber: manualQrConfig.accountNumber,
+      amount,
+      bankCode: manualQrConfig.bankCode,
+      transferContent,
+    });
+    const payment = await this.prisma.payment.create({
+      data: {
+        orderId: order.id,
+        provider: MANUAL_QR_PROVIDER,
+        method: PaymentMethod.QR,
+        status: PaymentStatus.PENDING,
+        amount: order.totalAmount,
+        checkoutUrl: null,
+        qrCode,
+        qrCodeUrl: null,
+        transactionId: randomUUID(),
+        providerRef,
+        providerResponse: manualQrPayload,
+        providerRaw: manualQrPayload,
+        logs: {
+          create: {
+            eventType: 'MANUAL_QR_CREATED',
+            payload: manualQrPayload,
+          },
+        },
+      },
+    });
+
+    return this.findPayment(payment.id);
+  }
+
+  async createPayosPayment(user: AuthUser, orderId: string) {
+    const settings = await this.settingsService.findAll();
+    const order = await this.findAccessibleOrder(user, orderId);
     if (order.paymentStatus === PaymentStatus.PAID) {
       throw new BadRequestException('Order is already paid.');
     }
@@ -56,17 +135,11 @@ export class PaymentsService {
       throw new BadRequestException('Không thể thanh toán đơn hàng đã huỷ.');
     }
 
-    const method =
-      order.paymentMethod === PaymentMethod.PAYOS
-        ? PaymentMethod.PAYOS
-        : PaymentMethod.QR;
-
-    if (method === PaymentMethod.QR && !settings.qrPaymentEnabled) {
-      throw new BadRequestException(
-        'Phương thức thanh toán QR hiện đang tạm tắt.',
-      );
+    if (order.paymentMethod !== PaymentMethod.PAYOS) {
+      throw new BadRequestException('Đơn hàng này không sử dụng PayOS.');
     }
-    if (method === PaymentMethod.PAYOS && !settings.payosPaymentEnabled) {
+
+    if (!settings.payosPaymentEnabled) {
       throw new BadRequestException('PayOS hiện đang tạm tắt.');
     }
 
@@ -94,7 +167,7 @@ export class PaymentsService {
           provider: 'PAYOS',
           providerPaymentId,
           paymentLinkId: paymentLink.paymentLinkId,
-          method,
+          method: PaymentMethod.PAYOS,
           status: this.mapPayosStatus(paymentLink.status),
           amount: order.totalAmount,
           checkoutUrl: paymentLink.checkoutUrl,
@@ -122,7 +195,7 @@ export class PaymentsService {
       await tx.order.update({
         where: { id: order.id },
         data: {
-          paymentMethod: method,
+          paymentMethod: PaymentMethod.PAYOS,
           paymentStatus: PaymentStatus.PENDING,
         },
       });
@@ -201,6 +274,57 @@ export class PaymentsService {
     return this.findPayment(payment.id);
   }
 
+  async confirmManualPayment(user: AuthUser, paymentId: string) {
+    if (user.role !== UserRole.ADMIN && user.role !== UserRole.STAFF) {
+      throw new ForbiddenException('Only staff can confirm manual payment.');
+    }
+
+    const payment = await this.prisma.payment.findFirst({
+      where: { id: paymentId, provider: MANUAL_QR_PROVIDER },
+      include: { order: true },
+    });
+    if (!payment) throw new NotFoundException('Manual QR payment not found.');
+    if (payment.method !== PaymentMethod.QR) {
+      throw new BadRequestException('Payment is not manual QR.');
+    }
+    if (payment.status === PaymentStatus.PAID) {
+      return this.findPayment(payment.id);
+    }
+    if (payment.status !== PaymentStatus.PENDING) {
+      throw new BadRequestException(
+        'Only pending manual QR payment can be confirmed.',
+      );
+    }
+    if (payment.order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException(
+        'Cannot confirm payment for cancelled order.',
+      );
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: PaymentStatus.PAID,
+          paidAt: new Date(),
+          logs: {
+            create: {
+              eventType: 'MANUAL_QR_CONFIRMED',
+              payload: this.toJson({ actorId: user.id }),
+            },
+          },
+        },
+      }),
+      this.prisma.order.update({
+        where: { id: payment.orderId },
+        data: { paymentStatus: PaymentStatus.PAID },
+      }),
+    ]);
+
+    await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
+    return this.findPayment(payment.id);
+  }
+
   async handlePayosWebhook(dto: PayosWebhookDto) {
     const payos = this.createPayosClient();
     let webhookData: Awaited<ReturnType<PayOS['webhooks']['verify']>>;
@@ -213,6 +337,7 @@ export class PaymentsService {
 
     const payment = await this.prisma.payment.findFirst({
       where: {
+        provider: 'PAYOS',
         OR: [
           { paymentLinkId: webhookData.paymentLinkId },
           { providerPaymentId: String(webhookData.orderCode) },
@@ -439,14 +564,56 @@ export class PaymentsService {
     T extends {
       provider: string | null;
       qrCodeUrl: string | null;
+      providerResponse?: Prisma.JsonValue | null;
+      providerRaw?: Prisma.JsonValue | null;
     },
-  >(payment: T): T {
+  >(payment: T): T & { manualQr?: unknown } {
+    if (payment.provider === MANUAL_QR_PROVIDER) {
+      return {
+        ...payment,
+        qrCodeUrl: null,
+        manualQr: this.resolveManualQrDetails(payment),
+      };
+    }
+
     if (payment.provider !== 'PAYOS') return payment;
 
     return {
       ...payment,
       qrCodeUrl: null,
     };
+  }
+
+  private resolveManualQrDetails(payment: {
+    providerResponse?: Prisma.JsonValue | null;
+    providerRaw?: Prisma.JsonValue | null;
+  }) {
+    const source = this.isRecord(payment.providerResponse)
+      ? payment.providerResponse
+      : this.isRecord(payment.providerRaw)
+        ? payment.providerRaw
+        : null;
+    if (!source) return null;
+
+    return {
+      accountName:
+        typeof source.accountName === 'string' ? source.accountName : null,
+      accountNumber:
+        typeof source.accountNumber === 'string' ? source.accountNumber : '',
+      amount:
+        typeof source.amount === 'number'
+          ? source.amount
+          : Number(source.amount ?? 0),
+      bankCode: typeof source.bankCode === 'string' ? source.bankCode : '',
+      transferContent:
+        typeof source.transferContent === 'string'
+          ? source.transferContent
+          : '',
+    };
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
   private mapPayosStatus(status: PaymentLinkStatus) {
@@ -469,6 +636,44 @@ export class PaymentsService {
     }
 
     throw new BadRequestException('Không tạo được mã thanh toán PayOS.');
+  }
+
+  private assertPayableOrder(order: AccessibleOrder) {
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      throw new BadRequestException('Order is already paid.');
+    }
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Không thể thanh toán đơn hàng đã huỷ.');
+    }
+  }
+
+  private getManualQrConfig(settings: {
+    manualQrAccountName?: string | null;
+    manualQrAccountNumber?: string | null;
+    manualQrBankCode?: string | null;
+  }) {
+    const bankCode = settings.manualQrBankCode?.trim();
+    const accountNumber = settings.manualQrAccountNumber?.trim();
+    const accountName = settings.manualQrAccountName?.trim() || null;
+
+    if (!bankCode || !accountNumber) {
+      throw new BadRequestException(
+        'Chưa cấu hình đủ thông tin ngân hàng cho chuyển khoản QR thủ công.',
+      );
+    }
+
+    return { accountName, accountNumber, bankCode };
+  }
+
+  private async findActiveManualQrPayment(orderId: string) {
+    return this.prisma.payment.findFirst({
+      where: {
+        orderId,
+        provider: MANUAL_QR_PROVIDER,
+        status: PaymentStatus.PENDING,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   private async findActivePayosPayment(orderId: string) {

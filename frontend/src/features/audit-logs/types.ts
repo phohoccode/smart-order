@@ -1,4 +1,4 @@
-﻿export type AuditActor = {
+export type AuditActor = {
   id: string;
   name: string;
   email: string | null;

@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { ClipboardList } from "lucide-react";
 
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";

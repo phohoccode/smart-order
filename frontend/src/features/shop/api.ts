@@ -1,4 +1,4 @@
-﻿import { cookies } from 'next/headers';
+import { cookies } from 'next/headers';
 import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Cart, Category, PaginatedProduct, Product } from './types';

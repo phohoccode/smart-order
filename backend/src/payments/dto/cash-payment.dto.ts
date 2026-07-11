@@ -1,4 +1,4 @@
-﻿import { Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import { IsNumber, IsString, Min } from 'class-validator';
 
 export class CashPaymentDto {

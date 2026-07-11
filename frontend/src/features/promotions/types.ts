@@ -1,4 +1,4 @@
-﻿export type DiscountType = 'PERCENT' | 'FIXED_AMOUNT';
+export type DiscountType = 'PERCENT' | 'FIXED_AMOUNT';
 
 export type Promotion = {
   id: string;

@@ -18,10 +18,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 }
 
-export function createQrPayment(orderId: string) {
-  return request<Payment>('/payments/create-qr', {
+export function createManualQrPayment(orderId: string) {
+  return request<Payment>(`/payments/orders/${orderId}/manual-qr`, {
     method: 'POST',
-    body: JSON.stringify({ orderId }),
+  });
+}
+
+export function createPayosPayment(orderId: string) {
+  return request<Payment>(`/payments/orders/${orderId}/payos`, {
+    method: 'POST',
   });
 }
 
@@ -33,5 +38,11 @@ export function payCash(orderId: string, cashReceived: number) {
   return request<Payment>('/payments/cash', {
     method: 'POST',
     body: JSON.stringify({ orderId, cashReceived }),
+  });
+}
+
+export function confirmManualPayment(paymentId: string) {
+  return request<Payment>(`/payments/${paymentId}/confirm-manual`, {
+    method: 'PATCH',
   });
 }

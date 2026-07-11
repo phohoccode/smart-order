@@ -45,8 +45,8 @@ export const paymentStatusLabel: Record<string, string> = {
 export const paymentMethodLabel: Record<string, string> = {
   ALL: "Tất cả",
   CASH: "Tiền mặt",
-  QR: "Thanh toán chuyển khoản",
-  PAYOS: "Thanh toán chuyển khoản",
+  QR: "Chuyển khoản QR thủ công",
+  PAYOS: "PayOS tự động",
 };
 
 export const userRoleLabel: Record<string, string> = {
@@ -169,7 +169,9 @@ export function getPaymentStatusToastMessage(status: string) {
     case "UNPAID":
       return "Đơn hàng chưa được thanh toán.";
     default:
-      return replaceStatusCodesInText("Không thể cập nhật trạng thái thanh toán.");
+      return replaceStatusCodesInText(
+        "Không thể cập nhật trạng thái thanh toán.",
+      );
   }
 }
 

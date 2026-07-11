@@ -154,6 +154,15 @@ export class OrdersService {
       );
     }
     if (
+      paymentMethod === PaymentMethod.QR &&
+      (!settings.manualQrBankCode?.trim() ||
+        !settings.manualQrAccountNumber?.trim())
+    ) {
+      throw new BadRequestException(
+        'Chưa cấu hình đủ thông tin ngân hàng cho chuyển khoản QR thủ công.',
+      );
+    }
+    if (
       paymentMethod === PaymentMethod.PAYOS &&
       !settings.payosPaymentEnabled
     ) {

@@ -10,5 +10,6 @@ import { PaymentsService } from './payments.service';
   imports: [ConfigModule, PrismaModule, MailModule, SettingsModule],
   controllers: [PaymentsController],
   providers: [PaymentsService],
+  exports: [PaymentsService],
 })
 export class PaymentsModule {}

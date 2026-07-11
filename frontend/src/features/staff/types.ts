@@ -1,4 +1,4 @@
-﻿export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
+export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
 export type AttendanceStatus = 'CHECKED_IN' | 'CHECKED_OUT';
 
 export type Permission = {

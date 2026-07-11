@@ -6,15 +6,24 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { getLabel, paymentStatusLabel } from "@/constants/labels";
 import type { Order } from "@/features/orders/types";
 import type { PublicSystemSettings } from "@/features/settings/types";
-import { createQrPaymentAction, payCashAction } from "./actions";
+import {
+  confirmManualPaymentAction,
+  createManualQrPaymentAction,
+  createPayosPaymentAction,
+  payCashAction,
+} from "./actions";
 import { PaymentCheckoutButton } from "./payment-checkout-button";
 import { PaymentCountdown } from "./payment-countdown";
 import { PaymentQrCode } from "./payment-qr-code";
 import { PaymentStatusPoller } from "./payment-status-poller";
 import type { Payment } from "./types";
 
-function isTransferPayment(payment: Payment) {
-  return payment.method === "QR" || payment.method === "PAYOS";
+function isManualQrPayment(payment: Payment) {
+  return payment.method === "QR" && payment.provider === "MANUAL_QR";
+}
+
+function isPayosPayment(payment: Payment) {
+  return payment.method === "PAYOS" && payment.provider === "PAYOS";
 }
 
 function isExpired(payment: Payment) {
@@ -34,7 +43,10 @@ export function PaymentPanel({
   allowCash?: boolean;
   settings?: PublicSystemSettings | null;
 }) {
-  const latestTransferPayment = payments.find(isTransferPayment);
+  const latestManualQrPayment = payments.find(isManualQrPayment);
+  const latestPayosPayment = payments.find(isPayosPayment);
+  const latestTransferPayment =
+    order.paymentMethod === "PAYOS" ? latestPayosPayment : latestManualQrPayment;
   const paidPayment = payments.find((payment) => payment.status === "PAID");
   const total = Number(order.totalAmount);
   const qrEnabled = settings?.qrPaymentEnabled ?? true;
@@ -44,6 +56,10 @@ export function PaymentPanel({
     order.paymentMethod === "QR" || order.paymentMethod === "PAYOS";
   const transferEnabled =
     order.paymentMethod === "PAYOS" ? payosEnabled : qrEnabled;
+  const createPaymentAction =
+    order.paymentMethod === "PAYOS"
+      ? createPayosPaymentAction
+      : createManualQrPaymentAction;
   const hasExpiredPayment =
     latestTransferPayment?.status === "CANCELLED" ||
     (latestTransferPayment ? isExpired(latestTransferPayment) : false);
@@ -101,7 +117,11 @@ export function PaymentPanel({
         ) : latestTransferPayment ? (
           <div className="space-y-4">
             <PaymentStatusPoller
-              enabled={!allowCash && latestTransferPayment.status === "PENDING"}
+              enabled={
+                !allowCash &&
+                isPayosPayment(latestTransferPayment) &&
+                latestTransferPayment.status === "PENDING"
+              }
               orderId={order.id}
               successHref={`/payment/success?orderId=${encodeURIComponent(order.id)}`}
             />
@@ -109,6 +129,52 @@ export function PaymentPanel({
             latestTransferPayment.status === "PENDING" &&
             !isExpired(latestTransferPayment) ? (
               <PaymentQrCode value={latestTransferPayment.qrCode} />
+            ) : null}
+            {isManualQrPayment(latestTransferPayment) ? (
+              <div className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
+                <div className="font-medium">Thông tin chuyển khoản</div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <div className="text-muted-foreground">Ngân hàng</div>
+                    <div className="font-medium">
+                      {latestTransferPayment.manualQr?.bankCode || "-"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Số tài khoản</div>
+                    <div className="font-medium">
+                      {latestTransferPayment.manualQr?.accountNumber || "-"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Chủ tài khoản</div>
+                    <div className="font-medium">
+                      {latestTransferPayment.manualQr?.accountName || "-"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Số tiền</div>
+                    <div className="font-medium">
+                      {Number(
+                        latestTransferPayment.manualQr?.amount ??
+                          latestTransferPayment.amount,
+                      ).toLocaleString("vi-VN")}{" "}
+                      VND
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">
+                    Nội dung chuyển khoản
+                  </div>
+                  <div className="font-medium">
+                    {latestTransferPayment.manualQr?.transferContent || "-"}
+                  </div>
+                </div>
+                <div className="text-muted-foreground">
+                  Sau khi chuyển khoản, đơn hàng sẽ chờ nhân viên xác nhận.
+                </div>
+              </div>
             ) : null}
             <div className="space-y-1 text-sm text-muted-foreground">
               <div>
@@ -128,12 +194,14 @@ export function PaymentPanel({
                 </div>
               ) : null}
             </div>
-            <PaymentCheckoutButton payment={latestTransferPayment} />
+            {isPayosPayment(latestTransferPayment) ? (
+              <PaymentCheckoutButton payment={latestTransferPayment} />
+            ) : null}
           </div>
         ) : null}
         {showCreatePaymentForm ? (
           <ActionResultForm
-            action={createQrPaymentAction.bind(null, order.id)}
+            action={createPaymentAction.bind(null, order.id)}
             errorTitle="Không thể tạo liên kết thanh toán"
           >
             <SubmitButton loadingText="Đang tạo liên kết..." type="submit">
@@ -147,6 +215,31 @@ export function PaymentPanel({
       </section>
       {allowCash ? (
         <aside className="h-fit space-y-4 rounded-lg border p-4 sm:p-5">
+          {latestManualQrPayment?.status === "PENDING" ? (
+            <ActionResultForm
+              action={confirmManualPaymentAction.bind(
+                null,
+                latestManualQrPayment.id,
+              )}
+              className="space-y-3"
+              errorTitle="Không thể xác nhận chuyển khoản"
+            >
+              <div className="flex items-center gap-2 font-semibold">
+                <QrCode className="size-4 text-primary" />
+                Chuyển khoản QR thủ công
+              </div>
+              <div className="text-sm text-muted-foreground">
+                Chỉ xác nhận sau khi đã đối soát giao dịch ngân hàng.
+              </div>
+              <SubmitButton
+                className="w-full"
+                loadingText="Đang xác nhận..."
+                type="submit"
+              >
+                Xác nhận đã chuyển khoản
+              </SubmitButton>
+            </ActionResultForm>
+          ) : null}
           <div className="flex items-center gap-2 font-semibold">
             <Banknote className="size-4 text-primary" />
             Thanh toán tiền mặt

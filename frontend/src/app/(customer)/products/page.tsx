@@ -1,4 +1,4 @@
-﻿import { ProductClient } from "@/features/shop/products-client";
+import { ProductClient } from "@/features/shop/products-client";
 import type { Metadata } from "next";
 import { getCurrentCart } from "@/services/cart.service";
 import { getCategories } from "@/services/category.service";

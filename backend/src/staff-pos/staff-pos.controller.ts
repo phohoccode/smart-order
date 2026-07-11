@@ -42,6 +42,6 @@ export class StaffPosController {
   @Post('orders')
   @ApiCreatedResponse({ description: 'Tạo đơn hàng tại quầy.' })
   createOrder(@CurrentUser() user: AuthUser, @Body() dto: CreatePosOrderDto) {
-    return this.staffPosService.createOrder(user.id, dto);
+    return this.staffPosService.createOrder(user, dto);
   }
 }

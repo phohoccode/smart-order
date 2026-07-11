@@ -1,4 +1,4 @@
-﻿import type { Order, PaymentMethod, PaymentStatus } from '@/features/orders/types';
+import type { Order, PaymentMethod, PaymentStatus } from '@/features/orders/types';
 
 export type PaymentLog = {
   id: string;
@@ -27,6 +27,13 @@ export type Payment = {
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
+  manualQr?: {
+    accountName: string | null;
+    accountNumber: string;
+    amount: number;
+    bankCode: string;
+    transferContent: string;
+  } | null;
   order?: Order;
   logs?: PaymentLog[];
 };

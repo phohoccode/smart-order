@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Bot } from "lucide-react";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { EmptyState } from "@/components/shared/empty-state";

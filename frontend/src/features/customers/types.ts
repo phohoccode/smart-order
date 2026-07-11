@@ -1,4 +1,4 @@
-﻿export type UserStatus = "ACTIVE" | "INACTIVE" | "LOCKED";
+export type UserStatus = "ACTIVE" | "INACTIVE" | "LOCKED";
 
 export type DeliveryZone = {
   id: string;

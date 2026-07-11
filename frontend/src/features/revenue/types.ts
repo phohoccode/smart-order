@@ -1,4 +1,4 @@
-﻿export type RevenueSummary = {
+export type RevenueSummary = {
   totalRevenue: number;
   totalOrders: number;
   completedOrders: number;

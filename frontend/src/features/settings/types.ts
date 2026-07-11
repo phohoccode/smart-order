@@ -18,6 +18,10 @@ export type SystemSettings = {
   qrPaymentEnabled: boolean;
   payosPaymentEnabled: boolean;
   defaultTransferContent: string;
+  manualQrBankCode: string;
+  manualQrAccountNumber: string;
+  manualQrAccountName: string;
+  manualQrTemplate: string;
   primaryAccentColor: string;
   showStoreStatusBadge: boolean;
   storeStatus: StoreStatus;

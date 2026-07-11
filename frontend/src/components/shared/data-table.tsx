@@ -1,4 +1,4 @@
-﻿/* eslint-disable react-hooks/incompatible-library */
+/* eslint-disable react-hooks/incompatible-library */
 'use client';
 
 import {

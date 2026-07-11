@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import {
@@ -89,17 +89,19 @@ export default async function CheckoutPage({
 
   const discountAmount = appliedPromotion?.discountAmount ?? 0;
   const total = Math.max(0, baseTotal - discountAmount);
-  const transferPaymentMethod = settings.payosPaymentEnabled
-    ? "PAYOS"
-    : settings.qrPaymentEnabled
-      ? "QR"
-      : null;
+  const manualQrConfigured = Boolean(
+    settings.manualQrBankCode?.trim() &&
+      settings.manualQrAccountNumber?.trim(),
+  );
   const paymentOptions = [
     settings.cashPaymentEnabled
       ? { value: "CASH", label: "Tiền mặt (COD)" }
       : null,
-    transferPaymentMethod
-      ? { value: transferPaymentMethod, label: "Thanh toán chuyển khoản" }
+    settings.qrPaymentEnabled && manualQrConfigured
+      ? { value: "QR", label: "Chuyển khoản QR thủ công" }
+      : null,
+    settings.payosPaymentEnabled
+      ? { value: "PAYOS", label: "PayOS tự động" }
       : null,
   ].filter(Boolean) as Array<{ value: string; label: string }>;
   const storeUnavailable = settings.storeStatus !== "OPEN";

@@ -41,14 +41,20 @@ export function PosScreen({
   const [items, setProduct] = useState<PosItem[]>([]);
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const [search, setSearch] = useState(initialSearch);
+  const manualQrConfigured = Boolean(
+    settings?.manualQrBankCode?.trim() &&
+      settings?.manualQrAccountNumber?.trim(),
+  );
   const paymentOptions = useMemo(
     () =>
       [
         settings?.cashPaymentEnabled !== false ? "CASH" : null,
-        settings?.qrPaymentEnabled !== false ? "QR" : null,
+        settings?.qrPaymentEnabled !== false && manualQrConfigured
+          ? "QR"
+          : null,
         settings?.payosPaymentEnabled ? "PAYOS" : null,
       ].filter(Boolean) as Array<"CASH" | "QR" | "PAYOS">,
-    [settings],
+    [manualQrConfigured, settings],
   );
   const [paymentMethod, setPaymentMethod] = useState(
     () => paymentOptions[0] ?? "CASH",

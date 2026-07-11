@@ -1,4 +1,4 @@
-﻿import {
+import {
   addCartItem,
   CART_SESSION_COOKIE,
   clearCart,

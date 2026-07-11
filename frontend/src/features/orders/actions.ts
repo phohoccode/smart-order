@@ -1,9 +1,12 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
-import { createQrPayment } from "@/features/payments/api";
+import {
+  createManualQrPayment,
+  createPayosPayment,
+} from "@/features/payments/api";
 import { optionalString } from "@/lib/form-data";
 import {
   cancelOrder,
@@ -49,14 +52,21 @@ export async function createOrderAction(
         ? `/orders/${order.id}`
         : `/checkout/payment?orderId=${encodeURIComponent(order.id)}`;
     const paymentLinkResult =
-      paymentMethod === "CASH"
-        ? { created: false, error: undefined as string | undefined }
-        : await createQrPayment(order.id)
+      paymentMethod === "QR"
+        ? await createManualQrPayment(order.id)
             .then(() => ({ created: true, error: undefined }))
             .catch((error) => {
               const actionError = toActionError(error);
               return { created: false, error: actionError.error };
-            });
+            })
+        : paymentMethod === "PAYOS"
+          ? await createPayosPayment(order.id)
+              .then(() => ({ created: true, error: undefined }))
+              .catch((error) => {
+                const actionError = toActionError(error);
+                return { created: false, error: actionError.error };
+              })
+          : { created: false, error: undefined as string | undefined };
 
     revalidatePath("/cart");
     revalidatePath("/orders");

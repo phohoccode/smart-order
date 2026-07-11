@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 
 export const siteName = "SmartOrder";
 export const siteUrl =

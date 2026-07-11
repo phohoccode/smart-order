@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next"
+import type { Metadata } from "next"
 import { HelpCircle } from "lucide-react"
 
 import { PublicPageShell } from "@/components/shared/public-page-shell"
