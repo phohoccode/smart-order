@@ -4,21 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/api-error';
 import { toActionError } from '@/lib/api-error';
+import { checkbox, optionalNumber, optionalString } from '@/lib/form-data';
 import { createPromotion, deletePromotion, updatePromotion } from './api';
-
-function optionalString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || undefined;
-}
-
-function checkbox(value: FormDataEntryValue | null) {
-  return value === 'on';
-}
-
-function optionalNumber(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text ? Number(text) : undefined;
-}
 
 export async function createPromotionAction(formData: FormData): Promise<ActionResult | never> {
   try {

@@ -6,14 +6,10 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AttendanceActions } from "@/features/staff/attendance-actions";
 import { getPaginatedMyAttendances } from "@/features/staff/api";
+import { parsePositiveInt } from "@/lib/search-params";
 
 function formatDateTime(value: string | null) {
   return value ? new Date(value).toLocaleString() : "-";
-}
-
-function parsePositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
 }
 
 export default async function StaffAttendancePage({

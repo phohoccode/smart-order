@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
 import {
+  checkbox,
+  nullableNumber,
+  nullableString,
+  optionalString,
+} from "@/lib/form-data";
+import {
   createAddress,
   createDeliveryZone,
   deleteAddress,
@@ -16,25 +22,6 @@ import {
   updateDeliveryZoneStatus,
   updateMyProfile,
 } from "./api";
-
-function optionalString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || undefined;
-}
-
-function nullableString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || null;
-}
-
-function nullableNumber(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text ? Number(text) : null;
-}
-
-function checkbox(value: FormDataEntryValue | null) {
-  return value === "on";
-}
 
 export async function updateCustomerAction(id: string, formData: FormData): Promise<ActionResult> {
   try {

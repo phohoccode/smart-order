@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/api-error';
 import { toActionError } from '@/lib/api-error';
+import { checkbox, optionalString } from '@/lib/form-data';
 import {
   createCategory,
   createProduct,
@@ -13,15 +14,6 @@ import {
   updateProduct,
   updateProductStatus,
 } from './api';
-
-function optionalString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || undefined;
-}
-
-function checkbox(value: FormDataEntryValue | null) {
-  return value === 'on';
-}
 
 export async function createCategoryAction(formData: FormData): Promise<ActionResult> {
   try {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/api-error';
 import { toActionError } from '@/lib/api-error';
+import { optionalString } from '@/lib/form-data';
 import {
   checkIn,
   checkOut,
@@ -14,11 +15,6 @@ import {
   updateStaffStatus,
 } from './api';
 import type { UserStatus } from './types';
-
-function optionalString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || undefined;
-}
 
 export async function createStaffAction(formData: FormData): Promise<ActionResult | never> {
   try {

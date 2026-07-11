@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { parsePositiveInt } from "@/lib/search-params";
 
 type DataPaginationProps = {
   isLoading?: boolean;
@@ -16,11 +17,6 @@ type DataPaginationProps = {
   totalItems: number;
   totalPages: number;
 };
-
-function parsePositiveInt(value: string | null, fallback: number) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
-}
 
 export function DataPagination({
   isLoading = false,

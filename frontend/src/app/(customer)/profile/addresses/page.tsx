@@ -23,14 +23,10 @@ import {
 } from "@/features/customers/api";
 import { AddressForm } from "@/features/customers/address-form";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
+import { parsePositiveInt } from "@/lib/search-params";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
 import { noIndexMetadata } from "@/lib/seo";
-
-function parsePositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
-}
 
 function redirectToLogin() {
   redirect(`/login?callbackUrl=${encodeURIComponent("/profile/addresses")}`);

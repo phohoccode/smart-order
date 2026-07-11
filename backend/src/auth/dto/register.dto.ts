@@ -2,8 +2,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
-  Matches,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -15,7 +15,10 @@ import {
 } from '../../common/validators/strong-password';
 
 export class RegisterDto {
-  @ApiProperty({ description: 'Họ tên khách hàng', example: 'Nguyễn Văn A' })
+  @ApiProperty({
+    description: 'Họ tên khách hàng',
+    example: 'Nguyễn Văn A',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
@@ -35,14 +38,21 @@ export class RegisterDto {
   @MaxLength(30)
   phone: string;
 
-  @ApiProperty({ description: 'Mật khẩu', example: 'Customer@123', minLength: 8 })
+  @ApiProperty({
+    description: 'Mật khẩu',
+    example: 'Customer@123',
+    minLength: 8,
+  })
   @IsString()
   @MinLength(STRONG_PASSWORD_MIN_LENGTH)
   @MaxLength(STRONG_PASSWORD_MAX_LENGTH)
   @Matches(STRONG_PASSWORD_PATTERN, { message: STRONG_PASSWORD_MESSAGE })
   password: string;
 
-  @ApiProperty({ description: 'Xác nhận mật khẩu', example: 'Customer@123' })
+  @ApiProperty({
+    description: 'Xác nhận mật khẩu',
+    example: 'Customer@123',
+  })
   @IsString()
   @MinLength(STRONG_PASSWORD_MIN_LENGTH)
   @MaxLength(STRONG_PASSWORD_MAX_LENGTH)

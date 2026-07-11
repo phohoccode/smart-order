@@ -1,4 +1,11 @@
-import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import {
   STRONG_PASSWORD_MAX_LENGTH,
   STRONG_PASSWORD_MESSAGE,

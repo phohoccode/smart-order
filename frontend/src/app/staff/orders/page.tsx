@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { orderStatusLabel } from "@/constants/labels";
 import { getPaginatedOrders } from "@/features/orders/api";
 import { OrderTable } from "@/features/orders/order-ui";
+import { parsePositiveInt } from "@/lib/search-params";
 import { hasStaffPermission } from "@/lib/staff-permissions";
 
 const statuses = [
@@ -17,11 +18,6 @@ const statuses = [
   "COMPLETED",
   "CANCELLED",
 ];
-
-function parsePositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
-}
 
 export default async function OrdersPage({
   searchParams,

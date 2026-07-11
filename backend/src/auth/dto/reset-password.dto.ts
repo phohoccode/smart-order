@@ -16,14 +16,21 @@ export class ResetPasswordDto {
   @MinLength(32)
   token: string;
 
-  @ApiProperty({ description: 'Mật khẩu mới', example: 'NewPass@123', minLength: 8 })
+  @ApiProperty({
+    description: 'Mật khẩu mới',
+    example: 'NewPass@123',
+    minLength: 8,
+  })
   @IsString()
   @MinLength(STRONG_PASSWORD_MIN_LENGTH)
   @MaxLength(STRONG_PASSWORD_MAX_LENGTH)
   @Matches(STRONG_PASSWORD_PATTERN, { message: STRONG_PASSWORD_MESSAGE })
   password: string;
 
-  @ApiProperty({ description: 'Xác nhận mật khẩu mới', example: 'NewPass@123' })
+  @ApiProperty({
+    description: 'Xác nhận mật khẩu mới',
+    example: 'NewPass@123',
+  })
   @IsString()
   @MinLength(STRONG_PASSWORD_MIN_LENGTH)
   @MaxLength(STRONG_PASSWORD_MAX_LENGTH)

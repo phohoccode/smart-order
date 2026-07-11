@@ -6,26 +6,35 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { UserRole } from '@prisma/client';
 import { memoryStorage } from 'multer';
 import { basename, extname } from 'node:path';
-import { UserRole } from '@prisma/client';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { R2Service } from './r2.service';
+import {
+  allowedImageExtensions,
+  allowedImageMimeTypes,
+  IMAGE_UPLOAD_MAX_BYTES,
+} from './upload.constants';
 
-const allowedMimeTypes = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
+const forbiddenFilenameCharacters = new Set([
+  '\\',
+  '/',
+  '<',
+  '>',
+  ':',
+  '"',
+  '|',
+  '?',
+  '*',
 ]);
-const allowedExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
 function hasAllowedImageSignature(file: Express.Multer.File) {
   const buffer = file.buffer;
@@ -54,14 +63,20 @@ function hasSafeOriginalName(originalName: string) {
   const normalizedName = basename(originalName).normalize('NFKC');
   const extension = extname(normalizedName).toLowerCase();
   const nameWithoutExtension = normalizedName.slice(0, -extension.length);
+  const hasUnsafeCharacter = Array.from(normalizedName).some((character) => {
+    return (
+      forbiddenFilenameCharacters.has(character) ||
+      character.charCodeAt(0) <= 0x1f
+    );
+  });
 
   return (
     normalizedName.length > 0 &&
     normalizedName.length <= 120 &&
     normalizedName === originalName &&
-    allowedExtensions.has(extension) &&
+    allowedImageExtensions.has(extension) &&
     !nameWithoutExtension.includes('.') &&
-    !/[\\/<>:"|?*\u0000-\u001f]/u.test(normalizedName)
+    !hasUnsafeCharacter
   );
 }
 
@@ -89,13 +104,13 @@ export class UploadsController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024 },
+      limits: { fileSize: IMAGE_UPLOAD_MAX_BYTES },
       fileFilter: (_request, file, callback) => {
         const extension = extname(file.originalname).toLowerCase();
 
         if (
-          !allowedMimeTypes.has(file.mimetype) ||
-          !allowedExtensions.has(extension) ||
+          !allowedImageMimeTypes.has(file.mimetype) ||
+          !allowedImageExtensions.has(extension) ||
           !hasSafeOriginalName(file.originalname)
         ) {
           callback(

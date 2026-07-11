@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
 import { createQrPayment } from "@/features/payments/api";
+import { optionalString } from "@/lib/form-data";
 import {
   cancelOrder,
   cancelOrderItem,
@@ -25,12 +26,7 @@ export type CheckoutActionResult =
       success: false;
       error: string;
       statusCode?: number;
-    };
-
-function optionalString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || undefined;
-}
+};
 
 export async function createOrderAction(
   _prevState: CheckoutActionResult | null,

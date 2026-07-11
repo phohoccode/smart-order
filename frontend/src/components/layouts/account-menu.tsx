@@ -21,18 +21,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { roleHomePath } from '@/lib/routes';
+import { getUserInitials, roleLabel } from '@/lib/user-display';
 import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types/auth';
 import {
   type CustomerNavItem,
   isCustomerNavItemActive,
 } from './customer-navigation';
-
-const roleLabel: Record<UserRole, string> = {
-  ADMIN: 'Quản trị viên',
-  STAFF: 'Nhân viên',
-  CUSTOMER: 'Khách hàng',
-};
 
 const primaryRoute: Record<UserRole, { href: string; label: string; icon: typeof LayoutDashboard }> = {
   ADMIN: { href: roleHomePath.ADMIN, label: 'Vào trang quản trị', icon: LayoutDashboard },
@@ -46,17 +41,6 @@ type AccountMenuProps = {
   mobileNavItems?: CustomerNavItem[];
   unreadNotificationCount?: number;
 };
-
-function getInitials(name?: string | null, email?: string | null) {
-  const source = name?.trim() || email?.trim() || 'U';
-  const parts = source.split(/\s+/).filter(Boolean);
-
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-
-  return source.slice(0, 2).toUpperCase();
-}
 
 function getMenuBadgeCount(
   href: string,
@@ -94,7 +78,7 @@ export function AccountMenu({
 
   const user = session.user;
   const role = user.role;
-  const initials = getInitials(user.name, user.email);
+  const initials = getUserInitials(user.name, user.email);
   const primary = primaryRoute[role];
   const PrimaryIcon = primary.icon;
   const showMobileNavigation = role === 'CUSTOMER' && mobileNavItems.length > 0;

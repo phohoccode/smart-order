@@ -8,7 +8,6 @@ import {
   Heart,
   ShoppingBag,
   ShoppingCart,
-  UserRound,
 } from "lucide-react";
 
 export type CustomerNavItem = {

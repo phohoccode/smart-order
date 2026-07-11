@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
@@ -71,7 +75,9 @@ export class MailService {
     return this.send({
       to,
       subject: `${brandName} staff account is ready`,
-      text: `Xin chào ${name}, tài khoản nhân viên ${brandName} của bạn đã được tạo.${password ? ` Mật khẩu tạm thời: ${password}` : ''}`,
+      text: `Xin chào ${name}, tài khoản nhân viên ${brandName} của bạn đã được tạo.${
+        password ? ` Mật khẩu tạm thời: ${password}` : ''
+      }`,
     });
   }
 
@@ -120,8 +126,8 @@ export class MailService {
     const brandName = await this.getBrandName();
     return this.send({
       to,
-      subject: `${brandName} đã huỷ đơn ${orderCode}`,
-      text: `Đơn hàng ${orderCode} đã được huỷ.`,
+      subject: `${brandName} đã hủy đơn ${orderCode}`,
+      text: `Đơn hàng ${orderCode} đã được hủy.`,
     });
   }
 

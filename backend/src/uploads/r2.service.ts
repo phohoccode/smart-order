@@ -7,8 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-
-const allowedExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+import { allowedImageExtensions } from './upload.constants';
 
 @Injectable()
 export class R2Service {
@@ -63,7 +62,9 @@ export class R2Service {
     }
 
     const extension = extname(file.originalname).toLowerCase();
-    const safeExtension = allowedExtensions.has(extension) ? extension : '.jpg';
+    const safeExtension = allowedImageExtensions.has(extension)
+      ? extension
+      : '.jpg';
     const key = `product-images/${new Date().getFullYear()}/${randomUUID()}${safeExtension}`;
 
     await this.client.send(
