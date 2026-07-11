@@ -12,6 +12,7 @@ type ActionResultFormProps = {
   children: ReactNode;
   className?: string;
   errorTitle?: string;
+  onSuccess?: (result: Extract<ActionResult, { success: true }>) => void | Promise<void>;
   refreshOnSuccess?: boolean;
   successMessage?: string;
 };
@@ -23,6 +24,7 @@ export function ActionResultForm({
   children,
   className,
   errorTitle,
+  onSuccess,
   refreshOnSuccess = true,
   successMessage,
 }: ActionResultFormProps) {
@@ -44,6 +46,7 @@ export function ActionResultForm({
           state.message ?? successMessage ?? "Thao tác thành công.",
         );
       }
+      void onSuccess?.(state);
       if (refreshOnSuccess) router.refresh();
       return;
     }
@@ -55,7 +58,7 @@ export function ActionResultForm({
     } else {
       appToast.error(state.message);
     }
-  }, [errorTitle, refreshOnSuccess, router, state, successMessage]);
+  }, [errorTitle, onSuccess, refreshOnSuccess, router, state, successMessage]);
 
   return (
     <form action={formAction} className={className}>

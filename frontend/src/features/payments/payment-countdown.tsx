@@ -32,12 +32,18 @@ export function PaymentCountdown({ expiredAt, status }: PaymentCountdownProps) {
   useEffect(() => {
     if (!expiresAtMs || status !== "PENDING") return;
 
-    const intervalId = window.setInterval(() => {
+    const initialTimeoutId = window.setTimeout(() => {
+      setNow(Date.now());
+    }, 0);
+    const timeoutId = window.setTimeout(() => {
       setNow(Date.now());
     }, 1000);
 
-    return () => window.clearInterval(intervalId);
-  }, [expiresAtMs, status]);
+    return () => {
+      window.clearTimeout(initialTimeoutId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [expiresAtMs, now, status]);
 
   useEffect(() => {
     if (!isExpired || status !== "PENDING" || notifiedRef.current) return;

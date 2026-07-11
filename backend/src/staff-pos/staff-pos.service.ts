@@ -248,10 +248,19 @@ export class StaffPosService {
       await this.paymentsService.createPayosPayment(user, order.id);
     }
 
-    return this.prisma.order.findUniqueOrThrow({
+    const createdOrder = await this.prisma.order.findUniqueOrThrow({
       where: { id: order.id },
       include: { items: true, payments: true, histories: true },
     });
+
+    const paidPayment = createdOrder.payments.find(
+      (payment) => payment.status === PaymentStatus.PAID,
+    );
+    if (paidPayment) {
+      this.paymentsService.emitPaymentRealtime(paidPayment);
+    }
+
+    return createdOrder;
   }
 
   private async generateOrderCode() {

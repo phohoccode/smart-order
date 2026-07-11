@@ -22,6 +22,7 @@ import { SettingsService } from '../settings/settings.service';
 import { buildTransferContent } from '../settings/transfer-content';
 import { CashPaymentDto } from './dto/cash-payment.dto';
 import { PayosWebhookDto } from './dto/payos-webhook.dto';
+import { PaymentsGateway } from './payments.gateway';
 import { buildVietQrPayload } from './vietqr';
 
 const paymentInclude = {
@@ -47,6 +48,7 @@ export class PaymentsService {
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly settingsService: SettingsService,
+    private readonly paymentsGateway: PaymentsGateway,
   ) {}
 
   async createManualQrPayment(user: AuthUser, orderId: string) {
@@ -271,7 +273,9 @@ export class PaymentsService {
     });
 
     await this.notifyPaymentSuccess(payment.orderId, total);
-    return this.findPayment(payment.id);
+    const result = await this.findPayment(payment.id);
+    this.emitPaymentRealtime(result);
+    return result;
   }
 
   async confirmManualPayment(user: AuthUser, paymentId: string) {
@@ -322,7 +326,9 @@ export class PaymentsService {
     ]);
 
     await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
-    return this.findPayment(payment.id);
+    const result = await this.findPayment(payment.id);
+    this.emitPaymentRealtime(result);
+    return result;
   }
 
   async handlePayosWebhook(dto: PayosWebhookDto) {
@@ -448,7 +454,30 @@ export class PaymentsService {
       await this.notifyPaymentSuccess(payment.orderId, Number(payment.amount));
     }
 
-    return this.findPayment(updated.id);
+    const result = await this.findPayment(updated.id);
+    this.emitPaymentRealtime(result);
+    return result;
+  }
+
+  emitPaymentRealtime(payment: {
+    id: string;
+    method: PaymentMethod;
+    orderId: string;
+    paidAt: Date | string | null;
+    status: PaymentStatus;
+  }) {
+    const payload = {
+      method: payment.method,
+      orderId: payment.orderId,
+      paidAt: payment.paidAt ? new Date(payment.paidAt).toISOString() : null,
+      paymentId: payment.id,
+      status: payment.status,
+    };
+
+    this.paymentsGateway.emitPaymentUpdated(payload);
+    if (payment.status === PaymentStatus.PAID) {
+      this.paymentsGateway.emitPaymentPaid(payload);
+    }
   }
 
   private async createPayosPaymentLink(order: AccessibleOrder) {
