@@ -261,7 +261,7 @@ export class StaffPosService {
     if (paidPayment) {
       this.paymentsService.emitPaymentRealtime(paidPayment);
     }
-    this.ordersGateway.emitCreated(createdOrder);
+    this.ordersGateway.emitPosCreated(createdOrder);
 
     return createdOrder;
   }

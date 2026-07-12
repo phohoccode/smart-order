@@ -18,11 +18,23 @@ import { OrderDetail, OrderTable } from "./order-ui";
 import type { Order, OrderRealtimePayload, PaginatedOrders } from "./types";
 
 type OrderRealtimeEvent =
+  | "kitchen.order.updated"
   | "order.created"
   | "order.updated"
-  | "order.status.changed";
+  | "order.status.changed"
+  | "pos.order.created"
+  | "staff.order.updated";
 
-type OrderRealtimeMode = "admin" | "customer" | "staff";
+type OrderRealtimeMode = "admin" | "customer" | "kitchen" | "staff";
+
+const orderRealtimeEvents: OrderRealtimeEvent[] = [
+  "order.created",
+  "order.updated",
+  "order.status.changed",
+  "pos.order.created",
+  "kitchen.order.updated",
+  "staff.order.updated",
+];
 
 type UseOrderRealtimeOptions = {
   onEvent?: (event: OrderRealtimePayload, eventName: OrderRealtimeEvent) => void;
@@ -80,28 +92,25 @@ function useOrderRealtime({
       onReconnectRef.current?.();
     };
 
-    const handleCreated = (event: OrderRealtimePayload) => {
-      onEventRef.current?.(event, "order.created");
-    };
-    const handleUpdated = (event: OrderRealtimePayload) => {
-      onEventRef.current?.(event, "order.updated");
-    };
-    const handleStatusChanged = (event: OrderRealtimePayload) => {
-      onEventRef.current?.(event, "order.status.changed");
-    };
+    const handlers = orderRealtimeEvents.map((eventName) => {
+      const handler = (event: OrderRealtimePayload) => {
+        onEventRef.current?.(event, eventName);
+      };
+      return { eventName, handler };
+    });
 
     socket.on("connect", joinRooms);
     socket.io.on("reconnect", handleReconnect);
-    socket.on("order.created", handleCreated);
-    socket.on("order.updated", handleUpdated);
-    socket.on("order.status.changed", handleStatusChanged);
+    handlers.forEach(({ eventName, handler }) => {
+      socket.on(eventName, handler);
+    });
 
     return () => {
       socket.off("connect", joinRooms);
       socket.io.off("reconnect", handleReconnect);
-      socket.off("order.created", handleCreated);
-      socket.off("order.updated", handleUpdated);
-      socket.off("order.status.changed", handleStatusChanged);
+      handlers.forEach(({ eventName, handler }) => {
+        socket.off(eventName, handler);
+      });
       socket.disconnect();
       socketRef.current = null;
     };
@@ -122,6 +131,43 @@ function useDebouncedCallback(callback: () => void, delayMs = 150) {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     timeoutRef.current = window.setTimeout(callback, delayMs);
   }, [callback, delayMs]);
+}
+
+async function withRetry<T>(task: () => Promise<T>, retries = 2) {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await task();
+    } catch (error) {
+      lastError = error;
+      if (attempt < retries) {
+        await new Promise((resolve) =>
+          window.setTimeout(resolve, 250 * (attempt + 1)),
+        );
+      }
+    }
+  }
+
+  throw lastError;
+}
+
+function applyOrderEventToList(
+  current: PaginatedOrders,
+  event: OrderRealtimePayload,
+): PaginatedOrders {
+  let matched = false;
+  const items = current.items.map((order) => {
+    if (order.id !== event.orderId) return order;
+    matched = true;
+    return {
+      ...order,
+      paymentStatus: event.paymentStatus,
+      status: event.status,
+    };
+  });
+
+  return matched ? { ...current, items } : current;
 }
 
 export function OrderRealtimeList({
@@ -155,21 +201,24 @@ export function OrderRealtimeList({
     if (!accessToken) return;
     setIsLoading(true);
     try {
-      const data =
+      const data = await withRetry(() =>
         mode === "customer"
-          ? await getPaginatedMyOrdersClient({
+          ? getPaginatedMyOrdersClient({
               accessToken,
               limit: query.limit,
               page: query.page,
             })
-          : await getPaginatedOrdersClient({
+          : getPaginatedOrdersClient({
               accessToken,
               limit: query.limit,
               page: query.page,
               search: query.search,
               status: query.status,
-            });
+            }),
+      );
       if (data) setOrders(data);
+    } catch {
+      appToast.error("Không thể đồng bộ danh sách đơn hàng.");
     } finally {
       setIsLoading(false);
     }
@@ -178,13 +227,16 @@ export function OrderRealtimeList({
   const rooms =
     mode === "admin"
       ? ["admin:orders"]
-      : mode === "staff"
+      : mode === "kitchen"
+        ? ["kitchen:orders"]
+        : mode === "staff"
         ? ["staff:orders"]
         : [];
 
   useOrderRealtime({
     rooms,
-    onEvent: () => {
+    onEvent: (event) => {
+      setOrders((current) => applyOrderEventToList(current, event));
       scheduleLoadOrders();
     },
     onReconnect: loadOrders,
@@ -239,16 +291,20 @@ export function OrderRealtimeDetail({
 
   const loadOrder = useCallback(async () => {
     if (!accessToken) return;
-    const data =
+    const data = await withRetry(() =>
       mode === "customer"
-        ? await getMyOrderClient({
+        ? getMyOrderClient({
             accessToken,
             orderId: initialOrder.id,
           })
-        : await getOrderClient({
+        : getOrderClient({
             accessToken,
             orderId: initialOrder.id,
-          });
+          }),
+    ).catch(() => {
+      appToast.error("Không thể đồng bộ chi tiết đơn hàng.");
+      return null;
+    });
     if (data) setOrder(data);
   }, [accessToken, initialOrder.id, mode]);
   const scheduleLoadOrder = useDebouncedCallback(loadOrder);
@@ -276,6 +332,9 @@ export function OrderRealtimeDetail({
   return (
     <OrderDetail
       customerCancelEnabled={customerCancelEnabled}
+      onOptimisticStatusChange={(status) =>
+        setOrder((current) => ({ ...current, status }))
+      }
       order={order}
       staffMode={staffMode}
     />

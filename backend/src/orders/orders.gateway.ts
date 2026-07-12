@@ -46,6 +46,14 @@ export type OrderRealtimePayload = {
   updatedAt: string;
 };
 
+type OrderRealtimeEvent =
+  | 'kitchen.order.updated'
+  | 'order.created'
+  | 'order.status.changed'
+  | 'order.updated'
+  | 'pos.order.created'
+  | 'staff.order.updated';
+
 type OrderRealtimeSource = {
   customerId?: string | null;
   id: string;
@@ -121,18 +129,44 @@ export class OrdersGateway
 
   emitCreated(order: OrderRealtimeSource) {
     this.emitToOrderRooms('order.created', order);
+    this.emitToRooms('staff.order.updated', this.getStaffRooms(), order);
+    this.emitToRooms('kitchen.order.updated', this.getKitchenRooms(), order);
+  }
+
+  emitPosCreated(order: OrderRealtimeSource) {
+    this.emitToRooms(
+      'pos.order.created',
+      this.getStaffAndKitchenRooms(),
+      order,
+    );
+    this.emitToOrderRooms('order.created', order);
   }
 
   emitUpdated(order: OrderRealtimeSource) {
     this.emitToOrderRooms('order.updated', order);
+    this.emitToRooms('staff.order.updated', this.getStaffRooms(), order);
+    this.emitToRooms('kitchen.order.updated', this.getKitchenRooms(), order);
   }
 
   emitStatusChanged(order: OrderRealtimeSource) {
     this.emitToOrderRooms('order.status.changed', order);
+    this.emitToRooms('staff.order.updated', this.getStaffRooms(), order);
+    this.emitToRooms('kitchen.order.updated', this.getKitchenRooms(), order);
   }
 
-  private emitToOrderRooms(event: string, order: OrderRealtimeSource) {
+  private emitToOrderRooms(
+    event: OrderRealtimeEvent,
+    order: OrderRealtimeSource,
+  ) {
     const rooms = this.getOrderRooms(order);
+    this.server.to([...rooms]).emit(event, this.toPayload(order));
+  }
+
+  private emitToRooms(
+    event: OrderRealtimeEvent,
+    rooms: Set<string>,
+    order: OrderRealtimeSource,
+  ) {
     this.server.to([...rooms]).emit(event, this.toPayload(order));
   }
 
@@ -150,9 +184,22 @@ export class OrdersGateway
       this.getOrderRoom(order.id),
       'staff:orders',
       'admin:orders',
+      'kitchen:orders',
     ]);
     if (order.customerId) rooms.add(this.getUserRoom(order.customerId));
     return rooms;
+  }
+
+  private getKitchenRooms() {
+    return new Set<string>(['admin:orders', 'kitchen:orders']);
+  }
+
+  private getStaffRooms() {
+    return new Set<string>(['admin:orders', 'staff:orders']);
+  }
+
+  private getStaffAndKitchenRooms() {
+    return new Set<string>(['admin:orders', 'kitchen:orders', 'staff:orders']);
   }
 
   private async authenticate(client: OrderSocket) {
@@ -209,15 +256,20 @@ export class OrdersGateway
   ) {
     await client.join(this.getUserRoom(userId));
     if (role === UserRole.STAFF) await client.join('staff:orders');
+    if (role === UserRole.STAFF) await client.join('kitchen:orders');
     if (role === UserRole.ADMIN) {
       await client.join('admin:orders');
       await client.join('staff:orders');
+      await client.join('kitchen:orders');
     }
   }
 
   private async canJoinRoom(user: OrderSocketUser, room: string) {
     if (room === this.getUserRoom(user.id)) return true;
     if (room === 'staff:orders') {
+      return user.role === UserRole.STAFF || user.role === UserRole.ADMIN;
+    }
+    if (room === 'kitchen:orders') {
       return user.role === UserRole.STAFF || user.role === UserRole.ADMIN;
     }
     if (room === 'admin:orders') return user.role === UserRole.ADMIN;

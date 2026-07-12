@@ -21,18 +21,28 @@ const statuses: OrderStatus[] = [
 
 export function OrderStatusUpdateForm({
   defaultStatus,
+  onOptimisticStatusChange,
   orderId,
 }: {
   defaultStatus: OrderStatus;
+  onOptimisticStatusChange?: (status: OrderStatus) => void;
   orderId: string;
 }) {
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {
+    const nextStatus = formData.get("status");
+    const optimisticStatus =
+      typeof nextStatus === "string" && statuses.includes(nextStatus as OrderStatus)
+        ? (nextStatus as OrderStatus)
+        : null;
+
     startTransition(async () => {
+      if (optimisticStatus) onOptimisticStatusChange?.(optimisticStatus);
       const result = await updateOrderStatusAction(orderId, formData);
 
       if (!result.success) {
+        onOptimisticStatusChange?.(defaultStatus);
         appToast.error(result.error);
         return;
       }

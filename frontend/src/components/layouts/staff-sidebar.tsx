@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChartColumn,
+  ChefHat,
   ClipboardList,
   Clock,
   MapPin,
@@ -39,6 +40,12 @@ const staffNavItems: StaffNavItem[] = [
     label: "Đơn hàng",
     href: "/staff/orders",
     icon: ClipboardList,
+    permission: "orders:manage",
+  },
+  {
+    label: "Bếp",
+    href: "/staff/kitchen",
+    icon: ChefHat,
     permission: "orders:manage",
   },
   {

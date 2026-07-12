@@ -104,10 +104,12 @@ export function OrderTable({
 
 export function OrderDetail({
   customerCancelEnabled = true,
+  onOptimisticStatusChange,
   order,
   staffMode = false,
 }: {
   customerCancelEnabled?: boolean;
+  onOptimisticStatusChange?: (status: OrderStatus) => void;
   order: Order;
   staffMode?: boolean;
 }) {
@@ -173,6 +175,7 @@ export function OrderDetail({
       {staffMode ? (
         <OrderStatusUpdateForm
           defaultStatus={order.status}
+          onOptimisticStatusChange={onOptimisticStatusChange}
           orderId={order.id}
         />
       ) : null}
