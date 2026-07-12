@@ -11,7 +11,12 @@ import {
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { PaymentMethod, PaymentStatus, UserRole } from '@prisma/client';
+import {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  UserRole,
+} from '@prisma/client';
 import { DefaultEventsMap, Server, Socket } from 'socket.io';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JwtPayload } from '../common/types/auth-user';
@@ -25,6 +30,25 @@ type PaymentSocketData = {
   user?: PaymentSocketUser;
 };
 
+type PaymentRealtimePayload = {
+  amount: number;
+  method: PaymentMethod;
+  orderId: string;
+  orderStatus: OrderStatus;
+  paidAt: string | null;
+  paymentId: string;
+  paymentStatus: PaymentStatus;
+};
+
+type PaymentRealtimeSource = PaymentRealtimePayload & {
+  customerId?: string | null;
+};
+
+type ServerToClientEvents = {
+  'payment.paid': (payload: PaymentRealtimePayload) => void;
+  'payment.updated': (payload: PaymentRealtimePayload) => void;
+};
+
 type PaymentSocket = Socket<
   DefaultEventsMap,
   DefaultEventsMap,
@@ -34,18 +58,10 @@ type PaymentSocket = Socket<
 
 type PaymentServer = Server<
   DefaultEventsMap,
-  DefaultEventsMap,
+  ServerToClientEvents,
   DefaultEventsMap,
   PaymentSocketData
 >;
-
-export type PaymentRealtimePayload = {
-  method: PaymentMethod;
-  orderId: string;
-  paidAt: string | null;
-  paymentId: string;
-  status: PaymentStatus;
-};
 
 @WebSocketGateway({
   namespace: 'payments',
@@ -78,6 +94,7 @@ export class PaymentsGateway
     try {
       const user = await this.authenticate(client);
       client.data.user = { id: user.id, role: user.role };
+      await this.joinDefaultRooms(client, user.id, user.role);
     } catch (error) {
       this.logger.warn(
         `Rejected payment socket: ${
@@ -111,16 +128,41 @@ export class PaymentsGateway
     return { ok: true };
   }
 
-  emitPaymentUpdated(payload: PaymentRealtimePayload) {
-    this.server
-      .to(this.getOrderRoom(payload.orderId))
-      .emit('payment.updated', payload);
+  emitPaymentUpdated(payload: PaymentRealtimeSource) {
+    this.emitToPaymentRooms('payment.updated', payload);
   }
 
-  emitPaymentPaid(payload: PaymentRealtimePayload) {
-    this.server
-      .to(this.getOrderRoom(payload.orderId))
-      .emit('payment.paid', payload);
+  emitPaymentPaid(payload: PaymentRealtimeSource) {
+    this.emitToPaymentRooms('payment.paid', payload);
+  }
+
+  private emitToPaymentRooms(
+    event: keyof ServerToClientEvents,
+    payload: PaymentRealtimeSource,
+  ) {
+    const target = this.server.to([...this.getPaymentRooms(payload)]);
+    const publicPayload = this.toPublicPayload(payload);
+
+    if (event === 'payment.paid') {
+      target.emit('payment.paid', publicPayload);
+      return;
+    }
+
+    target.emit('payment.updated', publicPayload);
+  }
+
+  private toPublicPayload(
+    payload: PaymentRealtimeSource,
+  ): PaymentRealtimePayload {
+    return {
+      amount: payload.amount,
+      method: payload.method,
+      orderId: payload.orderId,
+      orderStatus: payload.orderStatus,
+      paidAt: payload.paidAt,
+      paymentId: payload.paymentId,
+      paymentStatus: payload.paymentStatus,
+    };
   }
 
   private async authenticate(client: PaymentSocket) {
@@ -184,7 +226,35 @@ export class PaymentsGateway
   }
 
   private getOrderRoom(orderId: string) {
-    return `payment:order:${orderId}`;
+    return `order:${orderId}`;
+  }
+
+  private getCustomerRoom(userId: string) {
+    return `customer:${userId}`;
+  }
+
+  private getPaymentRooms(payload: PaymentRealtimeSource) {
+    const rooms = new Set<string>([
+      this.getOrderRoom(payload.orderId),
+      'admin',
+      'staff',
+    ]);
+    if (payload.customerId) {
+      rooms.add(this.getCustomerRoom(payload.customerId));
+    }
+    return rooms;
+  }
+
+  private async joinDefaultRooms(
+    client: PaymentSocket,
+    userId: string,
+    role: UserRole,
+  ) {
+    if (role === UserRole.ADMIN) await client.join('admin');
+    if (role === UserRole.STAFF) await client.join('staff');
+    if (role === UserRole.CUSTOMER) {
+      await client.join(this.getCustomerRoom(userId));
+    }
   }
 
   private parseOrderId(payload: unknown) {

@@ -1,10 +1,7 @@
 import {
-  ConnectedSocket,
-  MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
   OnGatewayInit,
-  SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
@@ -21,6 +18,24 @@ type SocketUser = {
   role: UserRole;
 };
 
+type NotificationDeletedPayload = {
+  id: string;
+};
+
+type NotificationReadAllPayload = {
+  role: UserRole;
+  updated: number;
+  userId: string;
+};
+
+type ServerToClientEvents = {
+  'notification.created': (payload: Notification) => void;
+  'notification.deleted': (payload: NotificationDeletedPayload) => void;
+  'notification.read': (payload: Notification) => void;
+  'notification.readAll': (payload: NotificationReadAllPayload) => void;
+  'notification.updated': (payload: Notification) => void;
+};
+
 type NotificationSocketData = {
   user?: SocketUser;
 };
@@ -34,14 +49,20 @@ type NotificationSocket = Socket<
 
 type NotificationServer = Server<
   DefaultEventsMap,
-  DefaultEventsMap,
+  ServerToClientEvents,
   DefaultEventsMap,
   NotificationSocketData
 >;
 
-type RoomPayload = {
-  room: string;
+type NotificationRealtimePayloadMap = {
+  'notification.created': Notification;
+  'notification.deleted': NotificationDeletedPayload;
+  'notification.read': Notification;
+  'notification.readAll': NotificationReadAllPayload;
+  'notification.updated': Notification;
 };
+
+type NotificationRealtimeEvent = keyof NotificationRealtimePayloadMap;
 
 @WebSocketGateway({
   cors: {
@@ -91,38 +112,6 @@ export class NotificationsGateway
     }
   }
 
-  @SubscribeMessage('notification.join')
-  async joinRoom(
-    @ConnectedSocket() client: NotificationSocket,
-    @MessageBody() payload?: unknown,
-  ) {
-    const user = client.data.user;
-    const roomPayload = this.parseRoomPayload(payload);
-    if (!user || !roomPayload) return { ok: false };
-
-    const allowedRooms = this.getAllowedRooms(user.id, user.role);
-    if (!allowedRooms.includes(roomPayload.room)) return { ok: false };
-
-    await client.join(roomPayload.room);
-    return { ok: true };
-  }
-
-  @SubscribeMessage('notification.leave')
-  async leaveRoom(
-    @ConnectedSocket() client: NotificationSocket,
-    @MessageBody() payload?: unknown,
-  ) {
-    const user = client.data.user;
-    const roomPayload = this.parseRoomPayload(payload);
-    if (!user || !roomPayload) return { ok: false };
-
-    const allowedRooms = this.getAllowedRooms(user.id, user.role);
-    if (!allowedRooms.includes(roomPayload.room)) return { ok: false };
-
-    await client.leave(roomPayload.room);
-    return { ok: true };
-  }
-
   emitCreated(notification: Notification) {
     this.emitToNotificationRooms('notification.created', notification);
   }
@@ -136,7 +125,6 @@ export class NotificationsGateway
     if (notification.userId) rooms.add(this.getUserRoom(notification.userId));
     if (notification.role) {
       rooms.add(this.getRoleRoom(notification.role));
-      rooms.add(this.getLegacyRoleRoom(notification.role));
     }
 
     this.emitToRooms('notification.deleted', { id: notification.id }, rooms);
@@ -146,28 +134,74 @@ export class NotificationsGateway
     this.emitToNotificationRooms('notification.read', notification);
   }
 
-  emitReadAll(payload: { role: UserRole; userId: string; updated: number }) {
+  emitReadAll(payload: NotificationReadAllPayload) {
     this.server
       .to(this.getUserRoom(payload.userId))
       .to(this.getRoleRoom(payload.role))
-      .to(this.getLegacyRoleRoom(payload.role))
       .emit('notification.readAll', payload);
   }
 
-  private emitToNotificationRooms(event: string, notification: Notification) {
+  private emitToNotificationRooms(
+    event: Extract<
+      NotificationRealtimeEvent,
+      'notification.created' | 'notification.read' | 'notification.updated'
+    >,
+    notification: Notification,
+  ) {
     const rooms = new Set<string>();
     if (notification.userId) rooms.add(this.getUserRoom(notification.userId));
     if (notification.role) {
       rooms.add(this.getRoleRoom(notification.role));
-      rooms.add(this.getLegacyRoleRoom(notification.role));
     }
 
     this.emitToRooms(event, notification, rooms);
   }
 
-  private emitToRooms(event: string, payload: unknown, rooms: Set<string>) {
+  private emitToRooms(
+    event: Extract<
+      NotificationRealtimeEvent,
+      'notification.created' | 'notification.read' | 'notification.updated'
+    >,
+    payload: Notification,
+    rooms: Set<string>,
+  ): void;
+  private emitToRooms(
+    event: 'notification.deleted',
+    payload: NotificationDeletedPayload,
+    rooms: Set<string>,
+  ): void;
+  private emitToRooms(
+    event: 'notification.readAll',
+    payload: NotificationReadAllPayload,
+    rooms: Set<string>,
+  ): void;
+  private emitToRooms(
+    event: NotificationRealtimeEvent,
+    payload:
+      | Notification
+      | NotificationDeletedPayload
+      | NotificationReadAllPayload,
+    rooms: Set<string>,
+  ) {
     if (!rooms.size) return;
-    this.server.to([...rooms]).emit(event, payload);
+    const target = this.server.to([...rooms]);
+
+    if (event === 'notification.deleted') {
+      target.emit(
+        'notification.deleted',
+        payload as NotificationDeletedPayload,
+      );
+      return;
+    }
+    if (event === 'notification.readAll') {
+      target.emit(
+        'notification.readAll',
+        payload as NotificationReadAllPayload,
+      );
+      return;
+    }
+
+    target.emit(event, payload as Notification);
   }
 
   private async authenticate(client: NotificationSocket) {
@@ -228,11 +262,7 @@ export class NotificationsGateway
   }
 
   private getAllowedRooms(userId: string, role: UserRole) {
-    return [
-      this.getUserRoom(userId),
-      this.getRoleRoom(role),
-      this.getLegacyRoleRoom(role),
-    ];
+    return [this.getUserRoom(userId), this.getRoleRoom(role)];
   }
 
   private getUserRoom(userId: string) {
@@ -241,17 +271,6 @@ export class NotificationsGateway
 
   private getRoleRoom(role: UserRole) {
     return `role:${role}`;
-  }
-
-  private getLegacyRoleRoom(role: UserRole) {
-    return role.toLowerCase();
-  }
-
-  private parseRoomPayload(payload: unknown): RoomPayload | null {
-    if (!this.isRecord(payload)) return null;
-    return typeof payload.room === 'string' && payload.room.trim()
-      ? { room: payload.room.trim() }
-      : null;
   }
 
   private isRecord(value: unknown): value is Record<string, unknown> {

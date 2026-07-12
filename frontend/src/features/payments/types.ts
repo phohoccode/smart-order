@@ -1,11 +1,13 @@
 import type { Order, PaymentMethod, PaymentStatus } from '@/features/orders/types';
 
 export type PaymentRealtimePayload = {
+  amount: number;
   method: PaymentMethod;
   orderId: string;
+  orderStatus: Order["status"];
   paidAt: string | null;
   paymentId: string;
-  status: PaymentStatus;
+  paymentStatus: PaymentStatus;
 };
 
 export type PaymentLog = {

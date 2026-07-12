@@ -150,6 +150,7 @@ export class PromotionsService {
   async create(dto: CreatePromotionDto, actorId?: string) {
     await this.ensureCodeAvailable(dto.code);
     this.ensureDateRange(dto.startDate, dto.endDate);
+    this.ensureDiscountValue(dto.discountType, dto.discountValue);
 
     const promotion = await this.prisma.promotion.create({
       data: {
@@ -183,6 +184,12 @@ export class PromotionsService {
     if (dto.code) await this.ensureCodeAvailable(dto.code, id);
     if (dto.startDate && dto.endDate) {
       this.ensureDateRange(dto.startDate, dto.endDate);
+    }
+    if (dto.discountType !== undefined || dto.discountValue !== undefined) {
+      this.ensureDiscountValue(
+        dto.discountType ?? before.discountType,
+        dto.discountValue ?? Number(before.discountValue),
+      );
     }
 
     const promotion = await this.prisma.promotion.update({
@@ -329,6 +336,30 @@ export class PromotionsService {
   private ensureDateRange(startDate: string, endDate: string) {
     if (new Date(startDate) > new Date(endDate)) {
       throw new BadRequestException('Ngày bắt đầu phải trước ngày kết thúc.');
+    }
+  }
+
+  private ensureDiscountValue(
+    discountType: DiscountType,
+    discountValue: number,
+  ) {
+    if (discountType === DiscountType.PERCENT) {
+      if (
+        !Number.isInteger(discountValue) ||
+        discountValue < 0 ||
+        discountValue > 100
+      ) {
+        throw new BadRequestException(
+          'Giá trị giảm phần trăm phải là số nguyên từ 0 đến 100.',
+        );
+      }
+      return;
+    }
+
+    if (discountValue < 1000 || discountValue % 1000 !== 0) {
+      throw new BadRequestException(
+        'Giá trị giảm theo số tiền phải tối thiểu 1.000 VND và là bội số của 1.000 VND.',
+      );
     }
   }
 }

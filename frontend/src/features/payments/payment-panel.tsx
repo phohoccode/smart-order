@@ -14,7 +14,7 @@ import {
   getPaymentStatusToastMessage,
   paymentStatusLabel,
 } from "@/constants/labels";
-import type { Order } from "@/features/orders/types";
+import type { Order, OrderRealtimePayload } from "@/features/orders/types";
 import type { PublicSystemSettings } from "@/features/settings/types";
 import { API_BASE_URL } from "@/lib/api";
 import { appToast } from "@/lib/toast";
@@ -29,6 +29,24 @@ import { PaymentCheckoutButton } from "./payment-checkout-button";
 import { PaymentCountdown } from "./payment-countdown";
 import { PaymentQrCode } from "./payment-qr-code";
 import type { Payment, PaymentRealtimePayload } from "./types";
+
+type PaymentServerToClientEvents = {
+  "payment.paid": (payload: PaymentRealtimePayload) => void;
+  "payment.updated": (payload: PaymentRealtimePayload) => void;
+};
+
+type PaymentClientToServerEvents = {
+  "payment.join": (payload: { orderId: string }) => void;
+};
+
+type OrderServerToClientEvents = {
+  "order.status.changed": (payload: OrderRealtimePayload) => void;
+  "order.updated": (payload: OrderRealtimePayload) => void;
+};
+
+type OrderClientToServerEvents = {
+  "order.join": (payload: { room: string }) => void;
+};
 
 function isManualQrPayment(payment: Payment) {
   return payment.method === "QR" && payment.provider === "MANUAL_QR";
@@ -48,16 +66,20 @@ function updatePaymentList(
   payments: Payment[],
   event: PaymentRealtimePayload,
 ) {
-  return payments.map((payment) =>
-    payment.id === event.paymentId
-      ? {
-          ...payment,
-          paidAt: event.paidAt,
-          status: event.status,
-          updatedAt: new Date().toISOString(),
-        }
-      : payment,
-  );
+  let matched = false;
+  const items = payments.map((payment) => {
+    if (payment.id !== event.paymentId) return payment;
+    matched = true;
+    return {
+      ...payment,
+      amount: String(event.amount),
+      paidAt: event.paidAt,
+      status: event.paymentStatus,
+      updatedAt: new Date().toISOString(),
+    };
+  });
+
+  return { items, matched };
 }
 
 export function PaymentPanel({
@@ -78,7 +100,14 @@ export function PaymentPanel({
   const [currentPayments, setCurrentPayments] = useState(payments);
   const [lastPaymentEvent, setLastPaymentEvent] =
     useState<PaymentRealtimePayload | null>(null);
-  const socketRef = useRef<Socket | null>(null);
+  const orderSocketRef =
+    useRef<Socket<OrderServerToClientEvents, OrderClientToServerEvents> | null>(
+      null,
+    );
+  const paymentSocketRef =
+    useRef<
+      Socket<PaymentServerToClientEvents, PaymentClientToServerEvents> | null
+    >(null);
   const successToastShownRef = useRef(false);
   const terminalStatusRef = useRef<string | null>(null);
   const successHref = `/payment/success?orderId=${encodeURIComponent(order.id)}`;
@@ -109,35 +138,92 @@ export function PaymentPanel({
       setCurrentOrder((current) => ({
         ...current,
         paymentMethod: current.paymentMethod ?? event.method,
-        paymentStatus: event.status,
+        paymentStatus: event.paymentStatus,
+        status: event.orderStatus,
       }));
-      setCurrentPayments((current) => updatePaymentList(current, event));
+      setCurrentPayments((current) => {
+        const next = updatePaymentList(current, event);
+        if (!next.matched) void syncPayments();
+        return next.items;
+      });
     },
-    [order.id],
+    [order.id, syncPayments],
+  );
+
+  const applyOrderEvent = useCallback(
+    (event: OrderRealtimePayload) => {
+      if (event.orderId !== order.id) return;
+
+      setCurrentOrder((current) => ({
+        ...current,
+        paymentStatus: event.paymentStatus,
+        status: event.status,
+      }));
+
+      if (event.paymentStatus === "PAID") {
+        void syncPayments();
+        if (!successToastShownRef.current) {
+          successToastShownRef.current = true;
+          appToast.success(getPaymentStatusToastMessage("PAID"));
+          if (!allowCash) {
+            router.push(successHref);
+          }
+        }
+      }
+    },
+    [allowCash, order.id, router, successHref, syncPayments],
   );
 
   useEffect(() => {
     if (status !== "authenticated" || !accessToken) {
-      socketRef.current?.disconnect();
-      socketRef.current = null;
+      paymentSocketRef.current?.disconnect();
+      paymentSocketRef.current = null;
+      orderSocketRef.current?.disconnect();
+      orderSocketRef.current = null;
       return;
     }
 
-    const socket = io(`${API_BASE_URL}/payments`, {
-      auth: { token: accessToken },
-      reconnection: true,
-      reconnectionAttempts: 10,
-      transports: ["websocket"],
-    });
+    const paymentSocket: Socket<
+      PaymentServerToClientEvents,
+      PaymentClientToServerEvents
+    > = io(
+      `${API_BASE_URL}/payments`,
+      {
+        auth: { token: accessToken },
+        reconnection: true,
+        reconnectionAttempts: 10,
+        transports: ["websocket"],
+      },
+    );
+    const orderSocket: Socket<
+      OrderServerToClientEvents,
+      OrderClientToServerEvents
+    > = io(
+      `${API_BASE_URL}/orders`,
+      {
+        auth: { token: accessToken },
+        reconnection: true,
+        reconnectionAttempts: 10,
+        transports: ["websocket"],
+      },
+    );
 
-    socketRef.current = socket;
+    paymentSocketRef.current = paymentSocket;
+    orderSocketRef.current = orderSocket;
 
-    const joinRoom = () => {
-      socket.emit("payment.join", { orderId: order.id });
+    const joinPaymentRoom = () => {
+      paymentSocket.emit("payment.join", { orderId: order.id });
+    };
+    const joinOrderRoom = () => {
+      orderSocket.emit("order.join", { room: `order:${order.id}` });
     };
 
-    const handleReconnect = () => {
-      joinRoom();
+    const handlePaymentReconnect = () => {
+      joinPaymentRoom();
+      void syncPayments();
+    };
+    const handleOrderReconnect = () => {
+      joinOrderRoom();
       void syncPayments();
     };
 
@@ -145,11 +231,11 @@ export function PaymentPanel({
       applyPaymentEvent(event);
 
       if (
-        ["CANCELLED", "FAILED", "REFUNDED"].includes(event.status) &&
-        terminalStatusRef.current !== event.status
+        ["CANCELLED", "FAILED", "REFUNDED"].includes(event.paymentStatus) &&
+        terminalStatusRef.current !== event.paymentStatus
       ) {
-        terminalStatusRef.current = event.status;
-        appToast.warning(getPaymentStatusToastMessage(event.status));
+        terminalStatusRef.current = event.paymentStatus;
+        appToast.warning(getPaymentStatusToastMessage(event.paymentStatus));
       }
     };
 
@@ -164,22 +250,39 @@ export function PaymentPanel({
       }
     };
 
-    socket.on("connect", joinRoom);
-    socket.io.on("reconnect", handleReconnect);
-    socket.on("payment.updated", handlePaymentUpdated);
-    socket.on("payment.paid", handlePaymentPaid);
+    const handleOrderUpdated = (event: OrderRealtimePayload) => {
+      applyOrderEvent(event);
+    };
+
+    paymentSocket.on("connect", joinPaymentRoom);
+    paymentSocket.io.on("reconnect", handlePaymentReconnect);
+    paymentSocket.on("payment.updated", handlePaymentUpdated);
+    paymentSocket.on("payment.paid", handlePaymentPaid);
+
+    orderSocket.on("connect", joinOrderRoom);
+    orderSocket.io.on("reconnect", handleOrderReconnect);
+    orderSocket.on("order.updated", handleOrderUpdated);
+    orderSocket.on("order.status.changed", handleOrderUpdated);
 
     return () => {
-      socket.off("connect", joinRoom);
-      socket.io.off("reconnect", handleReconnect);
-      socket.off("payment.updated", handlePaymentUpdated);
-      socket.off("payment.paid", handlePaymentPaid);
-      socket.disconnect();
-      socketRef.current = null;
+      paymentSocket.off("connect", joinPaymentRoom);
+      paymentSocket.io.off("reconnect", handlePaymentReconnect);
+      paymentSocket.off("payment.updated", handlePaymentUpdated);
+      paymentSocket.off("payment.paid", handlePaymentPaid);
+      paymentSocket.disconnect();
+      paymentSocketRef.current = null;
+
+      orderSocket.off("connect", joinOrderRoom);
+      orderSocket.io.off("reconnect", handleOrderReconnect);
+      orderSocket.off("order.updated", handleOrderUpdated);
+      orderSocket.off("order.status.changed", handleOrderUpdated);
+      orderSocket.disconnect();
+      orderSocketRef.current = null;
     };
   }, [
     accessToken,
     allowCash,
+    applyOrderEvent,
     applyPaymentEvent,
     order.id,
     router,
@@ -230,10 +333,6 @@ export function PaymentPanel({
     !transferDisabledReason &&
     (canCreateInitialPayment || canCreateNewPayment);
 
-  const syncAfterAction = useCallback(() => {
-    void syncPayments();
-  }, [syncPayments]);
-
   const paymentStatus = useMemo(
     () => getLabel(paymentStatusLabel, currentOrder.paymentStatus),
     [currentOrder.paymentStatus],
@@ -273,6 +372,7 @@ export function PaymentPanel({
         ) : latestTransferPayment ? (
           <div className="space-y-4">
             {latestTransferPayment.qrCode &&
+            !isPaid &&
             latestTransferPayment.status === "PENDING" &&
             !isExpired(latestTransferPayment) ? (
               <PaymentQrCode value={latestTransferPayment.qrCode} />
@@ -341,7 +441,7 @@ export function PaymentPanel({
                 </div>
               ) : null}
             </div>
-            {isPayosPayment(latestTransferPayment) ? (
+            {!isPaid && isPayosPayment(latestTransferPayment) ? (
               <PaymentCheckoutButton payment={latestTransferPayment} />
             ) : null}
           </div>
@@ -350,7 +450,6 @@ export function PaymentPanel({
           <ActionResultForm
             action={createPaymentAction.bind(null, currentOrder.id)}
             errorTitle="Không thể tạo liên kết thanh toán"
-            onSuccess={syncAfterAction}
             refreshOnSuccess={false}
           >
             <SubmitButton loadingText="Đang tạo liên kết..." type="submit">
@@ -372,7 +471,6 @@ export function PaymentPanel({
               )}
               className="space-y-3"
               errorTitle="Không thể xác nhận chuyển khoản"
-              onSuccess={syncAfterAction}
               refreshOnSuccess={false}
             >
               <div className="flex items-center gap-2 font-semibold">
@@ -404,7 +502,6 @@ export function PaymentPanel({
               action={payCashAction.bind(null, currentOrder.id)}
               className="space-y-3"
               errorTitle="Không thể xác nhận thanh toán"
-              onSuccess={syncAfterAction}
               refreshOnSuccess={false}
             >
               <div className="space-y-2">

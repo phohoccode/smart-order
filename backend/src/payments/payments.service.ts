@@ -126,7 +126,9 @@ export class PaymentsService {
       },
     });
 
-    return this.findPayment(payment.id);
+    const result = await this.findPayment(payment.id);
+    this.emitPaymentRealtime(result);
+    return result;
   }
 
   async createPayosPayment(user: AuthUser, orderId: string) {
@@ -207,7 +209,10 @@ export class PaymentsService {
       return created;
     });
 
-    return this.findPayment(payment.id);
+    const result = await this.findPayment(payment.id);
+    this.emitPaymentRealtime(result);
+    this.emitOrderRealtimeFromPayment(result);
+    return result;
   }
 
   async findByOrder(user: AuthUser, orderId: string) {
@@ -465,18 +470,27 @@ export class PaymentsService {
   }
 
   emitPaymentRealtime(payment: {
+    amount: Prisma.Decimal | number | string;
     id: string;
     method: PaymentMethod;
+    order?: {
+      customerId: string | null;
+      paymentStatus: PaymentStatus;
+      status: OrderStatus;
+    };
     orderId: string;
     paidAt: Date | string | null;
     status: PaymentStatus;
   }) {
     const payload = {
+      amount: Number(payment.amount),
+      customerId: payment.order?.customerId,
       method: payment.method,
       orderId: payment.orderId,
+      orderStatus: payment.order?.status ?? OrderStatus.PENDING,
       paidAt: payment.paidAt ? new Date(payment.paidAt).toISOString() : null,
       paymentId: payment.id,
-      status: payment.status,
+      paymentStatus: payment.status,
     };
 
     this.paymentsGateway.emitPaymentUpdated(payload);

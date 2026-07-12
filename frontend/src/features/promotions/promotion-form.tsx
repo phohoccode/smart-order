@@ -1,5 +1,8 @@
+'use client';
+
 import Link from 'next/link';
 import { Percent, Save, Settings2 } from 'lucide-react';
+import { useState } from 'react';
 import {
   AdminActionBar,
   AdminCard,
@@ -17,6 +20,27 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ActionResult } from '@/lib/api-error';
 import type { Promotion } from './types';
+
+type DiscountType = Promotion['discountType'];
+
+const discountInputRules: Record<
+  DiscountType,
+  {
+    max?: number;
+    min: number;
+    step: number;
+  }
+> = {
+  FIXED_AMOUNT: {
+    min: 1000,
+    step: 1000,
+  },
+  PERCENT: {
+    max: 100,
+    min: 0,
+    step: 1,
+  },
+};
 
 function toInputDate(value?: string) {
   if (!value) return '';
@@ -44,6 +68,11 @@ export function PromotionForm({
   promotion?: Promotion;
   action: (formData: FormData) => Promise<ActionResult | void>;
 }) {
+  const [discountType, setDiscountType] = useState<DiscountType>(
+    promotion?.discountType ?? 'PERCENT',
+  );
+  const discountRules = discountInputRules[discountType];
+
   return (
     <ActionResultForm
       action={action}
@@ -80,9 +109,12 @@ export function PromotionForm({
                 <FieldLabel htmlFor="discountType">Loại giảm giá</FieldLabel>
                 <select
                   className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                  defaultValue={promotion?.discountType ?? 'PERCENT'}
                   id="discountType"
                   name="discountType"
+                  value={discountType}
+                  onChange={(event) =>
+                    setDiscountType(event.target.value as DiscountType)
+                  }
                 >
                   <option value="PERCENT">Phần trăm</option>
                   <option value="FIXED_AMOUNT">Số tiền cố định</option>
@@ -93,10 +125,11 @@ export function PromotionForm({
                 <Input
                   defaultValue={promotion?.discountValue ?? '0'}
                   id="discountValue"
-                  min="0"
+                  max={discountRules.max}
+                  min={discountRules.min}
                   name="discountValue"
                   required
-                  step="1000"
+                  step={discountRules.step}
                   type="number"
                 />
               </AdminFieldGroup>
