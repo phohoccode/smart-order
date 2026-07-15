@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { appToast } from "@/lib/toast";
 
 import { LoadingButton } from "@/components/shared/loading-button";
@@ -13,21 +13,22 @@ const statuses: OrderStatus[] = [
   "PENDING",
   "CONFIRMED",
   "PREPARING",
-  "READY",
   "DELIVERING",
   "COMPLETED",
   "CANCELLED",
 ];
 
 export function OrderStatusUpdateForm({
-  defaultStatus,
+  currentStatus,
   onOptimisticStatusChange,
   orderId,
 }: {
-  defaultStatus: OrderStatus;
+  currentStatus: OrderStatus;
   onOptimisticStatusChange?: (status: OrderStatus) => void;
   orderId: string;
 }) {
+  const [selectedStatus, setSelectedStatus] =
+    useState<OrderStatus>(currentStatus);
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {
@@ -42,7 +43,8 @@ export function OrderStatusUpdateForm({
       const result = await updateOrderStatusAction(orderId, formData);
 
       if (!result.success) {
-        onOptimisticStatusChange?.(defaultStatus);
+        setSelectedStatus(currentStatus);
+        onOptimisticStatusChange?.(currentStatus);
         appToast.error(result.error);
         return;
       }
@@ -58,9 +60,10 @@ export function OrderStatusUpdateForm({
     >
       <select
         className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
-        defaultValue={defaultStatus}
         disabled={isPending}
         name="status"
+        onChange={(event) => setSelectedStatus(event.target.value as OrderStatus)}
+        value={selectedStatus}
       >
         {statuses.map((status) => (
           <option key={status} value={status}>

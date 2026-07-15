@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { join } from 'node:path';
 import { AddressesModule } from './addresses/addresses.module';
 import { AiModule } from './ai/ai.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
@@ -37,7 +38,13 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      envFilePath: [
+        join(process.cwd(), 'backend', '.env'),
+        join(process.cwd(), '.env'),
+      ],
+      isGlobal: true,
+    }),
     ThrottlerModule.forRoot({
       throttlers: [
         {

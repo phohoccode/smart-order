@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -23,6 +25,10 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CreateNotificationDto } from './dto/create-notification.dto';
+import {
+  SubscribePushDto,
+  UnsubscribePushDto,
+} from './dto/push-subscription.dto';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { NotificationsService } from './notifications.service';
 
@@ -63,6 +69,34 @@ export class NotificationsController {
       userId: user.id,
       role: user.role,
     });
+  }
+
+  @Get('push/status')
+  @ApiOkResponse({ description: 'Trạng thái đăng ký Web Push hiện tại.' })
+  getPushStatus(
+    @CurrentUser() user: AuthUser,
+    @Query('endpoint') endpoint?: string,
+  ) {
+    return this.notificationsService.getPushStatus(user.id, endpoint);
+  }
+
+  @Post('push/subscribe')
+  @ApiCreatedResponse({ description: 'Đăng ký thiết bị nhận Web Push.' })
+  subscribePush(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: SubscribePushDto,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    return this.notificationsService.subscribePush(user.id, dto, userAgent);
+  }
+
+  @Delete('push/unsubscribe')
+  @ApiOkResponse({ description: 'Hủy đăng ký thiết bị nhận Web Push.' })
+  unsubscribePush(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UnsubscribePushDto,
+  ) {
+    return this.notificationsService.unsubscribePush(user.id, dto.endpoint);
   }
 
   @Get()

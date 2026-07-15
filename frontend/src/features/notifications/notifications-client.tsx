@@ -12,6 +12,7 @@ import {
   formatNotificationMessage,
   formatNotificationTitle,
 } from "@/constants/labels";
+import { useNotificationPush } from "./notification-push-provider";
 import { useNotificationSocket } from "./notification-socket-provider";
 
 export function NotificationsClient({
@@ -30,6 +31,7 @@ export function NotificationsClient({
     meta,
     unread,
   } = useNotificationSocket();
+  const push = useNotificationPush();
 
   useEffect(() => {
     void loadNotifications(page, limit);
@@ -43,7 +45,11 @@ export function NotificationsClient({
       <PageHeader
         actions={
           unread ? (
-            <Button onClick={() => void markAllRead()} type="button" variant="outline">
+            <Button
+              onClick={() => void markAllRead()}
+              type="button"
+              variant="outline"
+            >
               <CheckCheck className="size-4" />
               Đánh dấu đã đọc
             </Button>
@@ -53,15 +59,57 @@ export function NotificationsClient({
         icon={Bell}
         title="Thông báo"
       />
+      <section className="rounded-lg border bg-card p-4 shadow-sm shadow-stone-950/5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="font-semibold">Cài đặt thông báo</h2>
+            <p className="text-sm text-muted-foreground">
+              {getPushStatusText({
+                hasCheckedStatus: push.hasCheckedStatus,
+                isConfigured: push.isConfigured,
+                isLoading: push.isLoading,
+                isSubscribed: push.isSubscribed,
+                isSupported: push.isSupported,
+                permission: push.permission,
+                statusError: push.statusError,
+              })}
+            </p>
+          </div>
+          {push.isSubscribed ? (
+            <Button
+              disabled={push.isLoading}
+              onClick={() => void push.disablePush()}
+              type="button"
+              variant="outline"
+            >
+              Tắt thông báo đẩy
+            </Button>
+          ) : (
+            <Button
+              disabled={
+                push.isLoading ||
+                !push.hasCheckedStatus ||
+                !push.isSupported ||
+                !push.isConfigured ||
+                push.permission === "denied"
+              }
+              onClick={() => void push.enablePush()}
+              type="button"
+            >
+              Bật thông báo đẩy
+            </Button>
+          )}
+        </div>
+      </section>
       <div className="space-y-3">
-        {isLoading && !items.length ? (
-          Array.from({ length: 4 }).map((_, index) => (
-            <div
-              className="h-28 animate-pulse rounded-lg border bg-muted"
-              key={index}
-            />
-          ))
-        ) : null}
+        {isLoading && !items.length
+          ? Array.from({ length: 4 }).map((_, index) => (
+              <div
+                className="h-28 animate-pulse rounded-lg border bg-muted"
+                key={index}
+              />
+            ))
+          : null}
 
         {items.map((notification) => (
           <article
@@ -125,4 +173,34 @@ export function NotificationsClient({
       />
     </div>
   );
+}
+
+function getPushStatusText({
+  hasCheckedStatus,
+  isConfigured,
+  isLoading,
+  isSubscribed,
+  isSupported,
+  permission,
+  statusError,
+}: {
+  hasCheckedStatus: boolean;
+  isConfigured: boolean;
+  isLoading: boolean;
+  isSubscribed: boolean;
+  isSupported: boolean;
+  permission: "default" | "denied" | "granted" | "unsupported";
+  statusError: string | null;
+}) {
+  if (!hasCheckedStatus || isLoading) {
+    return "Đang kiểm tra cấu hình Web Push.";
+  }
+  if (statusError) return "Không thể kiểm tra cấu hình Web Push.";
+  if (!isSupported) return "Trình duyệt hiện không hỗ trợ Web Push.";
+  if (!isConfigured) return "Hệ thống chưa cấu hình VAPID cho Web Push.";
+  if (permission === "denied") {
+    return "Thông báo đang bị chặn trong trình duyệt. Hãy bật lại trong cài đặt trình duyệt.";
+  }
+  if (isSubscribed) return "Đã bật Push Notification cho thiết bị này.";
+  return "Chưa bật Push Notification cho thiết bị này.";
 }

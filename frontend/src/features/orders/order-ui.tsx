@@ -174,7 +174,8 @@ export function OrderDetail({
       </section>
       {staffMode ? (
         <OrderStatusUpdateForm
-          defaultStatus={order.status}
+          currentStatus={order.status}
+          key={`${order.id}:${order.status}`}
           onOptimisticStatusChange={onOptimisticStatusChange}
           orderId={order.id}
         />

@@ -1,12 +1,15 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
+import { NotificationPushProvider } from "@/features/notifications/notification-push-provider";
 import { NotificationSocketProvider } from "@/features/notifications/notification-socket-provider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      <NotificationSocketProvider>{children}</NotificationSocketProvider>
+      <NotificationPushProvider>
+        <NotificationSocketProvider>{children}</NotificationSocketProvider>
+      </NotificationPushProvider>
     </SessionProvider>
   );
 }

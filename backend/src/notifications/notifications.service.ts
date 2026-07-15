@@ -10,7 +10,9 @@ import {
 } from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
+import { SubscribePushDto } from './dto/push-subscription.dto';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
+import { NotificationPushService } from './notification-push.service';
 import { NotificationsGateway } from './notifications.gateway';
 
 type NotificationRecipient = {
@@ -23,6 +25,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsGateway: NotificationsGateway,
+    private readonly notificationPushService: NotificationPushService,
   ) {}
 
   async findMine(
@@ -121,11 +124,25 @@ export class NotificationsService {
       },
     });
     this.notificationsGateway.emitCreated(notification);
+    void this.notificationPushService.sendNotification(notification);
     return notification;
   }
 
   emitCreated(notification: Notification) {
     this.notificationsGateway.emitCreated(notification);
+    void this.notificationPushService.sendNotification(notification);
+  }
+
+  getPushStatus(userId: string, endpoint?: string) {
+    return this.notificationPushService.getStatus(userId, endpoint);
+  }
+
+  subscribePush(userId: string, dto: SubscribePushDto, userAgent?: string) {
+    return this.notificationPushService.subscribe(userId, dto, userAgent);
+  }
+
+  unsubscribePush(userId: string, endpoint: string) {
+    return this.notificationPushService.unsubscribe(userId, endpoint);
   }
 
   async markRead(recipient: NotificationRecipient, id: string) {
