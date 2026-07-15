@@ -57,9 +57,7 @@ export class OrdersController {
   ) {
     const idempotencyKey = rawIdempotencyKey?.trim();
     if (!idempotencyKey || !isUUID(idempotencyKey, '4')) {
-      throw new BadRequestException(
-        'Idempotency-Key phải là UUID v4 hợp lệ.',
-      );
+      throw new BadRequestException('Idempotency-Key phải là UUID v4 hợp lệ.');
     }
     return this.ordersService.create(user.id, dto, idempotencyKey);
   }

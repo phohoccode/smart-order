@@ -29,6 +29,7 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { OrdersGateway } from './orders.gateway';
 import { recalculateOrderTotals } from './order-pricing';
+import { claimPromotionUsage } from './order-promotion';
 
 const orderInclude = {
   customer: { select: { id: true, name: true, email: true, phone: true } },
@@ -334,10 +335,7 @@ export class OrdersService {
         });
 
         if (promotionResult) {
-          await tx.promotion.update({
-            where: { id: promotionResult.promotion.id },
-            data: { usedCount: { increment: 1 } },
-          });
+          await claimPromotionUsage(tx, promotionResult.promotion);
           await tx.promotionUsage.create({
             data: {
               promotionId: promotionResult.promotion.id,
@@ -364,8 +362,8 @@ export class OrdersService {
         };
 
         const notifications = await Promise.all([
-          tx.notification.create({ data: customerNotification }),
-          tx.notification.create({ data: staffNotification }),
+          this.notificationsService.createRecord(tx, customerNotification),
+          this.notificationsService.createRecord(tx, staffNotification),
         ]);
 
         for (const item of cart.items) {
@@ -689,8 +687,7 @@ export class OrdersService {
     }
     if (
       Number(order.discountAmount) > 0 &&
-      (!order.promotionDiscountType ||
-        order.promotionDiscountValue === null)
+      (!order.promotionDiscountType || order.promotionDiscountValue === null)
     ) {
       throw new ConflictException(
         'Đơn hàng cũ chưa có snapshot khuyến mãi nên không thể tính lại an toàn.',
@@ -705,8 +702,7 @@ export class OrdersService {
       baseDeliveryFee: Number(order.baseDeliveryFee),
       freeDeliveryThreshold: Number(order.freeDeliveryThreshold),
       promotion:
-        order.promotionDiscountType &&
-        order.promotionDiscountValue !== null
+        order.promotionDiscountType && order.promotionDiscountValue !== null
           ? {
               discountType: order.promotionDiscountType,
               discountValue: Number(order.promotionDiscountValue),
@@ -860,6 +856,6 @@ export class OrdersService {
     const target = error.meta?.target;
     return Array.isArray(target)
       ? target.includes('checkoutIdempotencyKey')
-      : String(target ?? '').includes('checkoutIdempotencyKey');
+      : typeof target === 'string' && target.includes('checkoutIdempotencyKey');
   }
 }

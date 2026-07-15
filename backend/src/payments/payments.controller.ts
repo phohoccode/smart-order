@@ -12,8 +12,10 @@ import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { AnyPermissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CashPaymentDto } from './dto/cash-payment.dto';
@@ -62,7 +64,9 @@ export class PaymentsController {
   @Post('cash')
   @ApiBearerAuth('access-token')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @AnyPermissions('orders:manage', 'pos:use')
   payCash(@CurrentUser() user: AuthUser, @Body() dto: CashPaymentDto) {
     return this.paymentsService.payCash(user, dto);
   }
@@ -71,8 +75,9 @@ export class PaymentsController {
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ description: 'Xác nhận thanh toán QR thủ công.' })
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @AnyPermissions('orders:manage', 'pos:use')
   confirmManualPayment(
     @CurrentUser() user: AuthUser,
     @Param('paymentId') paymentId: string,

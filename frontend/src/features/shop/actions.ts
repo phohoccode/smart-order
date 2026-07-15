@@ -1,6 +1,5 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import {
   addProductToCart,
@@ -10,15 +9,18 @@ import {
   removeProductFromCart,
   updateCartQuantity,
 } from "@/services/cart.service";
+import { createCartSession } from "./api";
+
+const CART_SESSION_TOKEN_PATTERN = /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 async function ensureCartSessionId() {
   const cookieStore = await cookies();
   const existing = cookieStore.get(CART_SESSION_COOKIE)?.value;
 
-  if (existing) return existing;
+  if (existing && CART_SESSION_TOKEN_PATTERN.test(existing)) return existing;
 
-  const sessionId = randomUUID();
-  cookieStore.set(CART_SESSION_COOKIE, sessionId, {
+  const { token } = await createCartSession();
+  cookieStore.set(CART_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -26,7 +28,7 @@ async function ensureCartSessionId() {
     maxAge: 60 * 60 * 24 * 30,
   });
 
-  return sessionId;
+  return token;
 }
 
 export async function addToCartAction(productId: string, formData?: FormData) {

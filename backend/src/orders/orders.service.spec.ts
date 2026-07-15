@@ -82,9 +82,11 @@ function orderFixture(overrides: Record<string, unknown> = {}) {
 describe('OrdersService P0 safeguards', () => {
   it('rejects cancelling a paid order before transaction or side effects', async () => {
     const { gateway, mail, notifications, prisma, service } = createService();
-    jest.spyOn(service, 'findOne').mockResolvedValue(
-      orderFixture({ paymentStatus: PaymentStatus.PAID }) as never,
-    );
+    jest
+      .spyOn(service, 'findOne')
+      .mockResolvedValue(
+        orderFixture({ paymentStatus: PaymentStatus.PAID }) as never,
+      );
 
     await expect(
       service.cancel('order-1', 'actor-1', { reason: 'Test' }),
@@ -132,9 +134,11 @@ describe('OrdersService P0 safeguards', () => {
 
     expect(tx.order.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
+        where: {
+          id: 'order-1',
           paymentStatus: { not: PaymentStatus.PAID },
-        }),
+          status: OrderStatus.PENDING,
+        },
       }),
     );
     expect(tx.product.update).toHaveBeenCalledTimes(2);
@@ -146,9 +150,11 @@ describe('OrdersService P0 safeguards', () => {
 
   it('rejects cancelling an item from a paid order', async () => {
     const { prisma, service } = createService();
-    jest.spyOn(service, 'findOne').mockResolvedValue(
-      orderFixture({ paymentStatus: PaymentStatus.PAID }) as never,
-    );
+    jest
+      .spyOn(service, 'findOne')
+      .mockResolvedValue(
+        orderFixture({ paymentStatus: PaymentStatus.PAID }) as never,
+      );
 
     await expect(
       service.cancelItem('order-1', 'item-1', 'actor-1', { reason: 'Test' }),
@@ -158,9 +164,11 @@ describe('OrdersService P0 safeguards', () => {
 
   it('rejects cancelling the last active item', async () => {
     const { prisma, service } = createService();
-    jest.spyOn(service, 'findOne').mockResolvedValue(
-      orderFixture({ items: [orderFixture().items[0]] }) as never,
-    );
+    jest
+      .spyOn(service, 'findOne')
+      .mockResolvedValue(
+        orderFixture({ items: [orderFixture().items[0]] }) as never,
+      );
 
     await expect(
       service.cancelItem('order-1', 'item-1', 'actor-1', { reason: 'Test' }),

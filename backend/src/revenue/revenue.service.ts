@@ -15,13 +15,7 @@ import {
   RevenueSummary,
   TopProduct,
 } from './revenue.types';
-
-const revenueOrderWhere = {
-  OR: [
-    { status: OrderStatus.COMPLETED },
-    { paymentStatus: PaymentStatus.PAID },
-  ],
-} satisfies Prisma.OrderWhereInput;
+import { recognizedRevenueOrderWhere } from './revenue-policy';
 
 @Injectable()
 export class RevenueService {
@@ -29,7 +23,7 @@ export class RevenueService {
 
   async getSummary(range: RevenueRange): Promise<RevenueSummary> {
     const dateWhere = this.getDateWhere(range);
-    const where = this.withDate(revenueOrderWhere, dateWhere);
+    const where = this.withDate(recognizedRevenueOrderWhere, dateWhere);
 
     const [revenue, totalOrders, completedOrders, cancelledOrders, paidOrders] =
       await Promise.all([
@@ -99,7 +93,10 @@ export class RevenueService {
     const items = await this.prisma.orderItem.findMany({
       where: {
         status: OrderItemStatus.ACTIVE,
-        order: this.withDate(revenueOrderWhere, this.getDateWhere(range)),
+        order: this.withDate(
+          recognizedRevenueOrderWhere,
+          this.getDateWhere(range),
+        ),
       },
       select: {
         productId: true,
@@ -163,7 +160,10 @@ export class RevenueService {
     bucket: 'day' | 'week' | 'month' | 'year',
   ): Promise<RevenuePoint[]> {
     const orders = await this.prisma.order.findMany({
-      where: this.withDate(revenueOrderWhere, this.getDateWhere({ from, to })),
+      where: this.withDate(
+        recognizedRevenueOrderWhere,
+        this.getDateWhere({ from, to }),
+      ),
       select: { createdAt: true, totalAmount: true },
       orderBy: { createdAt: 'asc' },
     });

@@ -1,17 +1,42 @@
 ﻿/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import { createHmac } from 'node:crypto';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  getStorageToken,
+  ThrottlerGuard,
+  ThrottlerStorageService,
+} from '@nestjs/throttler';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { MailService } from './../src/mail/mail.service';
+import { NotificationPushService } from './../src/notifications/notification-push.service';
 import { PrismaService } from './../src/prisma/prisma.service';
 
 function responseData<T = unknown>(response: { body: unknown }): T {
   const body = response.body;
 
   if (body && typeof body === 'object' && 'data' in body) {
-    return (body as { data: T }).data;
+    const envelope = body as {
+      data: unknown;
+      meta?: unknown;
+      [key: string]: unknown;
+    };
+    if (Array.isArray(envelope.data) && envelope.meta) {
+      const excludedKeys = new Set([
+        'data',
+        'message',
+        'path',
+        'success',
+        'timestamp',
+      ]);
+      const extras = Object.fromEntries(
+        Object.entries(envelope).filter(([key]) => !excludedKeys.has(key)),
+      );
+      return { items: envelope.data, ...extras } as T;
+    }
+    return envelope.data as T;
   }
 
   return body as T;
@@ -19,16 +44,70 @@ function responseData<T = unknown>(response: { body: unknown }): T {
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
+  let mail: {
+    sendStaffAccountCreated: jest.Mock;
+  };
   let prisma: PrismaService;
+  let throttlerStorage: ThrottlerStorageService;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
+    mail = { sendStaffAccountCreated: jest.fn() };
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue({
+        sendOrderCancelled: jest.fn(),
+        sendOrderCompleted: jest.fn(),
+        sendOrderCreated: jest.fn(),
+        sendPasswordReset: jest.fn(),
+        sendPaymentSuccess: jest.fn(),
+        sendStaffAccountCreated: mail.sendStaffAccountCreated,
+      })
+      .overrideProvider(NotificationPushService)
+      .useValue({
+        getStatus: jest.fn(),
+        sendNotification: jest.fn(),
+        subscribe: jest.fn(),
+        unsubscribe: jest.fn(),
+      })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     prisma = moduleFixture.get<PrismaService>(PrismaService);
+    throttlerStorage = moduleFixture.get(getStorageToken());
     await app.init();
+    await prisma.$transaction([
+      prisma.setting.upsert({
+        where: { key: 'manualQrBankCode' },
+        update: { value: '970422' },
+        create: { key: 'manualQrBankCode', value: '970422' },
+      }),
+      prisma.setting.upsert({
+        where: { key: 'manualQrAccountNumber' },
+        update: { value: '123456789' },
+        create: { key: 'manualQrAccountNumber', value: '123456789' },
+      }),
+      prisma.setting.upsert({
+        where: { key: 'manualQrAccountName' },
+        update: { value: 'SMARTORDER TEST' },
+        create: { key: 'manualQrAccountName', value: 'SMARTORDER TEST' },
+      }),
+    ]);
+  });
+
+  beforeEach(async () => {
+    throttlerStorage.onApplicationShutdown();
+    throttlerStorage.storage.clear();
     await prisma.customerAddress.updateMany({
       where: {
         addressLine: { startsWith: 'E2E ' },
@@ -59,6 +138,42 @@ describe('AppController (e2e)', () => {
     expect(body.status).toBe('ok');
     expect(body.service).toBe('smart-order-backend');
     expect(typeof body.timestamp).toBe('string');
+  });
+
+  it('issues isolated signed guest cart sessions', async () => {
+    const firstSessionResponse = await request(app.getHttpServer())
+      .post('/cart/session')
+      .expect(201);
+    const secondSessionResponse = await request(app.getHttpServer())
+      .post('/cart/session')
+      .expect(201);
+    const firstToken = responseData<{ token: string }>(
+      firstSessionResponse,
+    ).token;
+    const secondToken = responseData<{ token: string }>(
+      secondSessionResponse,
+    ).token;
+
+    expect(firstToken).not.toBe(secondToken);
+    expect(firstToken).toMatch(/^v1\./);
+
+    const firstCartResponse = await request(app.getHttpServer())
+      .get('/cart')
+      .set('x-cart-session-id', firstToken)
+      .expect(200);
+    const repeatedCartResponse = await request(app.getHttpServer())
+      .get('/cart')
+      .set('x-cart-session-id', firstToken)
+      .expect(200);
+
+    expect(responseData<{ id: string }>(repeatedCartResponse).id).toBe(
+      responseData<{ id: string }>(firstCartResponse).id,
+    );
+
+    await request(app.getHttpServer())
+      .get('/cart')
+      .set('x-cart-session-id', 'v1.client-controlled.invalid')
+      .expect(400);
   });
 
   it('/auth/login and /auth/me', async () => {
@@ -107,6 +222,43 @@ describe('AppController (e2e)', () => {
     expect(attendance?.checkInAt).toBeInstanceOf(Date);
   });
 
+  it('blocks payment confirmation when staff has no order or POS permission', async () => {
+    const adminLogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ identifier: 'admin@example.com', password: '123456' })
+      .expect(201);
+    const suffix = randomUUID();
+    const staffResponse = await request(app.getHttpServer())
+      .post('/staff')
+      .set(
+        'Authorization',
+        `Bearer ${responseData<{ accessToken: string }>(adminLogin).accessToken}`,
+      )
+      .send({
+        name: 'E2E Restricted Staff',
+        email: `restricted-${suffix}@example.com`,
+        phone: `098${Date.now().toString().slice(-7)}`,
+        password: 'StrongPass123!',
+      })
+      .expect(201);
+    const staff = responseData<{ email: string }>(staffResponse);
+    const staffLogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ identifier: staff.email, password: 'StrongPass123!' })
+      .expect(201);
+    const token = responseData<{ accessToken: string }>(staffLogin).accessToken;
+
+    await request(app.getHttpServer())
+      .post('/payments/cash')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ orderId: 'not-accessible', cashReceived: 100_000 })
+      .expect(403);
+    await request(app.getHttpServer())
+      .patch('/payments/not-accessible/confirm-manual')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(403);
+  });
+
   it('supports category and product CRUD', async () => {
     const loginResponse = await request(app.getHttpServer())
       .post('/auth/login')
@@ -139,10 +291,12 @@ describe('AppController (e2e)', () => {
       .expect(201);
 
     const product = responseData(productResponse);
+
     expect(product.slug).toContain('e2e-product');
 
     const listResponse = await request(app.getHttpServer())
       .get('/products')
+      .set('Authorization', `Bearer ${token}`)
       .query({ search: suffix, page: 1, limit: 5 })
       .expect(200);
 
@@ -182,7 +336,7 @@ describe('AppController (e2e)', () => {
         name: `E2E Staff ${suffix}`,
         email: `e2e-staff-${suffix}@example.com`,
         phone: `09${suffix.slice(-8)}`,
-        password: '123456',
+        password: 'StrongPass123!',
       })
       .expect(201);
 
@@ -211,7 +365,7 @@ describe('AppController (e2e)', () => {
 
     const staffLoginResponse = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ identifier: staff.email, password: '123456' })
+      .send({ identifier: staff.email, password: 'StrongPass123!' })
       .expect(201);
 
     const staffToken = responseData(staffLoginResponse).accessToken;
@@ -390,7 +544,10 @@ describe('AppController (e2e)', () => {
 
     await request(app.getHttpServer()).get('/public/categories').expect(200);
 
-    const sessionId = `e2e-cart-${suffix}`;
+    const sessionResponse = await request(app.getHttpServer())
+      .post('/cart/session')
+      .expect(201);
+    const sessionId = responseData<{ token: string }>(sessionResponse).token;
 
     const addResponse = await request(app.getHttpServer())
       .post('/cart/items')
@@ -459,6 +616,19 @@ describe('AppController (e2e)', () => {
       .expect(201);
     const product = responseData(productResponse);
 
+    const secondProductResponse = await request(app.getHttpServer())
+      .post('/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: `E2E Order Product Secondary ${suffix}`,
+        price: 10000,
+        stock: 10,
+        categoryId: category.id,
+        status: 'ACTIVE',
+      })
+      .expect(201);
+    const secondProduct = responseData(secondProductResponse);
+
     const zoneResponse = await request(app.getHttpServer())
       .post('/delivery-zones')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -500,9 +670,16 @@ describe('AppController (e2e)', () => {
       .send({ productId: product.id, quantity: 2 })
       .expect(201);
 
+    await request(app.getHttpServer())
+      .post('/cart/items')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ productId: secondProduct.id, quantity: 1 })
+      .expect(201);
+
     const orderResponse = await request(app.getHttpServer())
       .post('/orders')
       .set('Authorization', `Bearer ${customerToken}`)
+      .set('Idempotency-Key', randomUUID())
       .send({
         deliveryAddressId: address.id,
         paymentMethod: 'CASH',
@@ -510,7 +687,7 @@ describe('AppController (e2e)', () => {
       })
       .expect(201);
     const order = responseData(orderResponse);
-    expect(Number(order.totalAmount)).toBe(72000);
+    expect(Number(order.totalAmount)).toBe(82000);
 
     await request(app.getHttpServer())
       .get('/orders/my')
@@ -536,7 +713,7 @@ describe('AppController (e2e)', () => {
       .expect(201);
   });
 
-  it('supports QR, webhook, and cash payment APIs', async () => {
+  it('supports manual QR confirmation and cash payment APIs', async () => {
     const adminLoginResponse = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ identifier: 'admin@example.com', password: '123456' })
@@ -608,52 +785,56 @@ describe('AppController (e2e)', () => {
     const orderResponse = await request(app.getHttpServer())
       .post('/orders')
       .set('Authorization', `Bearer ${customerToken}`)
+      .set('Idempotency-Key', randomUUID())
       .send({ deliveryAddressId: address.id, paymentMethod: 'QR' })
       .expect(201);
     const order = responseData(orderResponse);
 
     const qrResponse = await request(app.getHttpServer())
-      .post('/payments/create-qr')
+      .post(`/payments/orders/${order.id}/manual-qr`)
       .set('Authorization', `Bearer ${customerToken}`)
-      .send({ orderId: order.id })
       .expect(201);
     const qrPayment = responseData(qrResponse);
     expect(qrPayment.status).toBe('PENDING');
-    expect(qrPayment.qrCodeUrl).toEqual(expect.any(String));
+    expect(qrPayment.qrCode).toEqual(expect.any(String));
 
     await request(app.getHttpServer())
       .get(`/payments/order/${order.id}`)
       .set('Authorization', `Bearer ${customerToken}`)
       .expect(200);
 
+    const confirmedQrResponse = await request(app.getHttpServer())
+      .patch(`/payments/${qrPayment.id}/confirm-manual`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(responseData(confirmedQrResponse).status).toBe('PAID');
+
+    await request(app.getHttpServer())
+      .post('/cart/items')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ productId: product.id, quantity: 1 })
+      .expect(201);
+
+    const cashOrderResponse = await request(app.getHttpServer())
+      .post('/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        deliveryAddressId: address.id,
+        paymentMethod: 'CASH',
+      })
+      .expect(201);
+    const cashOrder = responseData(cashOrderResponse);
+
     const cashResponse = await request(app.getHttpServer())
       .post('/payments/cash')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        orderId: order.id,
-        cashReceived: Number(order.totalAmount) + 10000,
+        orderId: cashOrder.id,
+        cashReceived: Number(cashOrder.totalAmount) + 10000,
       })
       .expect(201);
     expect(responseData(cashResponse).status).toBe('PAID');
-
-    const transactionId = `txn-${suffix}`;
-    const webhookAmount = Number(order.totalAmount);
-    const checksumPayload = `${qrPayment.providerRef}|${transactionId}|PAID|${webhookAmount}`;
-    const checksum = createHmac('sha256', process.env.PAYOS_CHECKSUM_KEY ?? '')
-      .update(checksumPayload)
-      .digest('hex');
-
-    const webhookResponse = await request(app.getHttpServer())
-      .post('/payments/payos/webhook')
-      .send({
-        providerRef: qrPayment.providerRef,
-        transactionId,
-        status: 'PAID',
-        amount: webhookAmount,
-        checksum,
-      })
-      .expect(201);
-    expect(responseData(webhookResponse).status).toBe('PAID');
   });
 
   it('supports staff POS products and order creation', async () => {
@@ -725,7 +906,7 @@ describe('AppController (e2e)', () => {
     const qrOrder = responseData(qrOrderResponse);
     expect(qrOrder.paymentStatus).toBe('PENDING');
     expect(qrOrder.payments[0].method).toBe('QR');
-    expect(qrOrder.payments[0].qrCodeUrl).toEqual(expect.any(String));
+    expect(qrOrder.payments[0].qrCode).toEqual(expect.any(String));
   });
 
   it('supports promotion CRUD, apply, VIP rules, and order usage', async () => {
@@ -838,6 +1019,7 @@ describe('AppController (e2e)', () => {
     const orderResponse = await request(app.getHttpServer())
       .post('/orders')
       .set('Authorization', `Bearer ${customerToken}`)
+      .set('Idempotency-Key', randomUUID())
       .send({
         deliveryAddressId: address.id,
         paymentMethod: 'CASH',
@@ -981,7 +1163,7 @@ describe('AppController (e2e)', () => {
         name: `E2E Audit Staff ${suffix}`,
         email: `audit-staff-${suffix}@example.com`,
         phone: `099${suffix.slice(-7)}`,
-        password: '123456',
+        password: 'StrongPass123!',
       })
       .expect(201);
     const staff = responseData(staffResponse);
@@ -995,15 +1177,14 @@ describe('AppController (e2e)', () => {
       true,
     );
 
-    const emailLog = await prisma.emailLog.findFirst({
-      where: { to: staff.email, subject: { contains: 'staff account' } },
-      orderBy: { createdAt: 'desc' },
-    });
-    expect(emailLog).not.toBeNull();
-    expect(['SENT', 'SKIPPED', 'FAILED']).toContain(emailLog?.status);
+    expect(mail.sendStaffAccountCreated).toHaveBeenCalledWith(
+      staff.email,
+      expect.any(String),
+      'StrongPass123!',
+    );
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 });

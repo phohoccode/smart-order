@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, ProductStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CartSessionService } from './cart-session.service';
 import { AddCartItemDto } from './dto/add-cart-item.dto';
 import { UpdateCartItemDto } from './dto/update-cart-item.dto';
 
@@ -26,7 +27,10 @@ const cartInclude = {
 
 @Injectable()
 export class CartsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cartSessions: CartSessionService,
+  ) {}
 
   async getCart(owner: CartOwner) {
     const cart = await this.getOrCreateCart(owner);
@@ -104,6 +108,10 @@ export class CartsService {
       throw new BadRequestException('Cart session is required.');
     }
 
+    const sessionId = owner.sessionId
+      ? this.cartSessions.verifyAndHash(owner.sessionId)
+      : undefined;
+
     if (owner.customerId) {
       const userCart = await this.prisma.cart.findFirst({
         where: { customerId: owner.customerId },
@@ -117,8 +125,8 @@ export class CartsService {
           include: cartInclude,
         }));
 
-      if (owner.sessionId) {
-        await this.mergeSessionCart(owner.sessionId, cart.id);
+      if (sessionId) {
+        await this.mergeSessionCart(sessionId, cart.id);
       }
 
       return this.prisma.cart.findUniqueOrThrow({
@@ -127,22 +135,29 @@ export class CartsService {
       });
     }
 
-    const sessionCart = await this.prisma.cart.findFirst({
-      where: { sessionId: owner.sessionId },
+    const sessionCart = await this.prisma.cart.findUnique({
+      where: { sessionId },
       include: cartInclude,
     });
 
-    return (
-      sessionCart ??
-      this.prisma.cart.create({
-        data: { sessionId: owner.sessionId },
+    if (sessionCart) return sessionCart;
+
+    try {
+      return await this.prisma.cart.create({
+        data: { sessionId },
         include: cartInclude,
-      })
-    );
+      });
+    } catch (error) {
+      if (!this.isUniqueConstraintError(error)) throw error;
+      return this.prisma.cart.findUniqueOrThrow({
+        where: { sessionId },
+        include: cartInclude,
+      });
+    }
   }
 
   private async mergeSessionCart(sessionId: string, targetCartId: string) {
-    const sessionCart = await this.prisma.cart.findFirst({
+    const sessionCart = await this.prisma.cart.findUnique({
       where: { sessionId, customerId: null },
       include: { items: true },
     });
@@ -180,6 +195,13 @@ export class CartsService {
       where: { cartId: sessionCart.id },
     });
     await this.prisma.cart.delete({ where: { id: sessionCart.id } });
+  }
+
+  private isUniqueConstraintError(error: unknown) {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    );
   }
 
   private async getOrderableProduct(productId: string) {

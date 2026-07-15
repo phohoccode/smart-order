@@ -1,7 +1,10 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '@prisma/client';
-import { PERMISSIONS_KEY } from '../decorators/permissions.decorator';
+import {
+  ANY_PERMISSIONS_KEY,
+  PERMISSIONS_KEY,
+} from '../decorators/permissions.decorator';
 import { AuthUser } from '../types/auth-user';
 
 @Injectable()
@@ -13,8 +16,12 @@ export class PermissionsGuard implements CanActivate {
       PERMISSIONS_KEY,
       [context.getHandler(), context.getClass()],
     );
+    const anyPermissions = this.reflector.getAllAndOverride<string[]>(
+      ANY_PERMISSIONS_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-    if (!requiredPermissions?.length) {
+    if (!requiredPermissions?.length && !anyPermissions?.length) {
       return true;
     }
 
@@ -25,8 +32,15 @@ export class PermissionsGuard implements CanActivate {
 
     const permissions = request.user?.permissions ?? [];
 
-    return requiredPermissions.every((permission) =>
-      permissions.includes(permission),
-    );
+    const hasAllRequired =
+      !requiredPermissions?.length ||
+      requiredPermissions.every((permission) =>
+        permissions.includes(permission),
+      );
+    const hasAnyRequired =
+      !anyPermissions?.length ||
+      anyPermissions.some((permission) => permissions.includes(permission));
+
+    return hasAllRequired && hasAnyRequired;
   }
 }

@@ -249,7 +249,9 @@ export class PaymentsService {
       );
     }
 
-    let paymentLink: Awaited<ReturnType<PaymentsService['createPayosPaymentLink']>>;
+    let paymentLink: Awaited<
+      ReturnType<PaymentsService['createPayosPaymentLink']>
+    >;
     try {
       paymentLink = await this.createPayosPaymentLink(order);
     } catch (error) {

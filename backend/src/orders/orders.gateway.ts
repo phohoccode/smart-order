@@ -64,12 +64,6 @@ type OrderRealtimeSource = {
 
 @WebSocketGateway({
   namespace: 'orders',
-  cors: {
-    origin: process.env.FRONTEND_URL?.split(',').map((origin) =>
-      origin.trim(),
-    ) ?? ['http://localhost:3000'],
-    credentials: true,
-  },
 })
 export class OrdersGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

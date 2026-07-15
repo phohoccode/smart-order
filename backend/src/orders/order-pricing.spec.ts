@@ -112,8 +112,8 @@ describe('recalculateOrderTotals', () => {
     });
 
     expect(result.totalAmount).toBe(0);
-    expect(result.subtotalAmount - result.discountAmount + result.deliveryFee).toBe(
-      result.totalAmount,
-    );
+    expect(
+      result.subtotalAmount - result.discountAmount + result.deliveryFee,
+    ).toBe(result.totalAmount);
   });
 });

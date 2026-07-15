@@ -5,6 +5,8 @@ import type { Cart, Category, PaginatedProduct, Product } from './types';
 
 export const CART_SESSION_COOKIE = 'smartorder_cart_session';
 
+export type CartSession = { token: string };
+
 export const emptyCart: Cart = {
   id: null,
   customerId: null,
@@ -35,6 +37,10 @@ async function request<T>(path: string, init?: RequestInit & { includeCartSessio
       ...init?.headers,
     },
   });
+}
+
+export function createCartSession() {
+  return request<CartSession>('/cart/session', { method: 'POST' });
 }
 
 export function getPublicCategories() {
@@ -97,6 +103,5 @@ export function clearCart() {
     includeCartSession: true,
   });
 }
-
 
 

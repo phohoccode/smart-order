@@ -13,6 +13,7 @@ const statuses: OrderStatus[] = [
   "PENDING",
   "CONFIRMED",
   "PREPARING",
+  "READY",
   "DELIVERING",
   "COMPLETED",
   "CANCELLED",
@@ -27,9 +28,15 @@ export function OrderStatusUpdateForm({
   onOptimisticStatusChange?: (status: OrderStatus) => void;
   orderId: string;
 }) {
-  const [selectedStatus, setSelectedStatus] =
-    useState<OrderStatus>(currentStatus);
+  const [statusSelection, setStatusSelection] = useState<{
+    sourceStatus: OrderStatus;
+    value: OrderStatus;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const selectedStatus =
+    statusSelection?.sourceStatus === currentStatus
+      ? statusSelection.value
+      : currentStatus;
 
   function handleSubmit(formData: FormData) {
     const nextStatus = formData.get("status");
@@ -43,7 +50,7 @@ export function OrderStatusUpdateForm({
       const result = await updateOrderStatusAction(orderId, formData);
 
       if (!result.success) {
-        setSelectedStatus(currentStatus);
+        setStatusSelection(null);
         onOptimisticStatusChange?.(currentStatus);
         appToast.error(result.error);
         return;
@@ -62,7 +69,12 @@ export function OrderStatusUpdateForm({
         className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
         disabled={isPending}
         name="status"
-        onChange={(event) => setSelectedStatus(event.target.value as OrderStatus)}
+        onChange={(event) =>
+          setStatusSelection({
+            sourceStatus: currentStatus,
+            value: event.target.value as OrderStatus,
+          })
+        }
         value={selectedStatus}
       >
         {statuses.map((status) => (

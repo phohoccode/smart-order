@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import {
   OrderStatus,
   OrderType,
@@ -20,6 +20,8 @@ import { CreatePosOrderDto } from './dto/create-pos-order.dto';
 
 @Injectable()
 export class StaffPosService {
+  private readonly logger = new Logger(StaffPosService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly settingsService: SettingsService,
@@ -147,7 +149,7 @@ export class StaffPosService {
     const paymentStatus =
       dto.paymentMethod === PaymentMethod.CASH
         ? PaymentStatus.PAID
-        : PaymentStatus.PENDING;
+        : PaymentStatus.UNPAID;
 
     if (
       dto.paymentMethod === PaymentMethod.CASH &&
@@ -243,11 +245,24 @@ export class StaffPosService {
       return created;
     });
 
-    if (dto.paymentMethod === PaymentMethod.QR) {
-      await this.paymentsService.createManualQrPayment(user, order.id);
-    }
-    if (dto.paymentMethod === PaymentMethod.PAYOS) {
-      await this.paymentsService.createPayosPayment(user, order.id);
+    if (
+      dto.paymentMethod === PaymentMethod.QR ||
+      dto.paymentMethod === PaymentMethod.PAYOS
+    ) {
+      try {
+        if (dto.paymentMethod === PaymentMethod.QR) {
+          await this.paymentsService.createManualQrPayment(user, order.id);
+        } else {
+          await this.paymentsService.createPayosPayment(user, order.id);
+        }
+      } catch (error) {
+        await this.markPaymentSetupFailed(order.id, staffId);
+        this.logger.error(
+          `Payment setup failed for committed POS order ${order.id}: ${
+            error instanceof Error ? error.message : 'Unknown provider error'
+          }`,
+        );
+      }
     }
 
     const createdOrder = await this.prisma.order.findUniqueOrThrow({
@@ -278,5 +293,28 @@ export class StaffPosService {
     });
     const entropy = Math.random().toString(36).slice(2, 6).toUpperCase();
     return `SO-${stamp}-${String(count + 1).padStart(4, '0')}-${entropy}`;
+  }
+
+  private async markPaymentSetupFailed(orderId: string, actorId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.order.updateMany({
+        where: { id: orderId, paymentStatus: { not: PaymentStatus.PAID } },
+        data: { paymentStatus: PaymentStatus.FAILED },
+      });
+      const existing = await tx.orderHistory.findFirst({
+        where: { orderId, action: 'PAYMENT_SETUP_FAILED' },
+        select: { id: true },
+      });
+      if (!existing) {
+        await tx.orderHistory.create({
+          data: {
+            orderId,
+            actorId,
+            action: 'PAYMENT_SETUP_FAILED',
+            note: 'Không thể thiết lập thanh toán. Có thể thử lại trên đơn hàng.',
+          },
+        });
+      }
+    });
   }
 }

@@ -20,6 +20,11 @@ type NotificationRecipient = {
   userId: string;
 };
 
+type NotificationWriter = Pick<
+  Prisma.TransactionClient,
+  'notification' | 'user'
+>;
+
 @Injectable()
 export class NotificationsService {
   constructor(
@@ -37,13 +42,20 @@ export class NotificationsService {
       maxLimit: 50,
     });
     const where: Prisma.NotificationWhereInput = {
-      OR: [{ userId: recipient.userId }, { role: recipient.role }],
-      readAt: query.unread === 'true' ? null : undefined,
+      receipts: {
+        some: {
+          userId: recipient.userId,
+          readAt: query.unread === 'true' ? null : undefined,
+        },
+      },
     };
 
     const [items, total, unread] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
         where,
+        include: {
+          receipts: { where: { userId: recipient.userId }, take: 1 },
+        },
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
@@ -51,14 +63,13 @@ export class NotificationsService {
       this.prisma.notification.count({ where }),
       this.prisma.notification.count({
         where: {
-          OR: [{ userId: recipient.userId }, { role: recipient.role }],
-          readAt: null,
+          receipts: { some: { userId: recipient.userId, readAt: null } },
         },
       }),
     ]);
 
     return {
-      items,
+      items: items.map((item) => this.toRecipientItem(item)),
       unread,
       meta: buildPaginationMeta({ page, limit }, total),
     };
@@ -106,23 +117,7 @@ export class NotificationsService {
       );
     }
 
-    if (dto.userId) {
-      const user = await this.prisma.user.findFirst({
-        where: { id: dto.userId, deletedAt: null },
-      });
-      if (!user) throw new NotFoundException('Người nhận không tồn tại.');
-    }
-
-    const notification = await this.prisma.notification.create({
-      data: {
-        userId: dto.userId,
-        role: dto.role,
-        title: dto.title,
-        message: dto.message,
-        type: dto.type ?? 'INFO',
-        linkUrl: dto.linkUrl,
-      },
-    });
+    const notification = await this.createRecord(this.prisma, dto);
     this.notificationsGateway.emitCreated(notification);
     void this.notificationPushService.sendNotification(notification);
     return notification;
@@ -131,6 +126,27 @@ export class NotificationsService {
   emitCreated(notification: Notification) {
     this.notificationsGateway.emitCreated(notification);
     void this.notificationPushService.sendNotification(notification);
+  }
+
+  async createRecord(writer: NotificationWriter, dto: CreateNotificationDto) {
+    const recipientIds = await this.resolveRecipientIds(writer, dto);
+
+    return writer.notification.create({
+      data: {
+        userId: dto.userId,
+        role: dto.role,
+        title: dto.title,
+        message: dto.message,
+        type: dto.type ?? 'INFO',
+        linkUrl: dto.linkUrl,
+        receipts: {
+          createMany: {
+            data: recipientIds.map((userId) => ({ userId })),
+            skipDuplicates: true,
+          },
+        },
+      },
+    });
   }
 
   getPushStatus(userId: string, endpoint?: string) {
@@ -149,23 +165,29 @@ export class NotificationsService {
     const notification = await this.prisma.notification.findFirst({
       where: {
         id,
-        OR: [{ userId: recipient.userId }, { role: recipient.role }],
+        receipts: { some: { userId: recipient.userId } },
       },
     });
     if (!notification) throw new NotFoundException('Thông báo không tồn tại.');
 
-    const updated = await this.prisma.notification.update({
-      where: { id },
-      data: { readAt: notification.readAt ?? new Date() },
+    await this.prisma.notificationReceipt.updateMany({
+      where: { notificationId: id, userId: recipient.userId, readAt: null },
+      data: { readAt: new Date() },
     });
-    this.notificationsGateway.emitRead(updated);
+    const receipt = await this.prisma.notificationReceipt.findUniqueOrThrow({
+      where: {
+        notificationId_userId: { notificationId: id, userId: recipient.userId },
+      },
+    });
+    const updated = { ...notification, readAt: receipt.readAt };
+    this.notificationsGateway.emitRead(recipient.userId, updated);
     return updated;
   }
 
   async markAllRead(recipient: NotificationRecipient) {
-    const result = await this.prisma.notification.updateMany({
+    const result = await this.prisma.notificationReceipt.updateMany({
       where: {
-        OR: [{ userId: recipient.userId }, { role: recipient.role }],
+        userId: recipient.userId,
         readAt: null,
       },
       data: { readAt: new Date() },
@@ -178,5 +200,32 @@ export class NotificationsService {
     };
     this.notificationsGateway.emitReadAll(payload);
     return { updated: result.count };
+  }
+
+  private async resolveRecipientIds(
+    writer: NotificationWriter,
+    dto: CreateNotificationDto,
+  ) {
+    if (dto.userId) {
+      const user = await writer.user.findFirst({
+        where: { id: dto.userId, deletedAt: null, status: 'ACTIVE' },
+        select: { id: true },
+      });
+      if (!user) throw new NotFoundException('Người nhận không tồn tại.');
+      return [user.id];
+    }
+
+    const users = await writer.user.findMany({
+      where: { role: dto.role, deletedAt: null, status: 'ACTIVE' },
+      select: { id: true },
+    });
+    return users.map((user) => user.id);
+  }
+
+  private toRecipientItem<
+    T extends Notification & { receipts: Array<{ readAt: Date | null }> },
+  >(notification: T) {
+    const { receipts, ...item } = notification;
+    return { ...item, readAt: receipts[0]?.readAt ?? null };
   }
 }

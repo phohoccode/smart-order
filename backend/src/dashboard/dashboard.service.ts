@@ -1,15 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RevenueService } from '../revenue/revenue.service';
+import { recognizedRevenueOrderWhere } from '../revenue/revenue-policy';
 import { DashboardOverview } from './dashboard.types';
-
-const revenueOrderWhere = {
-  OR: [
-    { status: OrderStatus.COMPLETED },
-    { paymentStatus: PaymentStatus.PAID },
-  ],
-} satisfies Prisma.OrderWhereInput;
 
 const activeOrderStatuses = [
   OrderStatus.CONFIRMED,
@@ -32,7 +26,7 @@ export class DashboardService {
       createdAt: { gte: today.from, lte: today.to },
     };
     const revenueTodayWhere: Prisma.OrderWhereInput = {
-      AND: [revenueOrderWhere, todayWhere],
+      AND: [recognizedRevenueOrderWhere, todayWhere],
     };
 
     const [

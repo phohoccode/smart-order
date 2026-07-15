@@ -64,14 +64,7 @@ type NotificationRealtimePayloadMap = {
 
 type NotificationRealtimeEvent = keyof NotificationRealtimePayloadMap;
 
-@WebSocketGateway({
-  cors: {
-    origin: process.env.FRONTEND_URL?.split(',').map((origin) =>
-      origin.trim(),
-    ) ?? ['http://localhost:3000'],
-    credentials: true,
-  },
-})
+@WebSocketGateway()
 export class NotificationsGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
@@ -130,14 +123,15 @@ export class NotificationsGateway
     this.emitToRooms('notification.deleted', { id: notification.id }, rooms);
   }
 
-  emitRead(notification: Notification) {
-    this.emitToNotificationRooms('notification.read', notification);
+  emitRead(userId: string, notification: Notification) {
+    this.server
+      .to(this.getUserRoom(userId))
+      .emit('notification.read', notification);
   }
 
   emitReadAll(payload: NotificationReadAllPayload) {
     this.server
       .to(this.getUserRoom(payload.userId))
-      .to(this.getRoleRoom(payload.role))
       .emit('notification.readAll', payload);
   }
 

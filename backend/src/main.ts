@@ -9,12 +9,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { ConfiguredSocketIoAdapter } from './common/adapters/configured-socket-io.adapter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
   const isProduction = configService.get<string>('NODE_ENV') === 'production';
   const frontendUrls = getAllowedOrigins(configService);
+  app.useWebSocketAdapter(new ConfiguredSocketIoAdapter(app, frontendUrls));
   const expressApp = app.getHttpAdapter().getInstance() as {
     disable?: (setting: string) => void;
   };

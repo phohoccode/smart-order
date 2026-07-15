@@ -5,7 +5,7 @@ Branch: `improve/codemarket-stability`
 Commit nền: `505507c`  
 Phạm vi: toàn bộ `backend`, `frontend`, Prisma schema/migrations, API contract, tích hợp PayOS/R2/SMTP/Web Push/Socket.IO và cấu hình triển khai.
 
-> Audit này chỉ đọc source và chạy kiểm tra không phá huỷ. Không sửa business logic, không chạy migration/seed/reset, không xoá dữ liệu và không dùng `eslint --fix`. File này là thay đổi duy nhất được tạo trong đợt audit.
+> Phần audit ban đầu chỉ đọc source và chạy kiểm tra không phá huỷ. Ngày 2026-07-15, các remediation P0/P1 được triển khai tiếp trên source. Migration và E2E chỉ chạy trên MariaDB Docker disposable `smartorder_test`; không chạy migrate/seed/reset trên database phát triển hoặc production. Không dùng `eslint --fix`.
 
 # 1. Tóm tắt dự án
 
@@ -20,7 +20,7 @@ Phạm vi: toàn bộ `backend`, `frontend`, Prisma schema/migrations, API contr
 | Frontend state/cache | Server Components, Server Actions, local state và Context; không có React Query/Redux/Zustand |
 | API contract | Global `ResponseInterceptor`; frontend unwrap tập trung tại `frontend/src/lib/api.ts` |
 | Authentication | Access JWT ngắn hạn, refresh token được hash/rotate/revoke, NextAuth JWT session |
-| Authorization | `JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`; một số payment endpoint còn thiếu permission check |
+| Authorization | `JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`; cash/manual payment confirmation yêu cầu permission nghiệp vụ |
 | Payment | Cash, QR thủ công VietQR, PayOS link/webhook |
 | Realtime | Ba gateway: Orders, Payments, Notifications; room theo user/role/order |
 | Web Push | Service worker `frontend/public/sw.js`, VAPID, subscription lưu DB |
@@ -66,7 +66,7 @@ Next.js page/component
 - Global exception filter không trả stack trace/Prisma detail cho client.
 - Tiền dùng Prisma `Decimal`; tổng đơn được tính lại ở backend từ giá sản phẩm trong DB.
 - Trừ tồn kho nằm trong transaction và dùng `updateMany(... stock >= quantity)` để tránh tồn kho âm.
-- PayOS webhook xác minh chữ ký, đối chiếu amount và xử lý webhook lặp tuần tự.
+- PayOS webhook xác minh chữ ký, đối chiếu amount và claim trạng thái có điều kiện để chống side effect lặp đồng thời.
 - Socket xác minh JWT, jti thu hồi, user active và quyền join order room.
 - Upload kiểm tra size, MIME, extension, tên file và magic signature.
 - VAPID private key không được trả về frontend; subscription 404/410 được xoá.
@@ -76,20 +76,38 @@ Next.js page/component
 
 | Hạng mục | Command | Kết quả | Ghi chú |
 | --- | --- | --- | --- |
-| Backend build | `cd backend; npm run build` | PASS | Exit 0, khoảng 82 giây |
+| Backend build | `cd backend; npm run build` | PASS | Xác minh lại sau remediation P1, exit 0 |
 | Backend lint read-only | `npx eslint "{src,apps,libs,test}/**/*.ts"` | PASS | Không dùng script `npm run lint` vì script có `--fix` |
-| Backend unit test | `npm test -- --runInBand` | PASS | 1 suite, 2 test; chỉ test AppController |
-| Backend E2E | `npm run test:e2e -- --runInBand` | FAIL | 8 pass, 7 fail, tổng 15; xem AUD-009 |
-| Prisma validate | `npx prisma validate` | PASS | Không chạy migrate/seed/reset |
+| Backend unit test | `npm test -- --runInBand` | PASS | 12 suite, 36 test |
+| Backend E2E | `TEST_DATABASE_URL=... npm run test:e2e -- --runInBand` | PASS | 1 suite, 17 test; DB test riêng, provider ngoài được mock |
+| Prisma validate | `npx prisma validate` | PASS | Schema hợp lệ sau hai migration P1 |
 | Prisma generate | `npx prisma generate` | PASS | Chỉ sinh client trong dependency output |
-| Prisma format | Không chạy | Chưa thể kết luận | Lệnh format có thể sửa file; không có check-only script trong dự án |
+| Prisma format | `npx prisma format` | PASS | Schema được chuẩn hoá định dạng |
 | Frontend lint | `cd frontend; npm run lint` | PASS | Exit 0 |
 | Frontend production build | `npm run build` | PASS | 61 route build thành công |
 | Frontend unit/component/E2E | Không có script/test | MISSING | Không có test frontend trong repository |
 | Backend dependency audit | `npm audit --omit=dev` | WARN | 3 moderate, không có high/critical |
 | Frontend dependency audit | `npm audit --omit=dev` | WARN | 4 moderate, không có high/critical |
 
-E2E thủ công trên browser chưa được thực hiện vì test hiện không có database/SMTP cô lập. Chạy các flow ghi dữ liệu tiếp sẽ có nguy cơ làm thay đổi database đang cấu hình. Vì vậy các luồng UI end-to-end được đánh dấu **Chưa thể kết luận**, không được suy diễn từ build pass.
+E2E backend tự động đã chạy trên database Docker riêng và không gọi SMTP/Push/PayOS/R2 thật. E2E browser trên các thiết bị và provider sandbox thật vẫn chưa được thực hiện, nên các dòng UI/provider trong checklist cuối báo cáo vẫn là **Chưa thể kết luận**.
+
+## 2.1 Kết quả remediation P1
+
+| ID | Trạng thái | Thay đổi chính | Bằng chứng |
+| --- | --- | --- | --- |
+| AUD-005 | PASS | POS tạo đơn QR/PayOS ở `UNPAID`, payment service claim sang `PENDING`; provider lỗi trả lại order đã commit ở `FAILED` và ghi history idempotent thay vì làm client tưởng toàn bộ request rollback | `staff-pos.service.spec.ts`; E2E POS cash/QR |
+| AUD-006 | PASS | Claim lượt promotion bằng `updateMany` có điều kiện `usedCount < usageLimit` trong transaction order | `order-promotion.spec.ts`: 1/10 request lấy được lượt cuối |
+| AUD-007 | PASS | Thêm `NotificationReceipt` theo từng user, fan-out role notification khi tạo, read/read-all và socket chỉ cập nhật room user | `notifications.service.spec.ts`; migration backfill receipt |
+| AUD-008 | PASS | Dashboard và Revenue dùng cùng predicate: payment `PAID`, order không `CANCELLED`; tử số và mẫu số average cùng tập dữ liệu | `revenue-policy.spec.ts` |
+| AUD-009 | PASS | E2E bắt buộc `TEST_DATABASE_URL` có tên chứa `test`, không fallback `.env`, mock Mail/Push/provider, cập nhật API contract và dùng một app lifecycle | 17/17 E2E pass trên MariaDB Docker disposable |
+| AUD-010 | PASS | Socket CORS được cấu hình bằng `ConfigService` sau bootstrap qua `ConfiguredSocketIoAdapter`; gateway không đọc env ở decorator | Backend build + environment unit test |
+| AUD-011 | PASS | Startup validation cho core env, secret production và nhóm PayOS/R2/SMTP/VAPID; test mode không nạp `.env` development | `environment.spec.ts` |
+| AUD-012 | PASS | Cash/manual confirmation yêu cầu ADMIN/STAFF và một trong `orders:manage`, `pos:use` | `permissions.guard.spec.ts`; E2E staff thiếu quyền trả 403 |
+| AUD-013 | PASS | Bổ sung `READY`; select dùng state override neo theo prop nên realtime prop mới luôn thắng mà không cần effect/setState | Frontend lint + production build |
+| AUD-014 | PASS | Backend phát token cart opaque có HMAC, chỉ lưu SHA-256, unique DB constraint; frontend không tự sinh session ID | `cart-session.service.spec.ts`; E2E hai guest session độc lập và token giả trả 400 |
+| AUD-015 | PASS | PayOS webhook claim order/payment bằng conditional update; chỉ request transition thành công mới log, gửi mail và emit realtime | `payments.service.spec.ts`: hai webhook đồng thời chỉ có một side effect |
+
+E2E P1 đồng thời phát hiện và sửa hai contract lỗi: detail order có trường `items` từng bị `ResponseInterceptor` hiểu nhầm là pagination, và enum snapshot promotion trong migration P0 dùng `AMOUNT` thay vì `FIXED_AMOUNT`. Hai lỗi có test hồi quy/migration bổ sung và toàn bộ E2E đã chạy lại sau sửa.
 
 # 3. Danh sách lỗi
 
@@ -349,15 +367,17 @@ Coverage hiện tại: chỉ 2 unit test backend và 15 E2E monolithic đang fai
 
 ## P1 - phải hoàn tất trước staging sign-off
 
-1. AUD-005/AUD-015: orchestration POS/PayOS và webhook concurrency.
-2. AUD-006: promotion limit atomic.
-3. AUD-007: notification recipient/read receipt.
-4. AUD-008: định nghĩa revenue/payment ledger.
-5. AUD-009: test environment isolated và cập nhật E2E contract.
-6. AUD-010/AUD-011: production config validation/socket CORS.
-7. AUD-012: payment permission guard.
-8. AUD-013: READY + realtime state sync.
-9. AUD-014: guest cart session ownership/uniqueness.
+1. [x] AUD-005/AUD-015: orchestration POS/PayOS và webhook concurrency.
+2. [x] AUD-006: promotion limit atomic.
+3. [x] AUD-007: notification recipient/read receipt.
+4. [x] AUD-008: định nghĩa revenue/payment ledger.
+5. [x] AUD-009: test environment isolated và cập nhật E2E contract.
+6. [x] AUD-010/AUD-011: production config validation/socket CORS.
+7. [x] AUD-012: payment permission guard.
+8. [x] AUD-013: READY + realtime state sync.
+9. [x] AUD-014: guest cart session ownership/uniqueness.
+
+**P1 gate:** PASS. Chưa triển khai bất kỳ hạng mục P2 nào trong đợt remediation này.
 
 ## P2
 
@@ -367,30 +387,30 @@ Coverage hiện tại: chỉ 2 unit test backend và 15 E2E monolithic đang fai
 
 - Tách lint/fix, Node 22 roadmap, shared socket connection và bổ sung deployment/CI documentation.
 
-# 13. Đánh giá production readiness
+# 13. Đánh giá production readiness sau remediation P1
 
 | Tiêu chí | Điểm /10 | Nhận xét |
 | --- | ---: | --- |
 | Build | 9.0 | Cả hai production build pass |
 | Type safety | 8.0 | Lint/build tốt; không thấy `any`/ts-ignore trong app source |
-| Business logic | 5.0 | Order/payment cancellation và idempotency còn lỗi nghiêm trọng |
-| Database integrity | 5.0 | Stock transaction tốt nhưng thiếu nhiều concurrency invariant |
+| Business logic | 7.0 | P0/P1 order/payment/promotion invariant đã có conditional write và test concurrency; refund workflow đầy đủ vẫn chưa có |
+| Database integrity | 7.0 | Có idempotency/receipt/cart unique migration; các race P2 về address/default vẫn còn |
 | Authentication | 8.0 | JWT/refresh/reset tốt; Google-provider edge case còn tồn tại |
-| Authorization | 7.0 | Guard rộng, payment permission còn thiếu |
-| Security | 6.5 | Nền tảng khá tốt; cart capability, push URL, email HTML và config cần xử lý |
-| Payment | 4.5 | PayOS verify tốt nhưng payment race/refund/POS orchestration chưa an toàn |
-| Notifications | 5.5 | Push/socket tốt, role read state sai mô hình |
+| Authorization | 8.0 | Payment confirmation đã có permission guard; permission matrix các module khác vẫn cần regression UI |
+| Security | 7.0 | Guest cart dùng token ký và startup config fail-fast; push URL/email HTML P2 vẫn còn |
+| Payment | 7.0 | Payment/POS/webhook race P0/P1 đã có conditional transition; refund/reconciliation production vẫn cần hoàn thiện |
+| Notifications | 7.5 | Read receipt theo user và socket user room đã tách; scale/distributed socket chưa được kiểm thử |
 | AI | 7.0 | Rule-based an toàn hơn LLM; privacy retention chưa có |
 | Error handling | 8.0 | Global filter/timeout tốt; provider/test isolation còn yếu |
 | Frontend UX | 7.0 | Build tốt, nhiều shared state; status select và thiếu test runtime |
 | Performance | 6.0 | Pagination phổ biến; report/cache/socket còn vấn đề scale |
-| Test coverage | 2.0 | 2 unit test, E2E 7 fail, không có frontend test |
-| Deployment readiness | 3.0 | Không CI/deploy artifact, không env schema, E2E chưa cô lập |
+| Test coverage | 6.0 | 36 unit + 17 backend E2E pass; vẫn chưa có frontend test/browser E2E |
+| Deployment readiness | 5.0 | Có env validation và DB test disposable; vẫn không có CI/deploy artifact |
 
-**Điểm tổng hợp:** 5.8/10.  
-**Kết luận:** **Hoạt động nhưng chưa nên production**.
+**Điểm tổng hợp sau P1:** 6.9/10.
+**Kết luận:** **P1 gate đã pass, nhưng chưa nên production**.
 
-Build thành công cho thấy source có thể compile, không chứng minh các invariant tài chính và concurrent request đúng. Bốn lỗi P0 phải được xử lý độc lập, có migration/constraint plan nếu cần và có test concurrency trước khi cho phép thanh toán thật. Sau đó mới xử lý P1, dựng môi trường test disposable và chạy lại toàn bộ customer/admin/staff E2E.
+Các invariant P0/P1 hiện có unit/E2E và migration trên database disposable. Production sign-off vẫn cần xử lý P2 phù hợp, CI/deploy artifact, browser E2E và kiểm thử PayOS/SMTP/R2/Web Push trong sandbox hoặc staging thật.
 
 # 14. Checklist E2E thủ công còn chờ môi trường cô lập
 

@@ -100,6 +100,7 @@ model User {
   carts                Cart[]
   favorites            Favorite[]
   notifications        Notification[]
+  notificationReceipts NotificationReceipt[]
   pushSubscriptions    PushSubscription[]
   auditLogs            AuditLog[]
   userPermissions      UserPermission[]
@@ -356,6 +357,8 @@ model Notification {
   linkUrl String?
   readAt  DateTime?
 
+  receipts NotificationReceipt[]
+
   createdAt DateTime @default(now())
 
   @@index([userId])
@@ -363,6 +366,23 @@ model Notification {
   @@index([readAt])
   @@index([createdAt])
   @@map("notifications")
+}
+
+model NotificationReceipt {
+  id             String       @id @default(cuid())
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  notificationId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  readAt         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([notificationId, userId])
+  @@index([userId, readAt])
+  @@index([notificationId])
+  @@map("notification_receipts")
 }
 
 model PushSubscription {
@@ -405,7 +425,7 @@ model Cart {
   id         String  @id @default(cuid())
   customer   User?   @relation(fields: [customerId], references: [id])
   customerId String?
-  sessionId  String?
+  sessionId  String? @unique @db.VarChar(64)
 
   items CartItem[]
 
@@ -413,7 +433,6 @@ model Cart {
   updatedAt DateTime @updatedAt
 
   @@index([customerId])
-  @@index([sessionId])
   @@map("carts")
 }
 

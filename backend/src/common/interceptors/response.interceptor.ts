@@ -51,7 +51,10 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse> {
     return next.handle().pipe(
       map((data) => {
         const normalizedData = this.withPaginationFlags(data);
-        const paginatedItems = this.extractPaginationItems(normalizedData);
+        const meta = this.extractPaginationMeta(normalizedData);
+        const paginatedItems = meta
+          ? this.extractPaginationItems(normalizedData)
+          : undefined;
         const response: ApiResponse = {
           success: true,
           message: this.resolveMessage(request.method, normalizedData),
@@ -59,13 +62,11 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse> {
           timestamp: new Date().toISOString(),
           path: request.originalUrl || request.url,
         };
-        const meta = this.extractPaginationMeta(normalizedData);
-
         if (meta) {
           response.meta = meta;
         }
 
-        const extras = this.extractPaginationExtras(normalizedData);
+        const extras = meta ? this.extractPaginationExtras(normalizedData) : {};
         for (const [key, value] of Object.entries(extras)) {
           response[key] = this.sanitize(value);
         }
@@ -129,11 +130,8 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse> {
     }
 
     const totalItems = meta.totalItems ?? meta.total ?? 0;
-    const extras = this.extractPaginationExtras(data);
-
     return {
       ...meta,
-      ...extras,
       total: meta.total ?? totalItems,
       totalItems,
       hasNext: meta.hasNext ?? meta.page < meta.totalPages,
