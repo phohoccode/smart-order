@@ -18,9 +18,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 }
 
-export function createOrder(data: unknown) {
+export function createOrder(data: unknown, idempotencyKey: string) {
   return request<Order>("/orders", {
     method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify(data),
   });
 }

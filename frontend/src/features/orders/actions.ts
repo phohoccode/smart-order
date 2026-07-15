@@ -40,12 +40,16 @@ export async function createOrderAction(
       (formData.get("paymentMethod")?.toString() as
         | PaymentMethod
         | undefined) ?? "CASH";
-    const order = await createOrder({
-      deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
-      note: optionalString(formData.get("note")),
-      paymentMethod: requestedPaymentMethod,
-      promotionCode: optionalString(formData.get("promotionCode")),
-    });
+    const idempotencyKey = formData.get("idempotencyKey")?.toString() ?? "";
+    const order = await createOrder(
+      {
+        deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
+        note: optionalString(formData.get("note")),
+        paymentMethod: requestedPaymentMethod,
+        promotionCode: optionalString(formData.get("promotionCode")),
+      },
+      idempotencyKey,
+    );
     const paymentMethod = order.paymentMethod ?? requestedPaymentMethod;
     const redirectTo =
       paymentMethod === "CASH"

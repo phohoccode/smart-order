@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { randomUUID } from "node:crypto";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import {
@@ -48,6 +49,7 @@ export default async function CheckoutPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireCustomerSession("/checkout");
+  const idempotencyKey = randomUUID();
   const params = await searchParams;
   const [cart, addresses, settings] = await Promise.all([
     getCart(),
@@ -161,7 +163,10 @@ export default async function CheckoutPage({
           Cửa hàng hiện đang tạm tắt giao hàng.
         </div>
       ) : null}
-      <CheckoutOrderForm action={createOrderAction}>
+      <CheckoutOrderForm
+        action={createOrderAction}
+        idempotencyKey={idempotencyKey}
+      >
         {!cart.items.length ? (
           <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
             Giỏ hàng đang trống.{" "}

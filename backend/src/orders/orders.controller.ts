@@ -1,7 +1,9 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -18,6 +20,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { isUUID } from 'class-validator';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -47,8 +50,18 @@ export class OrdersController {
     description: 'Giỏ hàng, địa chỉ hoặc thanh toán không hợp lệ.',
   })
   @Roles(UserRole.CUSTOMER)
-  create(@CurrentUser() user: AuthUser, @Body() dto: CreateOrderDto) {
-    return this.ordersService.create(user.id, dto);
+  create(
+    @CurrentUser() user: AuthUser,
+    @Headers('idempotency-key') rawIdempotencyKey: string | undefined,
+    @Body() dto: CreateOrderDto,
+  ) {
+    const idempotencyKey = rawIdempotencyKey?.trim();
+    if (!idempotencyKey || !isUUID(idempotencyKey, '4')) {
+      throw new BadRequestException(
+        'Idempotency-Key phải là UUID v4 hợp lệ.',
+      );
+    }
+    return this.ordersService.create(user.id, dto, idempotencyKey);
   }
 
   @Get('my')
