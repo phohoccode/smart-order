@@ -383,6 +383,15 @@ export function isApiRequestError(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError;
 }
 
+export function getApiErrorCode(error: unknown) {
+  if (!(error instanceof ApiRequestError)) return null;
+  const payload = error.payload;
+  if (!payload || typeof payload !== "object") return null;
+
+  const errorCode = (payload as { errorCode?: unknown }).errorCode;
+  return typeof errorCode === "string" ? errorCode : null;
+}
+
 export function isUnauthorizedApiError(error: unknown) {
   return error instanceof ApiRequestError && error.status === 401;
 }

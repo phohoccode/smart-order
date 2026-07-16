@@ -3,9 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect } from "react";
+import { syncAuthenticatedCartAction } from "@/features/shop/actions";
 import { getCartUpdatedEventDetail } from "@/features/shop/cart-count";
-import { getCartClient } from "@/features/shop/client-api";
 import type { Cart } from "@/features/shop/types";
+import { notifyAuthExpiredIfNeeded } from "@/lib/api-error";
+import { appToast } from "@/lib/toast";
 
 function emitCartUpdated(cart: Cart) {
   window.dispatchEvent(
@@ -35,19 +37,24 @@ export function CustomerCartSync() {
 
     if (!accessToken) return;
 
-    const controller = new AbortController();
+    let active = true;
 
-    void getCartClient({ accessToken, signal: controller.signal })
-      .then((cart) => {
-        if (cart) emitCartUpdated(cart);
-      })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-      });
+    void syncAuthenticatedCartAction().then((result) => {
+      if (!active) return;
 
-    return () => controller.abort();
+      if (result.success) {
+        if (result.data) emitCartUpdated(result.data);
+        return;
+      }
+
+      if (!notifyAuthExpiredIfNeeded(result.statusCode, result.message)) {
+        appToast.error(result.message);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [accessToken, pathname, role, status]);
 
   return null;

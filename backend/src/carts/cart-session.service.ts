@@ -9,6 +9,11 @@ import {
 
 const CART_SESSION_VERSION = 'v1';
 
+export const CART_SESSION_ERROR_CODE = {
+  INVALID: 'CART_SESSION_INVALID',
+  REQUIRED: 'CART_SESSION_REQUIRED',
+} as const;
+
 @Injectable()
 export class CartSessionService {
   constructor(private readonly config: ConfigService) {}
@@ -22,7 +27,10 @@ export class CartSessionService {
   verifyAndHash(token: string | undefined) {
     const normalized = token?.trim();
     if (!normalized) {
-      throw new BadRequestException('Cart session is required.');
+      throw new BadRequestException({
+        errorCode: CART_SESSION_ERROR_CODE.REQUIRED,
+        message: 'Cart session is required.',
+      });
     }
 
     const [version, identifier, signature, extra] = normalized.split('.');
@@ -32,7 +40,7 @@ export class CartSessionService {
       !signature ||
       extra !== undefined
     ) {
-      throw new BadRequestException('Cart session is invalid or expired.');
+      throw this.invalidSessionException();
     }
 
     const expected = this.sign(identifier);
@@ -42,7 +50,7 @@ export class CartSessionService {
       actualBuffer.length !== expectedBuffer.length ||
       !timingSafeEqual(actualBuffer, expectedBuffer)
     ) {
-      throw new BadRequestException('Cart session is invalid or expired.');
+      throw this.invalidSessionException();
     }
 
     return createHash('sha256').update(normalized).digest('hex');
@@ -55,5 +63,12 @@ export class CartSessionService {
     )
       .update(`${CART_SESSION_VERSION}.${identifier}`)
       .digest('base64url');
+  }
+
+  private invalidSessionException() {
+    return new BadRequestException({
+      errorCode: CART_SESSION_ERROR_CODE.INVALID,
+      message: 'Cart session is invalid or expired.',
+    });
   }
 }

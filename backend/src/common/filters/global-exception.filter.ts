@@ -55,7 +55,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const body: ErrorResponse = {
       success: false,
       message,
-      errorCode: prismaError?.errorCode ?? this.resolveErrorCode(statusCode),
+      errorCode:
+        prismaError?.errorCode ??
+        this.resolvePayloadErrorCode(payload) ??
+        this.resolveErrorCode(statusCode),
       errors,
       statusCode,
       timestamp: new Date().toISOString(),
@@ -110,6 +113,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           ? 'INTERNAL_SERVER_ERROR'
           : 'HTTP_ERROR';
     }
+  }
+
+  private resolvePayloadErrorCode(payload: unknown) {
+    if (!payload || typeof payload !== 'object') return null;
+
+    const errorCode = (payload as { errorCode?: unknown }).errorCode;
+    return typeof errorCode === 'string' && errorCode.trim()
+      ? errorCode.trim()
+      : null;
   }
 
   private resolveDefaultMessage(statusCode: number) {

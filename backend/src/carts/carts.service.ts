@@ -157,31 +157,37 @@ export class CartsService {
   }
 
   private async mergeSessionCart(sessionId: string, targetCartId: string) {
-    const sessionCart = await this.prisma.cart.findUnique({
-      where: { sessionId, customerId: null },
-      include: { items: true },
-    });
-
-    if (!sessionCart || sessionCart.id === targetCartId) return;
-
-    for (const item of sessionCart.items) {
-      const existing = await this.prisma.cartItem.findUnique({
-        where: {
-          cartId_productId: { cartId: targetCartId, productId: item.productId },
-        },
+    await this.prisma.$transaction(async (transaction) => {
+      const sessionCart = await transaction.cart.findUnique({
+        where: { sessionId, customerId: null },
+        include: { items: true },
       });
 
-      if (existing) {
-        await this.prisma.cartItem.update({
-          where: { id: existing.id },
-          data: {
-            quantity: existing.quantity + item.quantity,
+      if (!sessionCart || sessionCart.id === targetCartId) return;
+
+      const claimed = await transaction.cart.updateMany({
+        where: {
+          id: sessionCart.id,
+          sessionId,
+          customerId: null,
+        },
+        data: { sessionId: null },
+      });
+      if (claimed.count === 0) return;
+
+      for (const item of sessionCart.items) {
+        await transaction.cartItem.upsert({
+          where: {
+            cartId_productId: {
+              cartId: targetCartId,
+              productId: item.productId,
+            },
+          },
+          update: {
+            quantity: { increment: item.quantity },
             price: item.price,
           },
-        });
-      } else {
-        await this.prisma.cartItem.create({
-          data: {
+          create: {
             cartId: targetCartId,
             productId: item.productId,
             quantity: item.quantity,
@@ -189,12 +195,12 @@ export class CartsService {
           },
         });
       }
-    }
 
-    await this.prisma.cartItem.deleteMany({
-      where: { cartId: sessionCart.id },
+      await transaction.cartItem.deleteMany({
+        where: { cartId: sessionCart.id },
+      });
+      await transaction.cart.delete({ where: { id: sessionCart.id } });
     });
-    await this.prisma.cart.delete({ where: { id: sessionCart.id } });
   }
 
   private isUniqueConstraintError(error: unknown) {

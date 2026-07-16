@@ -171,10 +171,16 @@ describe('AppController (e2e)', () => {
       responseData<{ id: string }>(firstCartResponse).id,
     );
 
-    await request(app.getHttpServer())
+    const invalidSessionResponse = await request(app.getHttpServer())
       .get('/cart')
       .set('x-cart-session-id', 'v1.client-controlled.invalid')
       .expect(400);
+
+    expect(invalidSessionResponse.body).toMatchObject({
+      errorCode: 'CART_SESSION_INVALID',
+      message: 'Cart session is invalid or expired.',
+      statusCode: 400,
+    });
   });
 
   it('/auth/login and /auth/me', async () => {
@@ -610,6 +616,52 @@ describe('AppController (e2e)', () => {
     await request(app.getHttpServer())
       .delete('/cart/clear')
       .set('x-cart-session-id', sessionId)
+      .expect(200);
+
+    const customerLoginResponse = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ identifier: 'customer@example.com', password: '123456' })
+      .expect(201);
+    const customerToken = responseData(customerLoginResponse).accessToken;
+    await request(app.getHttpServer())
+      .delete('/cart/clear')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .expect(200);
+
+    const mergeSessionResponse = await request(app.getHttpServer())
+      .post('/cart/session')
+      .expect(201);
+    const mergeSessionId = responseData<{ token: string }>(
+      mergeSessionResponse,
+    ).token;
+    await request(app.getHttpServer())
+      .post('/cart/items')
+      .set('x-cart-session-id', mergeSessionId)
+      .send({ productId: product.id, quantity: 2 })
+      .expect(201);
+
+    const mergedResponses = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        request(app.getHttpServer())
+          .get('/cart')
+          .set('Authorization', `Bearer ${customerToken}`)
+          .set('x-cart-session-id', mergeSessionId)
+          .expect(200),
+      ),
+    );
+    for (const response of mergedResponses) {
+      const mergedCart = responseData(response);
+      expect(mergedCart.itemCount).toBe(2);
+      expect(mergedCart.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ productId: product.id, quantity: 2 }),
+        ]),
+      );
+    }
+
+    await request(app.getHttpServer())
+      .delete('/cart/clear')
+      .set('Authorization', `Bearer ${customerToken}`)
       .expect(200);
 
     await request(app.getHttpServer())

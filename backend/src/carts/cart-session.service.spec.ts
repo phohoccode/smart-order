@@ -16,8 +16,16 @@ describe('CartSessionService', () => {
   });
 
   it('rejects a client-forged session identifier', () => {
-    expect(() => service.verifyAndHash('v1.client-controlled.invalid')).toThrow(
-      BadRequestException,
-    );
+    expect.assertions(2);
+
+    try {
+      service.verifyAndHash('v1.client-controlled.invalid');
+    } catch (error) {
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).getResponse()).toEqual({
+        errorCode: 'CART_SESSION_INVALID',
+        message: 'Cart session is invalid or expired.',
+      });
+    }
   });
 });
