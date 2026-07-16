@@ -15,6 +15,8 @@ export type AuditLog = {
   oldValue: unknown;
   newValue: unknown;
   ipAddress: string | null;
+  userAgent: string | null;
+  changedFields: string[] | null;
   createdAt: string;
 };
 
@@ -34,4 +36,3 @@ export type AuditLogQuery = {
   page?: string;
   limit?: string;
 };
-

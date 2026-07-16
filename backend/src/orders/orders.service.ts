@@ -234,9 +234,10 @@ export class OrdersService {
         `Giá trị đơn hàng tối thiểu là ${settings.minimumOrderValue.toLocaleString('vi-VN')} VND.`,
       );
     }
-    const zoneDeliveryFee = Number(address.deliveryZone.deliveryFee);
     const configuredDeliveryFee =
-      zoneDeliveryFee > 0 ? zoneDeliveryFee : settings.defaultDeliveryFee;
+      address.deliveryZone.deliveryFee === null
+        ? settings.defaultDeliveryFee
+        : Number(address.deliveryZone.deliveryFee);
     const deliveryFee =
       settings.freeDeliveryThreshold > 0 &&
       subtotal >= settings.freeDeliveryThreshold
@@ -544,7 +545,6 @@ export class OrdersService {
       );
     }
     this.ordersGateway.emitUpdated(updatedOrder);
-    this.ordersGateway.emitStatusChanged(updatedOrder);
     return updatedOrder;
   }
 
@@ -649,7 +649,6 @@ export class OrdersService {
       cancelledOrder.orderCode,
     );
     this.ordersGateway.emitUpdated(cancelledOrder);
-    this.ordersGateway.emitStatusChanged(cancelledOrder);
     return cancelledOrder;
   }
 

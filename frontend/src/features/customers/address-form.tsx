@@ -212,7 +212,10 @@ export function AddressForm({
           <option value="">Chọn khu vực giao hàng</option>
           {safeZones.map((zone) => (
             <option key={zone.id} value={zone.id}>
-              {zone.name} - {Number(zone.deliveryFee).toLocaleString()} VND
+              {zone.name}
+              {zone.deliveryFee === null
+                ? " - Phí theo cài đặt"
+                : ` - ${Number(zone.deliveryFee).toLocaleString()} VND`}
             </option>
           ))}
         </select>

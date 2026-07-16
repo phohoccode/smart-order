@@ -87,7 +87,7 @@ export async function createDeliveryZoneAction(
     await createDeliveryZone({
       name: formData.get("name")?.toString() ?? "",
       description: optionalString(formData.get("description")),
-      deliveryFee: Number(formData.get("deliveryFee") ?? 0),
+      deliveryFee: nullableNumber(formData.get("deliveryFee")),
       isActive: checkbox(formData.get("isActive")),
       centerAddress: nullableString(formData.get("centerAddress")),
       latitude: nullableNumber(formData.get("latitude")),
@@ -112,7 +112,7 @@ export async function updateDeliveryZoneAction(
     await updateDeliveryZone(id, {
       name: formData.get("name")?.toString() ?? "",
       description: optionalString(formData.get("description")),
-      deliveryFee: Number(formData.get("deliveryFee") ?? 0),
+      deliveryFee: nullableNumber(formData.get("deliveryFee")),
       isActive: checkbox(formData.get("isActive")),
       centerAddress: nullableString(formData.get("centerAddress")),
       latitude: nullableNumber(formData.get("latitude")),

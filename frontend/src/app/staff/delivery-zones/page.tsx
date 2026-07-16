@@ -49,7 +49,9 @@ export default async function StaffDeliveryZonesPage({
                 </StatusBadge>
               </div>
               <div className="mt-3 text-sm font-medium text-primary">
-                Phí {formatCurrency(zone.deliveryFee)}
+                {zone.deliveryFee === null
+                  ? "Phí theo cài đặt mặc định"
+                  : `Phí ${formatCurrency(zone.deliveryFee)}`}
               </div>
             </div>
           ))}

@@ -63,7 +63,7 @@ export default async function AdminCustomerPage({
                 <div>{customer.phone ?? "Không có số điện thoại"}</div>
               </td>
               <td className="px-4 py-3">
-                {customer.customerProfile?.totalOrder ??
+                {customer.customerProfile?.totalOrders ??
                   customer._count?.orders ??
                   0}
               </td>

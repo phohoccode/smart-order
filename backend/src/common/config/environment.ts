@@ -1,7 +1,13 @@
 import { join } from 'node:path';
 
 const REQUIRED_PRODUCTION_GROUPS = {
-  PayOS: ['PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY'],
+  PayOS: [
+    'PAYOS_CLIENT_ID',
+    'PAYOS_API_KEY',
+    'PAYOS_CHECKSUM_KEY',
+    'PAYOS_RETURN_URL',
+    'PAYOS_CANCEL_URL',
+  ],
   R2: [
     'R2_ACCOUNT_ID',
     'R2_ACCESS_KEY_ID',
@@ -45,6 +51,8 @@ export function validateEnvironment(
   validatePositiveInteger(config, 'PORT');
   validatePositiveInteger(config, 'SMTP_PORT');
   validatePositiveInteger(config, 'PAYOS_PAYMENT_EXPIRES_IN_MINUTES');
+  validateUrl(config, 'PAYOS_RETURN_URL', ['http:', 'https:']);
+  validateUrl(config, 'PAYOS_CANCEL_URL', ['http:', 'https:']);
 
   if (environment === 'production') {
     requireValues(config, ['FRONTEND_URL', 'CART_SESSION_SECRET']);

@@ -157,7 +157,6 @@ export class AuthService {
         email,
         deletedAt: null,
         status: UserStatus.ACTIVE,
-        provider: AuthProvider.LOCAL,
         passwordHash: { not: null },
       },
     });
@@ -239,7 +238,6 @@ export class AuthService {
         where: { id: resetToken.userId },
         data: {
           passwordHash: await bcrypt.hash(dto.password, 10),
-          provider: AuthProvider.LOCAL,
         },
       }),
       this.prisma.passwordResetToken.updateMany({
@@ -271,7 +269,7 @@ export class AuthService {
       },
     });
 
-    if (!user || !user.passwordHash || user.provider !== AuthProvider.LOCAL) {
+    if (!user || !user.passwordHash) {
       throw new BadRequestException(
         'Tài khoản này không thể đổi mật khẩu bằng phương thức này.',
       );
@@ -340,9 +338,10 @@ export class AuthService {
             passwordChanged: true,
             revokedCurrentAccessToken: shouldRevokeCurrentAccessToken,
             revokedRefreshTokenCount: revokedRefreshTokens.count,
-            userAgent: meta.userAgent ?? null,
           },
           ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent?.slice(0, 512),
+          changedFields: ['passwordChanged'],
         },
       });
     });
@@ -640,7 +639,6 @@ export class AuthService {
       return this.prisma.user.update({
         where: { id: userByEmail.id },
         data: {
-          provider: AuthProvider.GOOGLE,
           googleId: profile.googleId,
           avatarUrl: profile.avatarUrl,
           emailVerified: profile.emailVerified,

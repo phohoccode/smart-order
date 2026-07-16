@@ -13,12 +13,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateBannerDto } from './dto/create-banner.dto';
 import { QueryBannersDto } from './dto/query-banners.dto';
 import { UpdateBannerDto } from './dto/update-banner.dto';
+import { R2Service } from '../uploads/r2.service';
 
 @Injectable()
 export class BannersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
+    private readonly r2Service: R2Service,
   ) {}
 
   async findPublic() {
@@ -123,6 +125,10 @@ export class BannersService {
       newValue: banner,
     });
 
+    if (dto.imageUrl && dto.imageUrl !== before.imageUrl) {
+      await this.r2Service.deleteManagedImage(before.imageUrl);
+    }
+
     return banner;
   }
 
@@ -141,6 +147,8 @@ export class BannersService {
       oldValue: before,
       newValue: banner,
     });
+
+    await this.r2Service.deleteManagedImage(before.imageUrl);
 
     return banner;
   }

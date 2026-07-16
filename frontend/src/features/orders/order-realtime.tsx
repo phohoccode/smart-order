@@ -17,23 +17,13 @@ import {
 import { OrderDetail, OrderTable } from "./order-ui";
 import type { Order, OrderRealtimePayload, PaginatedOrders } from "./types";
 
-type OrderRealtimeEvent =
-  | "kitchen.order.updated"
-  | "order.created"
-  | "order.updated"
-  | "order.status.changed"
-  | "pos.order.created"
-  | "staff.order.updated";
+type OrderRealtimeEvent = "order.created" | "order.updated";
 
 type OrderRealtimeMode = "admin" | "customer" | "kitchen" | "staff";
 
 const orderRealtimeEvents: OrderRealtimeEvent[] = [
   "order.created",
   "order.updated",
-  "order.status.changed",
-  "pos.order.created",
-  "kitchen.order.updated",
-  "staff.order.updated",
 ];
 
 type UseOrderRealtimeOptions = {
@@ -288,6 +278,7 @@ export function OrderRealtimeDetail({
   const { data: session } = useSession();
   const accessToken = session?.accessToken;
   const [order, setOrder] = useState(initialOrder);
+  const currentStatusRef = useRef(initialOrder.status);
 
   const loadOrder = useCallback(async () => {
     if (!accessToken) return;
@@ -311,8 +302,10 @@ export function OrderRealtimeDetail({
 
   useOrderRealtime({
     rooms: [`order:${initialOrder.id}`],
-    onEvent: (event, eventName) => {
+    onEvent: (event) => {
       if (event.orderId !== initialOrder.id) return;
+      const statusChanged = currentStatusRef.current !== event.status;
+      currentStatusRef.current = event.status;
       setOrder((current) => ({
         ...current,
         paymentStatus: event.paymentStatus,
@@ -320,7 +313,7 @@ export function OrderRealtimeDetail({
       }));
       scheduleLoadOrder();
 
-      if (eventName === "order.status.changed") {
+      if (statusChanged) {
         appToast.info(
           `Đơn hàng đã chuyển sang ${getOrderStatusLabel(event.status)}.`,
         );
@@ -333,7 +326,10 @@ export function OrderRealtimeDetail({
     <OrderDetail
       customerCancelEnabled={customerCancelEnabled}
       onOptimisticStatusChange={(status) =>
-        setOrder((current) => ({ ...current, status }))
+        setOrder((current) => {
+          currentStatusRef.current = status;
+          return { ...current, status };
+        })
       }
       order={order}
       staffMode={staffMode}

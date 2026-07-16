@@ -64,8 +64,9 @@ export default async function ProfilePage() {
             <div>{defaultAddress.addressLine}</div>
             <div>
               {defaultAddress.deliveryZone.name} -{" "}
-              {Number(defaultAddress.deliveryZone.deliveryFee).toLocaleString()}{" "}
-              VND
+              {defaultAddress.deliveryZone.deliveryFee === null
+                ? "Theo phí giao hàng mặc định"
+                : `${Number(defaultAddress.deliveryZone.deliveryFee).toLocaleString()} VND`}
             </div>
           </div>
         ) : (

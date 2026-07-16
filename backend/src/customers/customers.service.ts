@@ -16,6 +16,7 @@ import {
 import { QueryCustomersDto } from './dto/query-customers.dto';
 import { UpdateCustomerVipDto } from './dto/update-customer-vip.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { recognizedRevenueOrderWhere } from '../revenue/revenue-policy';
 
 const customerInclude = {
   customerProfile: true,
@@ -24,7 +25,9 @@ const customerInclude = {
     include: { deliveryZone: true },
     orderBy: [{ isDefault: 'desc' as const }, { createdAt: 'desc' as const }],
   },
-  _count: { select: { orders: true } },
+  _count: {
+    select: { orders: { where: recognizedRevenueOrderWhere } },
+  },
 } satisfies Prisma.UserInclude;
 
 @Injectable()
@@ -59,7 +62,7 @@ export class CustomersService {
         orderBy: { createdAt: 'desc' },
       });
 
-      return omitPasswordHashFromList(customers);
+      return omitPasswordHashFromList(await this.withSalesStats(customers));
     }
 
     const { limit, page, skip } = parsePagination(query, {
@@ -79,7 +82,7 @@ export class CustomersService {
     ]);
 
     return {
-      items: omitPasswordHashFromList(customers),
+      items: omitPasswordHashFromList(await this.withSalesStats(customers)),
       meta: buildPaginationMeta({ page, limit }, total),
     };
   }
@@ -94,7 +97,8 @@ export class CustomersService {
       throw new NotFoundException('Khách hàng không tồn tại.');
     }
 
-    return omitPasswordHash(customer);
+    const [customerWithStats] = await this.withSalesStats([customer]);
+    return omitPasswordHash(customerWithStats);
   }
 
   async findMe(customerId: string) {
@@ -124,7 +128,8 @@ export class CustomersService {
       include: customerInclude,
     });
 
-    return omitPasswordHash(user);
+    const [userWithStats] = await this.withSalesStats([user]);
+    return omitPasswordHash(userWithStats);
   }
 
   updateMe(customerId: string, dto: UpdateCustomerDto) {
@@ -140,7 +145,8 @@ export class CustomersService {
       include: customerInclude,
     });
 
-    return omitPasswordHash(user);
+    const [userWithStats] = await this.withSalesStats([user]);
+    return omitPasswordHash(userWithStats);
   }
 
   async findOrders(id: string) {
@@ -171,5 +177,46 @@ export class CustomersService {
     if (existing && existing.id !== currentId) {
       throw new ConflictException('Email hoặc số điện thoại đã được sử dụng.');
     }
+  }
+
+  private async withSalesStats<
+    T extends {
+      id: string;
+      customerProfile: {
+        totalOrders: number;
+        totalSpent: Prisma.Decimal;
+      } | null;
+    },
+  >(customers: T[]) {
+    if (!customers.length) return customers;
+
+    const totals = await this.prisma.order.groupBy({
+      by: ['customerId'],
+      where: {
+        ...recognizedRevenueOrderWhere,
+        customerId: { in: customers.map((customer) => customer.id) },
+      },
+      _count: { _all: true },
+      _sum: { totalAmount: true },
+    });
+    const totalsByCustomer = new Map(
+      totals.flatMap((total) =>
+        total.customerId ? [[total.customerId, total] as const] : [],
+      ),
+    );
+
+    return customers.map((customer) => {
+      const total = totalsByCustomer.get(customer.id);
+      return {
+        ...customer,
+        customerProfile: customer.customerProfile
+          ? {
+              ...customer.customerProfile,
+              totalOrders: total?._count._all ?? 0,
+              totalSpent: total?._sum.totalAmount ?? new Prisma.Decimal(0),
+            }
+          : null,
+      };
+    });
   }
 }

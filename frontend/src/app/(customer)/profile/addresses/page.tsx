@@ -170,10 +170,9 @@ export default async function ProfileAddressesPage({
                       </div>
                       <div>
                         {address.deliveryZone.name} -{" "}
-                        {Number(
-                          address.deliveryZone.deliveryFee,
-                        ).toLocaleString()}{" "}
-                        VND
+                        {address.deliveryZone.deliveryFee === null
+                          ? "Theo phí giao hàng mặc định"
+                          : `${Number(address.deliveryZone.deliveryFee).toLocaleString()} VND`}
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">

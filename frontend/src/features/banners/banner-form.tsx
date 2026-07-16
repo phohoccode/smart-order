@@ -125,6 +125,7 @@ export function BannerForm({
               aspectClassName="aspect-[16/7]"
               initialImageUrl={banner?.imageUrl ?? ""}
               inputId="banner-image"
+              uploadKind="banner"
               title="Ảnh Banner"
             />
           </AdminCard>

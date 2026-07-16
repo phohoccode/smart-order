@@ -76,7 +76,11 @@ export default async function AdminDeliveryZonesPage({
               <td className="px-4 py-3 text-muted-foreground">
                 {zone.centerAddress ?? "-"}
               </td>
-              <td className="px-4 py-3">{formatCurrency(zone.deliveryFee)}</td>
+              <td className="px-4 py-3">
+                {zone.deliveryFee === null
+                  ? "Theo cài đặt mặc định"
+                  : formatCurrency(zone.deliveryFee)}
+              </td>
               <td className="px-4 py-3">
                 {zone.radiusKm
                   ? `${Number(zone.radiusKm).toLocaleString("vi-VN")} km`

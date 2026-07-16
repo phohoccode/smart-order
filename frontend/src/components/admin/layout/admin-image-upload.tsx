@@ -6,6 +6,7 @@ type AdminImageUploadProps = {
   initialImageUrl?: string;
   inputId?: string;
   title?: string;
+  uploadKind?: "banner" | "product";
 };
 
 export function AdminImageUpload({
@@ -14,6 +15,7 @@ export function AdminImageUpload({
   initialImageUrl = "",
   inputId,
   title = "Ảnh",
+  uploadKind = "product",
 }: AdminImageUploadProps) {
   return (
     <ProductImageUpload
@@ -31,6 +33,7 @@ export function AdminImageUpload({
       previewAlt={`Xem trước ${title.toLowerCase()}`}
       replaceLabel="Thay ảnh"
       title={title}
+      uploadKind={uploadKind}
     />
   );
 }

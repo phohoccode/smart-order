@@ -40,7 +40,6 @@ type PaymentClientToServerEvents = {
 };
 
 type OrderServerToClientEvents = {
-  "order.status.changed": (payload: OrderRealtimePayload) => void;
   "order.updated": (payload: OrderRealtimePayload) => void;
 };
 
@@ -262,7 +261,6 @@ export function PaymentPanel({
     orderSocket.on("connect", joinOrderRoom);
     orderSocket.io.on("reconnect", handleOrderReconnect);
     orderSocket.on("order.updated", handleOrderUpdated);
-    orderSocket.on("order.status.changed", handleOrderUpdated);
 
     return () => {
       paymentSocket.off("connect", joinPaymentRoom);
@@ -275,7 +273,6 @@ export function PaymentPanel({
       orderSocket.off("connect", joinOrderRoom);
       orderSocket.io.off("reconnect", handleOrderReconnect);
       orderSocket.off("order.updated", handleOrderUpdated);
-      orderSocket.off("order.status.changed", handleOrderUpdated);
       orderSocket.disconnect();
       orderSocketRef.current = null;
     };

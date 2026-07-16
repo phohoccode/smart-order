@@ -80,9 +80,15 @@ function JsonBlock({ value }: { value: unknown }) {
 function AuditLogDetailDialog({
   after,
   before,
+  changedFields,
+  ipAddress,
+  userAgent,
 }: {
   after: unknown;
   before: unknown;
+  changedFields: string[] | null;
+  ipAddress: string | null;
+  userAgent: string | null;
 }) {
   return (
     <Dialog>
@@ -106,6 +112,19 @@ function AuditLogDetailDialog({
             thao tác.
           </DialogDescription>
         </DialogHeader>
+        <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 text-xs sm:grid-cols-2">
+          <div>
+            <span className="font-medium">IP:</span> {ipAddress ?? "-"}
+          </div>
+          <div className="min-w-0 truncate" title={userAgent ?? undefined}>
+            <span className="font-medium">User-Agent:</span>{" "}
+            {userAgent ?? "-"}
+          </div>
+          <div className="sm:col-span-2">
+            <span className="font-medium">Trường đã đổi:</span>{" "}
+            {changedFields?.length ? changedFields.join(", ") : "-"}
+          </div>
+        </div>
         <div className="grid min-h-0 gap-4 md:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <div className="text-sm font-medium">Trước</div>
@@ -245,6 +264,9 @@ export default async function AdminAuditLogsPage({
                         <AuditLogDetailDialog
                           after={log.newValue}
                           before={log.oldValue}
+                          changedFields={log.changedFields}
+                          ipAddress={log.ipAddress}
+                          userAgent={log.userAgent}
                         />
                       </TableCell>
                       <TableCell className="w-[280px] whitespace-normal align-top">
@@ -252,6 +274,9 @@ export default async function AdminAuditLogsPage({
                         <AuditLogDetailDialog
                           after={log.newValue}
                           before={log.oldValue}
+                          changedFields={log.changedFields}
+                          ipAddress={log.ipAddress}
+                          userAgent={log.userAgent}
                         />
                       </TableCell>
                     </TableRow>

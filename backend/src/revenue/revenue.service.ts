@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   OrderItemStatus,
   OrderStatus,
@@ -90,68 +90,106 @@ export class RevenueService {
   }
 
   async getTopProducts(range: RevenueRange, limit = 10): Promise<TopProduct[]> {
-    const items = await this.prisma.orderItem.findMany({
-      where: {
-        status: OrderItemStatus.ACTIVE,
-        order: this.withDate(
-          recognizedRevenueOrderWhere,
-          this.getDateWhere(range),
-        ),
-      },
-      select: {
-        productId: true,
-        productName: true,
-        price: true,
-        quantity: true,
-      },
-    });
+    type TopProductRow = {
+      productId: string;
+      productName: string;
+      quantity: bigint | number;
+      revenue: Prisma.Decimal | number;
+    };
+    const safeLimit = Math.min(100, Math.max(1, Math.trunc(limit) || 10));
+    const rows = await this.prisma.$queryRaw<TopProductRow[]>(Prisma.sql`
+      SELECT
+        oi.productId,
+        MAX(oi.productName) AS productName,
+        SUM(oi.quantity) AS quantity,
+        SUM(oi.price * oi.quantity) AS revenue
+      FROM order_items oi
+      INNER JOIN orders o ON o.id = oi.orderId
+      WHERE oi.status = ${OrderItemStatus.ACTIVE}
+        AND o.paymentStatus = ${PaymentStatus.PAID}
+        AND o.status <> ${OrderStatus.CANCELLED}
+        ${this.sqlDateRange(range)}
+      GROUP BY oi.productId
+      ORDER BY quantity DESC, revenue DESC
+      LIMIT ${safeLimit}
+    `);
 
-    const totals = new Map<string, TopProduct>();
-
-    for (const item of items) {
-      const current = totals.get(item.productId) ?? {
-        productId: item.productId,
-        productName: item.productName,
-        quantity: 0,
-        revenue: 0,
-      };
-      current.quantity += item.quantity;
-      current.revenue += Number(item.price) * item.quantity;
-      totals.set(item.productId, current);
-    }
-
-    return Array.from(totals.values())
-      .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue)
-      .slice(0, limit);
+    return rows.map((row) => ({
+      productId: row.productId,
+      productName: row.productName,
+      quantity: Number(row.quantity),
+      revenue: Number(row.revenue),
+    }));
   }
 
   async getOrderStats(range: RevenueRange): Promise<OrderStats> {
-    const orders = await this.prisma.order.findMany({
-      where: this.getDateWhere(range),
-      select: { status: true, paymentMethod: true, paymentStatus: true },
-    });
+    const where = this.getDateWhere(range);
+    const [statusGroups, methodGroups, paymentStatusGroups] = await Promise.all(
+      [
+        this.prisma.order.groupBy({
+          by: ['status'],
+          where,
+          _count: { _all: true },
+        }),
+        this.prisma.order.groupBy({
+          by: ['paymentMethod'],
+          where,
+          _count: { _all: true },
+        }),
+        this.prisma.order.groupBy({
+          by: ['paymentStatus'],
+          where,
+          _count: { _all: true },
+        }),
+      ],
+    );
 
     return {
-      byStatus: this.countValues(
+      byStatus: this.groupedCounts(
         Object.values(OrderStatus),
-        orders.map((order) => order.status),
+        statusGroups.map((group) => [group.status, group._count._all]),
       ),
-      byPaymentMethod: this.countValues(
+      byPaymentMethod: this.groupedCounts(
         [...Object.values(PaymentMethod), 'UNKNOWN'],
-        orders.map((order) => order.paymentMethod ?? 'UNKNOWN'),
+        methodGroups.map((group) => [
+          group.paymentMethod ?? 'UNKNOWN',
+          group._count._all,
+        ]),
       ),
-      byPaymentStatus: this.countValues(
+      byPaymentStatus: this.groupedCounts(
         Object.values(PaymentStatus),
-        orders.map((order) => order.paymentStatus),
+        paymentStatusGroups.map((group) => [
+          group.paymentStatus,
+          group._count._all,
+        ]),
       ),
     };
   }
 
   parseRange(from?: string, to?: string): RevenueRange {
-    return {
+    const range = {
       from: from ? this.startOfDay(new Date(from)) : undefined,
       to: to ? this.endOfDay(new Date(to)) : undefined,
     };
+
+    if (
+      (range.from && Number.isNaN(range.from.getTime())) ||
+      (range.to && Number.isNaN(range.to.getTime()))
+    ) {
+      throw new BadRequestException('Khoảng thời gian báo cáo không hợp lệ.');
+    }
+    if (range.from && range.to && range.from > range.to) {
+      throw new BadRequestException('Ngày bắt đầu phải trước ngày kết thúc.');
+    }
+    if (
+      range.from &&
+      range.to &&
+      range.to.getTime() - range.from.getTime() > 5 * 366 * 86_400_000
+    ) {
+      throw new BadRequestException('Khoảng báo cáo tối đa là 5 năm.');
+    }
+
+    return range;
   }
 
   private async getSeries(
@@ -159,26 +197,36 @@ export class RevenueService {
     to: Date,
     bucket: 'day' | 'week' | 'month' | 'year',
   ): Promise<RevenuePoint[]> {
-    const orders = await this.prisma.order.findMany({
-      where: this.withDate(
-        recognizedRevenueOrderWhere,
-        this.getDateWhere({ from, to }),
-      ),
-      select: { createdAt: true, totalAmount: true },
-      orderBy: { createdAt: 'asc' },
-    });
+    type RevenueRow = {
+      label: string;
+      revenue: Prisma.Decimal | number;
+      orders: bigint | number;
+    };
+    const format = {
+      day: '%Y-%m-%d',
+      week: '%x-W%v',
+      month: '%Y-%m',
+      year: '%Y',
+    }[bucket];
+    const rows = await this.prisma.$queryRaw<RevenueRow[]>(Prisma.sql`
+      SELECT
+        DATE_FORMAT(o.createdAt, ${format}) AS label,
+        SUM(o.totalAmount) AS revenue,
+        COUNT(*) AS orders
+      FROM orders o
+      WHERE o.paymentStatus = ${PaymentStatus.PAID}
+        AND o.status <> ${OrderStatus.CANCELLED}
+        AND o.createdAt >= ${from}
+        AND o.createdAt <= ${to}
+      GROUP BY label
+      ORDER BY MIN(o.createdAt) ASC
+    `);
 
-    const points = new Map<string, RevenuePoint>();
-
-    for (const order of orders) {
-      const label = this.formatBucket(order.createdAt, bucket);
-      const point = points.get(label) ?? { label, revenue: 0, orders: 0 };
-      point.revenue += Number(order.totalAmount);
-      point.orders += 1;
-      points.set(label, point);
-    }
-
-    return Array.from(points.values());
+    return rows.map((row) => ({
+      label: row.label,
+      revenue: Number(row.revenue),
+      orders: Number(row.orders),
+    }));
   }
 
   private getDateWhere(range: RevenueRange): Prisma.OrderWhereInput {
@@ -218,32 +266,20 @@ export class RevenueService {
     return value;
   }
 
-  private formatBucket(date: Date, bucket: 'day' | 'week' | 'month' | 'year') {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    if (bucket === 'day') return `${year}-${month}-${day}`;
-    if (bucket === 'month') return `${year}-${month}`;
-    if (bucket === 'year') return String(year);
-
-    const firstDay = new Date(year, 0, 1);
-    const dayOfYear = Math.floor(
-      (date.getTime() - firstDay.getTime()) / 86_400_000,
-    );
-    const week = String(
-      Math.ceil((dayOfYear + firstDay.getDay() + 1) / 7),
-    ).padStart(2, '0');
-    return `${year}-W${week}`;
+  private sqlDateRange(range: RevenueRange) {
+    return Prisma.sql`
+      ${range.from ? Prisma.sql`AND o.createdAt >= ${range.from}` : Prisma.empty}
+      ${range.to ? Prisma.sql`AND o.createdAt <= ${range.to}` : Prisma.empty}
+    `;
   }
 
-  private countValues<T extends string>(
+  private groupedCounts<T extends string>(
     keys: T[],
-    values: T[],
+    groups: Array<[T, number]>,
   ): CountPoint<T>[] {
-    const counts = new Map<T, number>();
+    const counts = new Map<T, number>(groups);
     for (const key of keys) counts.set(key, 0);
-    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    for (const [key, count] of groups) counts.set(key, count);
 
     return Array.from(counts.entries()).map(([key, count]) => ({
       key,

@@ -20,7 +20,7 @@ import type { CustomerAddress } from "./types";
 const MAX_PREVIEW_ADDRESSES = 3;
 const MAX_DIALOG_ADDRESSES = 10;
 
-function formatCurrency(value: string) {
+function formatCurrency(value: string | number) {
   return `${new Intl.NumberFormat("vi-VN").format(Number(value))} VND`;
 }
 
@@ -32,10 +32,12 @@ function AddressSummary({
   address,
   active,
   action,
+  defaultDeliveryFee,
 }: {
   action?: ReactNode;
   active?: boolean;
   address: CustomerAddress;
+  defaultDeliveryFee: number;
 }) {
   return (
     <div
@@ -61,7 +63,9 @@ function AddressSummary({
           <MapPin className="size-3.5 shrink-0 text-primary" />
           <span className="min-w-0 break-words">
             {address.deliveryZone.name} -{" "}
-            {formatCurrency(address.deliveryZone.deliveryFee)}
+            {formatCurrency(
+              address.deliveryZone.deliveryFee ?? defaultDeliveryFee,
+            )}
           </span>
         </div>
       </div>
@@ -72,9 +76,11 @@ function AddressSummary({
 
 export function CheckoutAddressSelector({
   addresses,
+  defaultDeliveryFee,
   initialAddressId,
 }: {
   addresses: CustomerAddress[];
+  defaultDeliveryFee: number;
   initialAddressId?: string;
 }) {
   const validAddresses = useMemo(
@@ -140,6 +146,7 @@ export function CheckoutAddressSelector({
               <AddressSummary
                 active={active}
                 address={address}
+                defaultDeliveryFee={defaultDeliveryFee}
                 action={
                   <input
                     checked={active}
@@ -207,6 +214,7 @@ export function CheckoutAddressSelector({
                   <AddressSummary
                     active={active}
                     address={address}
+                    defaultDeliveryFee={defaultDeliveryFee}
                     action={
                       active ? (
                         <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">

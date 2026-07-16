@@ -79,10 +79,9 @@ export default async function AdminCustomerDetailPage({
               <div className="text-muted-foreground">{address.addressLine}</div>
               <div className="mt-2">
                 {address.deliveryZone.name} -{" "}
-                {Number(address.deliveryZone.deliveryFee).toLocaleString(
-                  "vi-VN",
-                )}{" "}
-                VND
+                {address.deliveryZone.deliveryFee === null
+                  ? "Theo phí giao hàng mặc định"
+                  : `${Number(address.deliveryZone.deliveryFee).toLocaleString("vi-VN")} VND`}
               </div>
             </div>
           ))}

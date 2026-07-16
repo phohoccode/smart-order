@@ -25,7 +25,6 @@ function createService() {
   const auditLogs = { record: jest.fn() };
   const notifications = { create: jest.fn() };
   const gateway = {
-    emitStatusChanged: jest.fn(),
     emitUpdated: jest.fn(),
   };
   const service = new OrdersService(

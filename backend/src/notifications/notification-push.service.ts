@@ -4,6 +4,7 @@ import { Notification, Prisma, UserStatus } from '@prisma/client';
 import webpush, { type PushSubscription, type WebPushError } from 'web-push';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscribePushDto } from './dto/push-subscription.dto';
+import { normalizeNotificationLinkUrl } from './notification-link';
 
 type PushPayload = {
   badge: string;
@@ -214,7 +215,7 @@ export class NotificationPushService implements OnModuleInit {
       icon: '/web-app-manifest-192x192.png',
       tag: notification.linkUrl ?? notification.id,
       title: notification.title,
-      url: notification.linkUrl ?? '/notifications',
+      url: normalizeNotificationLinkUrl(notification.linkUrl),
     };
   }
 

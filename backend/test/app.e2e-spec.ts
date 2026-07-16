@@ -1,7 +1,7 @@
 ﻿/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   getStorageToken,
   ThrottlerGuard,
@@ -116,6 +116,7 @@ describe('AppController (e2e)', () => {
       data: {
         deletedAt: new Date(),
         isDefault: false,
+        defaultKey: null,
       },
     });
   });
@@ -470,18 +471,52 @@ describe('AppController (e2e)', () => {
     const address = responseData(addressResponse);
     expect(address.isDefault).toBe(true);
 
+    const secondAddressResponse = await request(app.getHttpServer())
+      .post('/addresses')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        receiverName: 'Customer User',
+        phone: '0900000000',
+        addressLine: `E2E second address ${suffix}`,
+        deliveryZoneId: zone.id,
+        isDefault: false,
+      })
+      .expect(201);
+    const secondAddress = responseData(secondAddressResponse);
+
+    const defaultResponses = await Promise.all([
+      request(app.getHttpServer())
+        .patch(`/addresses/${address.id}/default`)
+        .set('Authorization', `Bearer ${customerToken}`),
+      request(app.getHttpServer())
+        .patch(`/addresses/${secondAddress.id}/default`)
+        .set('Authorization', `Bearer ${customerToken}`),
+    ]);
+    expect(defaultResponses.map((response) => response.status)).toEqual([
+      200, 200,
+    ]);
+    expect(
+      await prisma.customerAddress.count({
+        where: {
+          customerId: address.customerId,
+          deletedAt: null,
+          isDefault: true,
+        },
+      }),
+    ).toBe(1);
+
     await request(app.getHttpServer())
       .get('/addresses/my')
       .set('Authorization', `Bearer ${customerToken}`)
       .expect(200);
 
     await request(app.getHttpServer())
-      .patch(`/addresses/${address.id}/default`)
+      .delete(`/addresses/${address.id}`)
       .set('Authorization', `Bearer ${customerToken}`)
       .expect(200);
 
     await request(app.getHttpServer())
-      .delete(`/addresses/${address.id}`)
+      .delete(`/addresses/${secondAddress.id}`)
       .set('Authorization', `Bearer ${customerToken}`)
       .expect(200);
 
@@ -1127,9 +1162,10 @@ describe('AppController (e2e)', () => {
       .expect(201);
     const outOfStockProduct = responseData(outOfStockResponse);
 
+    const prompt = `light tea less sweet under 50000 ${suffix}`;
     const response = await request(app.getHttpServer())
       .post('/ai/recommend-products')
-      .send({ message: `light tea less sweet under 50000 ${suffix}` })
+      .send({ message: prompt })
       .expect(201);
 
     const body = responseData(response);
@@ -1142,10 +1178,14 @@ describe('AppController (e2e)', () => {
     );
 
     const log = await prisma.aiRecommendationLog.findFirst({
-      where: { prompt: { contains: suffix } },
+      where: {
+        promptHash: createHash('sha256').update(prompt).digest('hex'),
+      },
       orderBy: { createdAt: 'desc' },
     });
     expect(log).not.toBeNull();
+    expect(log?.prompt).not.toContain(suffix);
+    expect(log?.expiresAt.getTime()).toBeGreaterThan(Date.now());
   });
 
   it('records audit logs and email logs for Phase 15 workflows', async () => {

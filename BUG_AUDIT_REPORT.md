@@ -377,11 +377,29 @@ Coverage hiện tại: chỉ 2 unit test backend và 15 E2E monolithic đang fai
 8. [x] AUD-013: READY + realtime state sync.
 9. [x] AUD-014: guest cart session ownership/uniqueness.
 
-**P1 gate:** PASS. Chưa triển khai bất kỳ hạng mục P2 nào trong đợt remediation này.
+**P1 gate:** PASS. Nhóm P2 AUD-016 đến AUD-030 đã được remediation trong đợt tiếp theo.
 
 ## P2
 
-- Dedupe socket, R2 lifecycle, customer aggregate, settings fee/cache, address concurrency, Google identity/password flow, email escaping, push same-origin, bounded location cache, AI retention, DB-side revenue aggregation, audit metadata, frontend env fail-fast và dependency updates.
+| ID | Trạng thái | Remediation |
+| --- | --- | --- |
+| AUD-016 | PASS | Chuẩn hóa `order.created`/`order.updated`, loại event alias gây xử lý trùng |
+| AUD-017 | PASS | R2 delete lifecycle, URL ownership guard và permission upload riêng cho banner |
+| AUD-018 | PASS | Tính `totalSpent`/`totalOrders` từ aggregate đơn đã ghi nhận doanh thu |
+| AUD-019 | PASS | `null` dùng phí mặc định, `0` là miễn phí; bỏ cache Settings theo process |
+| AUD-020 | PASS | Khóa transaction theo customer và unique nullable key cho địa chỉ mặc định |
+| AUD-021 | PASS | Password flow dựa trên `passwordHash`; liên kết Google không ghi đè provider local |
+| AUD-022 | PASS | Escape toàn bộ dữ liệu động trong HTML email reset password |
+| AUD-023 | PASS | Push URL chỉ chấp nhận same-origin relative path ở backend và service worker |
+| AUD-024 | PASS | Geocode/reverse cache chuyển sang TTL LRU giới hạn 500 entry |
+| AUD-025 | PASS | Redact prompt, SHA-256 hash và retention 30 ngày có cleanup/index |
+| AUD-026 | PASS | Revenue series/top/stats aggregate tại DB và giới hạn range 5 năm |
+| AUD-027 | PASS | Audit tự capture IP/User-Agent và changed fields qua request context |
+| AUD-028 | PASS | Production fail-fast khi thiếu/sai `NEXT_PUBLIC_API_URL` |
+| AUD-029 | PASS | Đồng bộ env example và validation cho PayOS/Nominatim/demo account |
+| AUD-030 | PASS | Override dependency có kiểm soát; backend/frontend `npm audit` về 0 |
+
+**P2 gate:** PASS trên unit test, backend E2E, migration disposable DB, lint/build và dependency audit. R2/SMTP/PayOS/Web Push thực tế vẫn cần staging credentials để xác minh provider end-to-end.
 
 ## P3
 

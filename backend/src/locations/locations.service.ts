@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { TtlLruCache } from '../common/cache/ttl-lru-cache';
 
 type NominatimReverseResponse = {
   display_name?: string;
@@ -59,8 +60,14 @@ function getDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
 
 @Injectable()
 export class LocationsService {
-  private readonly reverseCache = new Map<string, LocationResult>();
-  private readonly geocodeCache = new Map<string, LocationResult>();
+  private readonly reverseCache = new TtlLruCache<string, LocationResult>(
+    500,
+    15 * 60_000,
+  );
+  private readonly geocodeCache = new TtlLruCache<string, LocationResult>(
+    500,
+    15 * 60_000,
+  );
 
   constructor(
     private readonly config: ConfigService,
@@ -131,6 +138,7 @@ export class LocationsService {
     latitude: number,
     longitude: number,
   ): Promise<MatchedDeliveryZone | null> {
+    const { defaultDeliveryFee } = await this.settingsService.findPublic();
     const zones = await this.prisma.deliveryZone.findMany({
       where: {
         deletedAt: null,
@@ -153,7 +161,10 @@ export class LocationsService {
         return {
           id: zone.id,
           name: zone.name,
-          fee: Number(zone.deliveryFee),
+          fee:
+            zone.deliveryFee === null
+              ? defaultDeliveryFee
+              : Number(zone.deliveryFee),
           distanceKm: Number(distanceKm.toFixed(2)),
           radiusKm: Number(zone.radiusKm),
         };

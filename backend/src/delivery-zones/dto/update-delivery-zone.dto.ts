@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsNumber,
@@ -23,12 +23,20 @@ export class UpdateDeliveryZoneDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ example: 12000 })
+  @ApiPropertyOptional({
+    example: 12000,
+    nullable: true,
+    description: 'Để trống để dùng phí mặc định; nhập 0 để miễn phí',
+  })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) =>
+    value === null || value === undefined || value === ''
+      ? null
+      : Number(value),
+  )
   @IsNumber()
   @Min(0)
-  deliveryFee?: number;
+  deliveryFee?: number | null;
 
   @ApiPropertyOptional({ example: true })
   @IsOptional()

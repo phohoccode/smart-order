@@ -139,4 +139,37 @@ export class UploadsController {
 
     return this.r2Service.uploadProductImage(file);
   }
+
+  @Post('banner-images')
+  @ApiBearerAuth('access-token')
+  @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('banners:manage')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: IMAGE_UPLOAD_MAX_BYTES },
+      fileFilter: (_request, file, callback) => {
+        const extension = extname(file.originalname).toLowerCase();
+        if (
+          !allowedImageMimeTypes.has(file.mimetype) ||
+          !allowedImageExtensions.has(extension) ||
+          !hasSafeOriginalName(file.originalname)
+        ) {
+          callback(new BadRequestException('Ảnh banner không hợp lệ.'), false);
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  async uploadBannerImage(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) throw new BadRequestException('Vui lòng chọn ảnh banner.');
+    if (!hasAllowedImageSignature(file)) {
+      throw new BadRequestException('Nội dung file ảnh banner không hợp lệ.');
+    }
+    return this.r2Service.uploadBannerImage(file);
+  }
 }

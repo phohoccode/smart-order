@@ -14,6 +14,7 @@ import { SubscribePushDto } from './dto/push-subscription.dto';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationsGateway } from './notifications.gateway';
+import { normalizeNotificationLinkUrl } from './notification-link';
 
 type NotificationRecipient = {
   role: UserRole;
@@ -138,7 +139,9 @@ export class NotificationsService {
         title: dto.title,
         message: dto.message,
         type: dto.type ?? 'INFO',
-        linkUrl: dto.linkUrl,
+        linkUrl: dto.linkUrl
+          ? normalizeNotificationLinkUrl(dto.linkUrl)
+          : undefined,
         receipts: {
           createMany: {
             data: recipientIds.map((userId) => ({ userId })),

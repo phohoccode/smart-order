@@ -15,6 +15,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { R2Service } from '../uploads/r2.service';
 
 type ProductSnapshotInput = {
   id: string;
@@ -33,6 +34,7 @@ export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
+    private readonly r2Service: R2Service,
   ) {}
 
   async findAll(query: QueryProductsDto) {
@@ -173,6 +175,15 @@ export class ProductsService {
       newValue: this.snapshot(product),
     });
 
+    if (dto.imageUrl !== undefined) {
+      const retainedUrl = dto.imageUrl || null;
+      await Promise.all(
+        before.images
+          .filter((image) => image.imageUrl !== retainedUrl)
+          .map((image) => this.r2Service.deleteManagedImage(image.imageUrl)),
+      );
+    }
+
     return product;
   }
 
@@ -219,6 +230,12 @@ export class ProductsService {
       oldValue: this.snapshot(before),
       newValue: this.snapshot(product),
     });
+
+    await Promise.all(
+      before.images.map((image) =>
+        this.r2Service.deleteManagedImage(image.imageUrl),
+      ),
+    );
 
     return product;
   }

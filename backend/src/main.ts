@@ -10,10 +10,12 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ConfiguredSocketIoAdapter } from './common/adapters/configured-socket-io.adapter';
+import { RequestContextService } from './audit-logs/request-context.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
+  const requestContext = app.get(RequestContextService);
   const isProduction = configService.get<string>('NODE_ENV') === 'production';
   const frontendUrls = getAllowedOrigins(configService);
   app.useWebSocketAdapter(new ConfiguredSocketIoAdapter(app, frontendUrls));
@@ -22,6 +24,16 @@ async function bootstrap() {
   };
 
   expressApp.disable?.('x-powered-by');
+
+  app.use((request: Request, _response: Response, next: NextFunction) => {
+    requestContext.run(
+      {
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'],
+      },
+      next,
+    );
+  });
 
   app.use(
     helmet({

@@ -47,12 +47,12 @@ function normalizePayload(payload) {
     icon: typeof value.icon === "string" ? value.icon : "/web-app-manifest-192x192.png",
     tag: typeof value.tag === "string" ? value.tag : "smartorder-notification",
     title: typeof value.title === "string" ? value.title : "SmartOrder",
-    url: typeof value.url === "string" ? value.url : "/notifications",
+    url: normalizeNavigationUrl(value.url),
   };
 }
 
 async function openNotificationUrl(url) {
-  const targetUrl = new URL(url, self.location.origin).href;
+  const targetUrl = new URL(normalizeNavigationUrl(url), self.location.origin).href;
   const windowClients = await self.clients.matchAll({
     includeUncontrolled: true,
     type: "window",
@@ -66,5 +66,17 @@ async function openNotificationUrl(url) {
 
   if (self.clients.openWindow) {
     return self.clients.openWindow(targetUrl);
+  }
+}
+
+function normalizeNavigationUrl(value) {
+  if (typeof value !== "string") return "/notifications";
+
+  try {
+    const url = new URL(value, self.location.origin);
+    if (url.origin !== self.location.origin) return "/notifications";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/notifications";
   }
 }

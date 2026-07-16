@@ -62,11 +62,10 @@ export default async function CheckoutPage({
   );
   const defaultAddress =
     validAddresses.find((address) => address.isDefault) ?? validAddresses[0];
-  const zoneDeliveryFee = defaultAddress
-    ? Number(defaultAddress.deliveryZone.deliveryFee)
-    : 0;
   const configuredDeliveryFee =
-    zoneDeliveryFee > 0 ? zoneDeliveryFee : settings.defaultDeliveryFee;
+    defaultAddress?.deliveryZone.deliveryFee === null || !defaultAddress
+      ? settings.defaultDeliveryFee
+      : Number(defaultAddress.deliveryZone.deliveryFee);
   const deliveryFee =
     settings.freeDeliveryThreshold > 0 &&
     cart.subtotal >= settings.freeDeliveryThreshold
@@ -215,6 +214,7 @@ export default async function CheckoutPage({
               <div className="mt-3">
                 <CheckoutAddressSelector
                   addresses={addresses}
+                  defaultDeliveryFee={settings.defaultDeliveryFee}
                   initialAddressId={defaultAddress?.id}
                 />
               </div>

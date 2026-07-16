@@ -9,6 +9,7 @@ import {
   RecommendProductsDto,
 } from './dto/recommend-products.dto';
 import { AiRecommendationResponse, AiRecommendedProduct } from './ai.types';
+import { getAiLogExpiry, prepareAiLogPrompt } from './ai-log-privacy';
 
 const stopWords = new Set([
   'toi',
@@ -260,11 +261,17 @@ export class AiService {
       products: selected,
     };
 
+    const now = new Date();
+    const protectedPrompt = prepareAiLogPrompt(dto.message);
+    await this.prisma.aiRecommendationLog.deleteMany({
+      where: { expiresAt: { lte: now } },
+    });
     await this.prisma.aiRecommendationLog.create({
       data: {
         customerId: user?.id,
-        prompt: dto.message,
+        ...protectedPrompt,
         response,
+        expiresAt: getAiLogExpiry(now),
       },
     });
 

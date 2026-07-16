@@ -6,6 +6,8 @@ import {
 } from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueryAuditLogsDto } from './dto/query-audit-logs.dto';
+import { getChangedFields } from './audit-diff';
+import { RequestContextService } from './request-context.service';
 
 export type RecordAuditLogInput = {
   actorId?: string | null;
@@ -15,13 +17,21 @@ export type RecordAuditLogInput = {
   oldValue?: Prisma.InputJsonValue | null;
   newValue?: Prisma.InputJsonValue | null;
   ipAddress?: string | null;
+  userAgent?: string | null;
+  changedFields?: string[];
 };
 
 @Injectable()
 export class AuditLogsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly requestContext: RequestContextService,
+  ) {}
 
   record(input: RecordAuditLogInput) {
+    const request = this.requestContext.get();
+    const changedFields =
+      input.changedFields ?? getChangedFields(input.oldValue, input.newValue);
     return this.prisma.auditLog.create({
       data: {
         actorId: input.actorId ?? undefined,
@@ -30,7 +40,9 @@ export class AuditLogsService {
         entityId: input.entityId ?? undefined,
         oldValue: input.oldValue ?? undefined,
         newValue: input.newValue ?? undefined,
-        ipAddress: input.ipAddress ?? undefined,
+        ipAddress: input.ipAddress ?? request?.ipAddress,
+        userAgent: (input.userAgent ?? request?.userAgent)?.slice(0, 512),
+        changedFields: changedFields.length ? changedFields : undefined,
       },
     });
   }

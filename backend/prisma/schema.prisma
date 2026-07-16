@@ -225,7 +225,7 @@ model DeliveryZone {
   id            String   @id @default(cuid())
   name          String
   description   String?
-  deliveryFee   Decimal  @default(0) @db.Decimal(12, 2)
+  deliveryFee   Decimal? @db.Decimal(12, 2)
   isActive      Boolean  @default(true)
   centerAddress String?
   latitude      Decimal? @db.Decimal(10, 7)
@@ -251,6 +251,7 @@ model CustomerAddress {
   addressLine    String
   note           String?
   isDefault      Boolean      @default(false)
+  defaultKey     String?      @unique
   deliveryZone   DeliveryZone @relation(fields: [deliveryZoneId], references: [id])
   deliveryZoneId String
 
@@ -682,15 +683,17 @@ model StaffAttendance {
 }
 
 model AuditLog {
-  id        String  @id @default(cuid())
-  actor     User?   @relation(fields: [actorId], references: [id])
-  actorId   String?
-  action    String
-  entity    String
-  entityId  String?
-  oldValue  Json?
-  newValue  Json?
-  ipAddress String?
+  id            String  @id @default(cuid())
+  actor         User?   @relation(fields: [actorId], references: [id])
+  actorId       String?
+  action        String
+  entity        String
+  entityId      String?
+  oldValue      Json?
+  newValue      Json?
+  ipAddress     String?
+  userAgent     String? @db.VarChar(512)
+  changedFields Json?
 
   createdAt DateTime @default(now())
 
@@ -715,15 +718,18 @@ model EmailLog {
 }
 
 model AiRecommendationLog {
-  id         String  @id @default(cuid())
-  customer   User?   @relation(fields: [customerId], references: [id])
+  id         String   @id @default(cuid())
+  customer   User?    @relation(fields: [customerId], references: [id])
   customerId String?
-  prompt     String  @db.Text
+  prompt     String   @db.Text
+  promptHash String   @db.Char(64)
   response   Json?
+  expiresAt  DateTime
 
   createdAt DateTime @default(now())
 
   @@index([customerId])
+  @@index([expiresAt])
   @@map("ai_recommendation_logs")
 }
 

@@ -8,7 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { getErrorMessage } from '@/lib/api-error';
 import { appToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
-import { uploadProductImage } from './upload-api';
+import { uploadImage } from './upload-api';
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maxFileSize = 5 * 1024 * 1024;
@@ -28,6 +28,7 @@ type ProductImageUploadProps = {
   previewAlt?: string;
   replaceLabel?: string;
   title?: string;
+  uploadKind?: 'banner' | 'product';
 };
 
 export function ProductImageUpload({
@@ -45,6 +46,7 @@ export function ProductImageUpload({
   previewAlt = 'Xem trước sản phẩm',
   replaceLabel = 'Thay ảnh',
   title = 'Ảnh sản phẩm',
+  uploadKind = 'product',
 }: ProductImageUploadProps) {
   const generatedId = useId();
   const fileInputId = inputId ?? `image-upload-${generatedId}`;
@@ -82,7 +84,7 @@ export function ProductImageUpload({
     setIsUploading(true);
 
     try {
-      const data = await uploadProductImage(file);
+      const data = await uploadImage(file, uploadKind);
       setImageUrl(data.imageUrl);
       setLocalPreview('');
     } catch (error) {

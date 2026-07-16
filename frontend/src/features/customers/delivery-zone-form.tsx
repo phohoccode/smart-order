@@ -83,12 +83,11 @@ function DeliveryZoneFields({
       <AdminFieldGroup>
         <FieldLabel htmlFor={fieldId("deliveryFee")}>Phí giao hàng</FieldLabel>
         <Input
-          defaultValue={zone?.deliveryFee ?? "0"}
+          defaultValue={zone?.deliveryFee ?? ""}
           id={fieldId("deliveryFee")}
           min="0"
           name="deliveryFee"
-          placeholder="Ví dụ: 15000"
-          required
+          placeholder="Để trống dùng phí mặc định; nhập 0 để miễn phí"
           step="1000"
           type="number"
         />

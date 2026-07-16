@@ -36,27 +36,14 @@ const publicSettingKeys: Array<keyof PublicSystemSettings> = [
   'aiRecommendationEnabled',
 ];
 
-const SETTINGS_CACHE_TTL_MS = 30_000;
-
-type SettingsCacheEntry<T> = {
-  expiresAt: number;
-  value: T;
-};
-
 @Injectable()
 export class SettingsService {
-  private allSettingsCache?: SettingsCacheEntry<SystemSettings>;
-  private publicSettingsCache?: SettingsCacheEntry<PublicSystemSettings>;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
   ) {}
 
   async findAll(): Promise<SystemSettings> {
-    const cached = this.readCache(this.allSettingsCache);
-    if (cached) return cached;
-
     const rows = await this.prisma.setting.findMany({
       where: { key: { in: settingKeys } },
     });
@@ -69,14 +56,10 @@ export class SettingsService {
       { ...defaultSystemSettings },
     );
 
-    this.allSettingsCache = this.writeCache(settings);
     return settings;
   }
 
   async findPublic(): Promise<PublicSystemSettings> {
-    const cached = this.readCache(this.publicSettingsCache);
-    if (cached) return cached;
-
     const settings = await this.findAll();
 
     const publicSettings = publicSettingKeys.reduce<PublicSystemSettings>(
@@ -87,7 +70,6 @@ export class SettingsService {
       {} as PublicSystemSettings,
     );
 
-    this.publicSettingsCache = this.writeCache(publicSettings);
     return publicSettings;
   }
 
@@ -111,8 +93,6 @@ export class SettingsService {
         }),
       ),
     );
-    this.clearCache();
-
     const after = await this.findAll();
     await this.auditLogs.record({
       actorId,
@@ -140,22 +120,5 @@ export class SettingsService {
     }
 
     return next;
-  }
-
-  private readCache<T>(entry?: SettingsCacheEntry<T>) {
-    if (!entry || entry.expiresAt <= Date.now()) return null;
-    return entry.value;
-  }
-
-  private writeCache<T>(value: T): SettingsCacheEntry<T> {
-    return {
-      expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS,
-      value,
-    };
-  }
-
-  private clearCache() {
-    this.allSettingsCache = undefined;
-    this.publicSettingsCache = undefined;
   }
 }

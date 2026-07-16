@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { escapeHtml } from '../common/utils/html';
 
 export type SendMailInput = {
   requireDelivery?: boolean;
@@ -87,12 +88,14 @@ export class MailService {
     resetUrl: string,
   ) {
     const brandName = await this.getBrandName();
+    const safeName = escapeHtml(name);
+    const safeResetUrl = escapeHtml(resetUrl);
     return this.send({
       requireDelivery: true,
       to,
       subject: `${brandName} password reset`,
       text: `Xin chào ${name}, dùng liên kết sau để đặt lại mật khẩu trong 15 phút: ${resetUrl}`,
-      html: `<p>Xin chào ${name},</p><p>Dùng liên kết sau để đặt lại mật khẩu trong 15 phút:</p><p><a href="${resetUrl}">Đặt lại mật khẩu</a></p>`,
+      html: `<p>Xin chào ${safeName},</p><p>Dùng liên kết sau để đặt lại mật khẩu trong 15 phút:</p><p><a href="${safeResetUrl}">Đặt lại mật khẩu</a></p>`,
     });
   }
 
