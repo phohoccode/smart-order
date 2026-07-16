@@ -115,6 +115,18 @@ export class OrdersGateway
     return { ok: true };
   }
 
+  @SubscribeMessage('order.leave')
+  async leaveRoom(
+    @ConnectedSocket() client: OrderSocket,
+    @MessageBody() payload?: unknown,
+  ) {
+    const room = this.parseRoom(payload);
+    if (!room || !this.parseOrderRoom(room)) return { ok: false };
+
+    await client.leave(room);
+    return { ok: true };
+  }
+
   emitCreated(order: OrderRealtimeSource) {
     this.emitToOrderRooms('order.created', order);
   }

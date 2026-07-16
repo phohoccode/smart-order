@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { io, type Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import { Banknote, CreditCard, QrCode, ReceiptText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ActionResultForm } from "@/components/shared/action-result-form";
@@ -15,8 +15,8 @@ import {
   paymentStatusLabel,
 } from "@/constants/labels";
 import type { Order, OrderRealtimePayload } from "@/features/orders/types";
+import { useRealtimeSocket } from "@/features/realtime/realtime-socket-provider";
 import type { PublicSystemSettings } from "@/features/settings/types";
-import { API_BASE_URL } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import {
   confirmManualPaymentAction,
@@ -37,6 +37,7 @@ type PaymentServerToClientEvents = {
 
 type PaymentClientToServerEvents = {
   "payment.join": (payload: { orderId: string }) => void;
+  "payment.leave": (payload: { orderId: string }) => void;
 };
 
 type OrderServerToClientEvents = {
@@ -45,6 +46,7 @@ type OrderServerToClientEvents = {
 
 type OrderClientToServerEvents = {
   "order.join": (payload: { room: string }) => void;
+  "order.leave": (payload: { room: string }) => void;
 };
 
 function isManualQrPayment(payment: Payment) {
@@ -95,18 +97,18 @@ export function PaymentPanel({
   const router = useRouter();
   const { data: session, status } = useSession();
   const accessToken = session?.accessToken;
+  const orderSocket = useRealtimeSocket("orders") as Socket<
+    OrderServerToClientEvents,
+    OrderClientToServerEvents
+  > | null;
+  const paymentSocket = useRealtimeSocket("payments") as Socket<
+    PaymentServerToClientEvents,
+    PaymentClientToServerEvents
+  > | null;
   const [currentOrder, setCurrentOrder] = useState(order);
   const [currentPayments, setCurrentPayments] = useState(payments);
   const [lastPaymentEvent, setLastPaymentEvent] =
     useState<PaymentRealtimePayload | null>(null);
-  const orderSocketRef =
-    useRef<Socket<OrderServerToClientEvents, OrderClientToServerEvents> | null>(
-      null,
-    );
-  const paymentSocketRef =
-    useRef<
-      Socket<PaymentServerToClientEvents, PaymentClientToServerEvents> | null
-    >(null);
   const successToastShownRef = useRef(false);
   const terminalStatusRef = useRef<string | null>(null);
   const successHref = `/payment/success?orderId=${encodeURIComponent(order.id)}`;
@@ -174,41 +176,14 @@ export function PaymentPanel({
   );
 
   useEffect(() => {
-    if (status !== "authenticated" || !accessToken) {
-      paymentSocketRef.current?.disconnect();
-      paymentSocketRef.current = null;
-      orderSocketRef.current?.disconnect();
-      orderSocketRef.current = null;
+    if (
+      status !== "authenticated" ||
+      !accessToken ||
+      !paymentSocket ||
+      !orderSocket
+    ) {
       return;
     }
-
-    const paymentSocket: Socket<
-      PaymentServerToClientEvents,
-      PaymentClientToServerEvents
-    > = io(
-      `${API_BASE_URL}/payments`,
-      {
-        auth: { token: accessToken },
-        reconnection: true,
-        reconnectionAttempts: 10,
-        transports: ["websocket"],
-      },
-    );
-    const orderSocket: Socket<
-      OrderServerToClientEvents,
-      OrderClientToServerEvents
-    > = io(
-      `${API_BASE_URL}/orders`,
-      {
-        auth: { token: accessToken },
-        reconnection: true,
-        reconnectionAttempts: 10,
-        transports: ["websocket"],
-      },
-    );
-
-    paymentSocketRef.current = paymentSocket;
-    orderSocketRef.current = orderSocket;
 
     const joinPaymentRoom = () => {
       paymentSocket.emit("payment.join", { orderId: order.id });
@@ -261,20 +236,20 @@ export function PaymentPanel({
     orderSocket.on("connect", joinOrderRoom);
     orderSocket.io.on("reconnect", handleOrderReconnect);
     orderSocket.on("order.updated", handleOrderUpdated);
+    if (paymentSocket.connected) joinPaymentRoom();
+    if (orderSocket.connected) joinOrderRoom();
 
     return () => {
+      paymentSocket.emit("payment.leave", { orderId: order.id });
       paymentSocket.off("connect", joinPaymentRoom);
       paymentSocket.io.off("reconnect", handlePaymentReconnect);
       paymentSocket.off("payment.updated", handlePaymentUpdated);
       paymentSocket.off("payment.paid", handlePaymentPaid);
-      paymentSocket.disconnect();
-      paymentSocketRef.current = null;
 
+      orderSocket.emit("order.leave", { room: `order:${order.id}` });
       orderSocket.off("connect", joinOrderRoom);
       orderSocket.io.off("reconnect", handleOrderReconnect);
       orderSocket.off("order.updated", handleOrderUpdated);
-      orderSocket.disconnect();
-      orderSocketRef.current = null;
     };
   }, [
     accessToken,
@@ -282,6 +257,8 @@ export function PaymentPanel({
     applyOrderEvent,
     applyPaymentEvent,
     order.id,
+    orderSocket,
+    paymentSocket,
     router,
     status,
     successHref,

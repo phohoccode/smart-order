@@ -122,6 +122,18 @@ export class PaymentsGateway
     return { ok: true };
   }
 
+  @SubscribeMessage('payment.leave')
+  async leavePaymentRoom(
+    @ConnectedSocket() client: PaymentSocket,
+    @MessageBody() payload?: unknown,
+  ) {
+    const orderId = this.parseOrderId(payload);
+    if (!orderId) return { ok: false };
+
+    await client.leave(this.getOrderRoom(orderId));
+    return { ok: true };
+  }
+
   emitPaymentUpdated(payload: PaymentRealtimeSource) {
     this.emitToPaymentRooms('payment.updated', payload);
   }

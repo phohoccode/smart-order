@@ -11,12 +11,12 @@ import {
   type ReactNode,
 } from "react";
 import { useSession } from "next-auth/react";
-import { io, type Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import {
   formatNotificationMessage,
   formatNotificationTitle,
 } from "@/constants/labels";
-import { API_BASE_URL } from "@/lib/api";
+import { useRealtimeSocket } from "@/features/realtime/realtime-socket-provider";
 import { appToast } from "@/lib/toast";
 import type { NotificationItem, PaginatedNotifications } from "./api";
 import {
@@ -95,14 +95,14 @@ export function NotificationSocketProvider({
 }) {
   const { data: session, status } = useSession();
   const accessToken = session?.accessToken;
+  const socket = useRealtimeSocket("notifications") as Socket<
+    NotificationServerToClientEvents
+  > | null;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [meta, setMeta] =
     useState<PaginatedNotifications["meta"]>(defaultMeta);
   const [isLoading, setIsLoading] = useState(false);
-  const socketRef = useRef<Socket<NotificationServerToClientEvents> | null>(
-    null,
-  );
   const currentPageRef = useRef(1);
   const currentLimitRef = useRef(10);
   const knownNotificationIdsRef = useRef<Set<string>>(new Set());
@@ -131,22 +131,9 @@ export function NotificationSocketProvider({
   }, []);
 
   useEffect(() => {
-    if (status !== "authenticated" || !accessToken) {
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      return;
-    }
+    if (status !== "authenticated" || !accessToken || !socket) return;
 
     void loadNotifications(currentPageRef.current, currentLimitRef.current);
-
-    const socket: Socket<NotificationServerToClientEvents> = io(API_BASE_URL, {
-      auth: { token: accessToken },
-      reconnection: true,
-      reconnectionAttempts: 10,
-      transports: ["websocket"],
-    });
-
-    socketRef.current = socket;
 
     const handleReconnect = () => {
       void loadNotifications(currentPageRef.current, currentLimitRef.current);
@@ -247,10 +234,8 @@ export function NotificationSocketProvider({
       socket.off("notification.read", handleNotificationRead);
       socket.off("notification.readAll", handleNotificationReadAll);
       socket.off("notification.deleted", handleNotificationDeleted);
-      socket.disconnect();
-      socketRef.current = null;
     };
-  }, [accessToken, loadNotifications, status]);
+  }, [accessToken, loadNotifications, socket, status]);
 
   const markRead = useCallback(async (id: string) => {
     const previousItems = items;

@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { io, type Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { getOrderStatusLabel } from "@/constants/labels";
-import { API_BASE_URL } from "@/lib/api";
+import { useRealtimeSocket } from "@/features/realtime/realtime-socket-provider";
 import { appToast } from "@/lib/toast";
 import {
   getMyOrderClient,
@@ -32,14 +32,25 @@ type UseOrderRealtimeOptions = {
   rooms?: string[];
 };
 
+type OrderServerToClientEvents = {
+  "order.created": (payload: OrderRealtimePayload) => void;
+  "order.updated": (payload: OrderRealtimePayload) => void;
+};
+
+type OrderClientToServerEvents = {
+  "order.join": (payload: { room: string }) => void;
+  "order.leave": (payload: { room: string }) => void;
+};
+
 function useOrderRealtime({
   onEvent,
   onReconnect,
   rooms = [],
 }: UseOrderRealtimeOptions) {
-  const { data: session, status } = useSession();
-  const accessToken = session?.accessToken;
-  const socketRef = useRef<Socket | null>(null);
+  const socket = useRealtimeSocket("orders") as Socket<
+    OrderServerToClientEvents,
+    OrderClientToServerEvents
+  > | null;
   const onEventRef = useRef(onEvent);
   const onReconnectRef = useRef(onReconnect);
   const roomsRef = useRef(rooms);
@@ -57,23 +68,13 @@ function useOrderRealtime({
   }, [rooms]);
 
   useEffect(() => {
-    if (status !== "authenticated" || !accessToken) {
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      return;
-    }
-
-    const socket = io(`${API_BASE_URL}/orders`, {
-      auth: { token: accessToken },
-      reconnection: true,
-      reconnectionAttempts: 10,
-      transports: ["websocket"],
-    });
-    socketRef.current = socket;
+    if (!socket) return;
 
     const joinRooms = () => {
       for (const room of roomsRef.current) {
-        socket.emit("order.join", { room });
+        if (room.startsWith("order:")) {
+          socket.emit("order.join", { room });
+        }
       }
     };
 
@@ -94,6 +95,7 @@ function useOrderRealtime({
     handlers.forEach(({ eventName, handler }) => {
       socket.on(eventName, handler);
     });
+    if (socket.connected) joinRooms();
 
     return () => {
       socket.off("connect", joinRooms);
@@ -101,10 +103,13 @@ function useOrderRealtime({
       handlers.forEach(({ eventName, handler }) => {
         socket.off(eventName, handler);
       });
-      socket.disconnect();
-      socketRef.current = null;
+      for (const room of roomsRef.current) {
+        if (room.startsWith("order:")) {
+          socket.emit("order.leave", { room });
+        }
+      }
     };
-  }, [accessToken, status]);
+  }, [socket]);
 }
 
 function useDebouncedCallback(callback: () => void, delayMs = 150) {

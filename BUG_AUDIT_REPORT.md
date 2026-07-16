@@ -403,7 +403,13 @@ Coverage hiện tại: chỉ 2 unit test backend và 15 E2E monolithic đang fai
 
 ## P3
 
-- Tách lint/fix, Node 22 roadmap, shared socket connection và bổ sung deployment/CI documentation.
+| ID | Trạng thái | Remediation |
+| --- | --- | --- |
+| AUD-031 | PASS | Tách `lint` read-only và `lint:fix` có quyền ghi; CI chỉ chạy script read-only |
+| AUD-032 | PASS | Chọn Node.js 22 qua `.nvmrc`, bổ sung roadmap canary/rollback và CI matrix Node 20/22 |
+| AUD-033 | PASS | Dùng một Socket.IO `Manager` chung cho notification/order/payment; feature chỉ subscribe và join/leave room chi tiết |
+
+**P3 gate:** PASS trên Node 20.19.4 với lint/build, 46 unit test, health check và dependency audit. Node 22 được kiểm tra bằng CI matrix trước merge; E2E local chưa chạy lại vì Docker daemon không hoạt động và test suite từ chối dùng database không có tên `test`.
 
 # 13. Đánh giá production readiness sau remediation P1
 
