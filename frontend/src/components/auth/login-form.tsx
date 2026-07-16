@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -55,12 +55,15 @@ export function LoginForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
-  const [identifier, setIdentifier] = useState("admin@example.com");
-  const [password, setPassword] = useState("123456");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const showDemoAccounts =
+    process.env.NODE_ENV !== "production" ||
+    process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true";
   const introDescription =
     storeDescription ||
     "Một tài khoản để vận hành cửa hàng, xử lý đơn, kiểm tra doanh thu và hỗ trợ khách hàng trong cùng một hệ thống.";
@@ -76,6 +79,10 @@ export function LoginForm({
   useEffect(() => {
     if (searchParams.get("registered") === "1") {
       appToast.success("Đăng ký thành công. Vui lòng đăng nhập.");
+    }
+
+    if (searchParams.get("reset") === "1") {
+      appToast.success("Mật khẩu đã được đặt lại. Vui lòng đăng nhập.");
     }
 
     if (searchParams.get("error") === "google") {
@@ -152,7 +159,7 @@ export function LoginForm({
           {[
             ["Đặt món trực tuyến", "Theo dõi sản phẩm và giỏ hàng"],
             ["Thanh toán QR", "Kiểm tra trạng thái thanh toán nhanh"],
-            ["Vận hành cửa hàng", "Admin và nhân viên dùng đúng quyền"],
+            ["Vận hành cửa hàng", "Quản lý đơn hàng, doanh thu và khách hàng"],
           ].map(([title, description]) => (
             <div
               className="rounded-xl border bg-card/70 p-4 shadow-sm shadow-stone-950/5"
@@ -168,7 +175,7 @@ export function LoginForm({
       </section>
 
       <Card className="rounded-none border-0 bg-card shadow-none ring-0">
-        <CardHeader className="space-y-5 p-6 pb-2 sm:p-8 sm:pb-3">
+        <CardHeader className="space-y-5 p-4 pb-2 sm:p-8 sm:pb-3">
           <div className="flex items-center gap-3 lg:hidden">
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
               <ShoppingBag className="size-5" />
@@ -212,7 +219,7 @@ export function LoginForm({
                 <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   autoComplete="current-password"
-                  className="h-11 pl-9 pr-10"
+                  className="h-11 pl-9 pr-12"
                   id="password"
                   minLength={6}
                   onChange={(event) => setPassword(event.target.value)}
@@ -223,17 +230,26 @@ export function LoginForm({
                 />
                 <button
                   aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                  className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   onClick={() => setShowPassword((value) => !value)}
                   type="button"
                 >
                   {showPassword ? (
-                    <EyeOff className="size-4" />
+                    <EyeOff className="size-5" />
                   ) : (
-                    <Eye className="size-4" />
+                    <Eye className="size-5" />
                   )}
                 </button>
               </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Link
+                className="text-sm font-medium text-primary hover:underline"
+                href="/forgot-password"
+              >
+                Quên mật khẩu?
+              </Link>
             </div>
 
             {error ? (
@@ -285,48 +301,50 @@ export function LoginForm({
             </Link>
           </p>
 
-          <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
-            <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
-              <Smartphone className="size-4 text-primary" />
-              Tài khoản demo
+          {showDemoAccounts ? (
+            <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
+              <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
+                <Smartphone className="size-4 text-primary" />
+                Tài khoản demo
+              </div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div>
+                  Admin:{" "}
+                  <span className="font-medium text-foreground">
+                    admin@example.com
+                  </span>
+                </div>
+                <div>
+                  Mật khẩu:{" "}
+                  <span className="font-medium text-foreground">123456</span>
+                </div>
+              </div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div>
+                  Khách hàng:{" "}
+                  <span className="font-medium text-foreground">
+                    customer@example.com
+                  </span>
+                </div>
+                <div>
+                  Mật khẩu:{" "}
+                  <span className="font-medium text-foreground">123456</span>
+                </div>
+              </div>
+              <div className="grid gap-1 sm:grid-cols-2">
+                <div>
+                  Nhân viên:{" "}
+                  <span className="font-medium text-foreground">
+                    staff@example.com
+                  </span>
+                </div>
+                <div>
+                  Mật khẩu:{" "}
+                  <span className="font-medium text-foreground">123456</span>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div>
-                Admin:{" "}
-                <span className="font-medium text-foreground">
-                  admin@example.com
-                </span>
-              </div>
-              <div>
-                Mật khẩu:{" "}
-                <span className="font-medium text-foreground">123456</span>
-              </div>
-            </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div>
-                Khách hàng:{" "}
-                <span className="font-medium text-foreground">
-                  customer@example.com
-                </span>
-              </div>
-              <div>
-                Mật khẩu:{" "}
-                <span className="font-medium text-foreground">123456</span>
-              </div>
-            </div>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <div>
-                Nhân viên:{" "}
-                <span className="font-medium text-foreground">
-                  staff@example.com
-                </span>
-              </div>
-              <div>
-                Mật khẩu:{" "}
-                <span className="font-medium text-foreground">123456</span>
-              </div>
-            </div>
-          </div>
+          ) : null}
 
           <p className={cn("mt-5 text-center text-xs text-muted-foreground")}>
             Bằng việc đăng nhập, bạn tiếp tục sử dụng {systemName} theo quyền

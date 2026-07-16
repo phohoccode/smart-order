@@ -3,9 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect } from "react";
+import { syncAuthenticatedCartAction } from "@/features/shop/actions";
 import { getCartUpdatedEventDetail } from "@/features/shop/cart-count";
 import type { Cart } from "@/features/shop/types";
-import { API_BASE_URL } from "@/lib/api";
+import { notifyAuthExpiredIfNeeded } from "@/lib/api-error";
+import { appToast } from "@/lib/toast";
 
 function emitCartUpdated(cart: Cart) {
   window.dispatchEvent(
@@ -35,30 +37,24 @@ export function CustomerCartSync() {
 
     if (!accessToken) return;
 
-    const controller = new AbortController();
+    let active = true;
 
-    void fetch(`${API_BASE_URL}/cart`, {
-      cache: "no-store",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) return null;
-        return response.json() as Promise<Cart>;
-      })
-      .then((cart) => {
-        if (cart) emitCartUpdated(cart);
-      })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-      });
+    void syncAuthenticatedCartAction().then((result) => {
+      if (!active) return;
 
-    return () => controller.abort();
+      if (result.success) {
+        if (result.data) emitCartUpdated(result.data);
+        return;
+      }
+
+      if (!notifyAuthExpiredIfNeeded(result.statusCode, result.message)) {
+        appToast.error(result.message);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [accessToken, pathname, role, status]);
 
   return null;

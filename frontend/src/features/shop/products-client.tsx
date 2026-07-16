@@ -1,33 +1,24 @@
-﻿"use client";
+"use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle,
-  CircleDollarSign,
-  CircleSlash,
-  Eye,
-  Filter,
-  Loader2,
-  Package,
-  Search,
-  ShoppingCart,
-  Tag,
-  Trash2,
-} from "lucide-react";
+import { Filter, Loader2, Package, Search } from "lucide-react";
 import { appToast } from "@/lib/toast";
 import { AiChatWidget } from "@/components/customer/ai-chat-widget";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { CustomerPagination } from "@/components/shared/customer-pagination";
 import { PageHeader } from "@/components/shared/page-header";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { API_BASE_URL } from "@/lib/api";
+import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { useFavoriteProducts } from "@/features/favorites/use-favorite-products";
 import { addToCartAction, removeCartItemAction } from "./actions";
 import { getCartUpdatedEventDetail } from "./cart-count";
+import { getPublicProductsClient } from "./client-api";
+import { ProductCard } from "./product-card";
 import type { Cart, Category, PaginatedProduct, Product } from "./types";
 
 type CartProductState = Record<string, { itemId: string; quantity: number }>;
@@ -49,18 +40,22 @@ function emitCartUpdated(cart: Cart) {
   );
 }
 
-async function fetchProduct(params: Record<string, string>) {
-  const query = new URLSearchParams(params).toString();
-  const response = await fetch(
-    `${API_BASE_URL}/public/products${query ? `?${query}` : ""}`,
+function emitCartProductStateUpdated(cartProduct: CartProductState) {
+  const cartItemCount = Object.keys(cartProduct).length;
+  const cartTotalQuantity = Object.values(cartProduct).reduce(
+    (total, item) => total + item.quantity,
+    0,
   );
 
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || "Không thể tải danh sách sản phẩm.");
-  }
-
-  return response.json() as Promise<PaginatedProduct>;
+  window.dispatchEvent(
+    new CustomEvent("smartorder:cart-updated", {
+      detail: {
+        itemCount: cartItemCount,
+        cartItemCount,
+        cartTotalQuantity,
+      },
+    }),
+  );
 }
 
 export function ProductClient({
@@ -73,6 +68,7 @@ export function ProductClient({
   orderingDisabledReason = null,
   initialCategoryId,
   initialLimit,
+  initialFavoriteProductIds = [],
   userName,
 }: {
   aiEnabled?: boolean;
@@ -84,6 +80,7 @@ export function ProductClient({
   orderingDisabledReason?: string | null;
   initialCategoryId: string;
   initialLimit: string;
+  initialFavoriteProductIds?: string[];
   userName?: string;
 }) {
   const router = useRouter();
@@ -97,6 +94,8 @@ export function ProductClient({
   const [busyProductIds, setBusyProductIds] = useState<Record<string, boolean>>(
     {},
   );
+  const { busyFavoriteIds, favoriteProductIds, toggleFavorite } =
+    useFavoriteProducts({ initialFavoriteProductIds });
   const [pendingRemoveProduct, setPendingRemoveProduct] =
     useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,51 +106,88 @@ export function ProductClient({
     [cartProduct],
   );
 
+  useEffect(() => {
+    function handleCartUpdated(event: Event) {
+      const detail = (event as CustomEvent<{ cart?: Cart }>).detail;
+      if (detail?.cart) {
+        setCartProduct(mapCartProduct(detail.cart));
+      }
+    }
+
+    window.addEventListener("smartorder:cart-updated", handleCartUpdated);
+    return () =>
+      window.removeEventListener("smartorder:cart-updated", handleCartUpdated);
+  }, []);
+
+  const activeLimit = products.meta.limit || Number(initialLimit) || 12;
+
+  function buildProductParams(page: number, limit = activeLimit) {
+    const params: Record<string, string> = {
+      page: String(page),
+      limit: String(limit),
+      sort,
+    };
+    if (search.trim()) params.search = search.trim();
+    if (categoryId) params.categoryId = categoryId;
+
+    return params;
+  }
+
+  function replaceProductUrl(params: Record<string, string>) {
+    const query = new URLSearchParams(params).toString();
+    router.replace(`/products${query ? `?${query}` : ""}`, {
+      scroll: false,
+    });
+  }
+
   function applyFilter() {
     startFilterTransition(async () => {
       setError(null);
-      const params: Record<string, string> = {
-        page: "1",
-        limit: initialLimit,
-        sort,
-      };
-      if (search.trim()) params.search = search.trim();
-      if (categoryId) params.categoryId = categoryId;
+      const params = buildProductParams(1);
 
       try {
-        const nextProduct = await fetchProduct(params);
+        const nextProduct = await getPublicProductsClient(params);
         setProduct(nextProduct);
-        const query = new URLSearchParams(params).toString();
-        router.replace(`/products${query ? `?${query}` : ""}`, {
-          scroll: false,
-        });
+        replaceProductUrl(params);
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Không thể lọc sản phẩm.";
+        const message = getErrorMessage(err);
         setError(message);
         appToast.error(message);
       }
     });
   }
 
-  async function toggleCart(
-    product: Product,
-    options: { throwOnError?: boolean } = {},
-  ) {
-    if (busyProductIds[product.id]) return;
+  function changePagination({ limit, page }: { limit: number; page: number }) {
+    startFilterTransition(async () => {
+      setError(null);
+      const params = buildProductParams(page, limit);
+
+      try {
+        const nextProduct = await getPublicProductsClient(params);
+        setProduct(nextProduct);
+        replaceProductUrl(params);
+      } catch (err) {
+        const message = getErrorMessage(err);
+        setError(message);
+        appToast.error(message);
+      }
+    });
+  }
+
+  async function toggleCart(product: Product) {
+    if (busyProductIds[product.id]) return false;
 
     const current = cartProduct[product.id];
+    const previous = cartProduct;
     setBusyProductIds((value) => ({ ...value, [product.id]: true }));
     setError(null);
 
     try {
       if (current) {
-        const previous = cartProduct;
-        setCartProduct((value) => {
-          const next = { ...value };
-          delete next[product.id];
-          return next;
-        });
+        const next = { ...cartProduct };
+        delete next[product.id];
+        setCartProduct(next);
+        emitCartProductStateUpdated(next);
 
         try {
           const cart = await removeCartItemAction(current.itemId);
@@ -160,20 +196,32 @@ export function ProductClient({
           appToast.success("Đã xoá sản phẩm khỏi giỏ hàng.");
         } catch (err) {
           setCartProduct(previous);
-          throw err;
+          emitCartProductStateUpdated(previous);
+          const message = getErrorMessage(err);
+          setError(message);
+          appToast.error(message);
+          return false;
         }
       } else {
+        const next = {
+          ...cartProduct,
+          [product.id]: { itemId: `pending:${product.id}`, quantity: 1 },
+        };
+        setCartProduct(next);
+        emitCartProductStateUpdated(next);
+
         const cart = await addToCartAction(product.id);
         setCartProduct(mapCartProduct(cart));
         emitCartUpdated(cart);
         appToast.success("Đã thêm sản phẩm vào giỏ hàng.");
       }
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Không thể cập nhật giỏ hàng.";
+      setCartProduct(previous);
+      emitCartProductStateUpdated(previous);
+      const message = getErrorMessage(err);
       setError(message);
       appToast.error(message);
-      if (options.throwOnError) throw err;
+      return false;
     } finally {
       setBusyProductIds((value) => {
         const next = { ...value };
@@ -181,15 +229,14 @@ export function ProductClient({
         return next;
       });
     }
+
+    return true;
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <AppBreadcrumb
-        items={[
-          { label: "Trang chủ", href: "/" },
-          { label: "Sản phẩm" },
-        ]}
+        items={[{ label: "Trang chủ", href: "/" }, { label: "Sản phẩm" }]}
       />
       <PageHeader
         description={
@@ -262,9 +309,23 @@ export function ProductClient({
       ) : null}
 
       {isFiltering ? (
-        <div className="flex min-h-56 items-center justify-center rounded-lg border bg-card text-sm text-muted-foreground shadow-sm shadow-stone-950/5">
-          <Loader2 className="mr-2 size-4 animate-spin" />
-          Đang tải sản phẩm...
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div
+              className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5"
+              key={index}
+            >
+              <div className="aspect-[4/3] animate-pulse bg-muted" />
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+                  <div className="h-9 w-24 animate-pulse rounded bg-muted" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : products.items.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -272,17 +333,36 @@ export function ProductClient({
             <ProductCard
               inCart={cartProductIds.has(product.id)}
               isBusy={Boolean(busyProductIds[product.id])}
+              isFavorite={Boolean(favoriteProductIds[product.id])}
+              isFavoriteBusy={Boolean(busyFavoriteIds[product.id])}
               key={product.id}
+              cartQuantity={cartProduct[product.id]?.quantity ?? 0}
               orderingDisabledReason={orderingDisabledReason}
               onRequestRemove={setPendingRemoveProduct}
+              onToggleFavorite={toggleFavorite}
               onToggleCart={toggleCart}
               product={product}
             />
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed bg-card p-10 text-center text-sm text-muted-foreground shadow-sm shadow-stone-950/5">
-          Không tìm thấy sản phẩm phù hợp.
+        <div className="rounded-lg border border-dashed bg-card p-10 text-center shadow-sm shadow-stone-950/5">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+            <Package className="size-6" />
+          </div>
+          <h2 className="font-semibold text-foreground">
+            Không tìm thấy sản phẩm
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+            Hãy thử đổi từ khóa, danh mục hoặc sắp xếp để xem thêm sản phẩm phù
+            hợp.
+          </p>
+          <Link
+            className={cn(buttonVariants({ variant: "outline" }), "mt-5")}
+            href="/products"
+          >
+            Xem tất cả sản phẩm
+          </Link>
         </div>
       )}
       <ConfirmDeleteDialog
@@ -295,8 +375,8 @@ export function ProductClient({
         loadingText="Đang xoá..."
         onConfirm={async () => {
           if (!pendingRemoveProduct) return;
-          await toggleCart(pendingRemoveProduct, { throwOnError: true });
-          setPendingRemoveProduct(null);
+          const success = await toggleCart(pendingRemoveProduct);
+          if (success) setPendingRemoveProduct(null);
         }}
         onOpenChange={(open) => {
           if (!open) setPendingRemoveProduct(null);
@@ -305,117 +385,16 @@ export function ProductClient({
         successText={null}
       />
       {aiEnabled ? <AiChatWidget /> : null}
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>
-          Trang {products.meta.page} / {Math.max(products.meta.totalPages, 1)} -{" "}
-          {products.meta.total} sản phẩm
-        </span>
-      </div>
+      <CustomerPagination
+        isLoading={isFiltering}
+        itemLabel="sản phẩm"
+        limit={products.meta.limit}
+        limitOptions={[12, 24, 48]}
+        onPaginationChange={changePagination}
+        page={products.meta.page}
+        total={products.meta.total}
+        totalPages={products.meta.totalPages}
+      />
     </div>
-  );
-}
-
-export function ProductCard({
-  inCart,
-  isBusy,
-  onRequestRemove,
-  onToggleCart,
-  orderingDisabledReason,
-  product,
-}: {
-  inCart: boolean;
-  isBusy: boolean;
-  orderingDisabledReason?: string | null;
-  onRequestRemove: (product: Product) => void;
-  onToggleCart: (product: Product) => void;
-  product: Product;
-}) {
-  const imageUrl = product.images[0]?.imageUrl;
-  const isAvailable = product.stock > 0;
-  const addDisabled = Boolean(orderingDisabledReason) && !inCart;
-
-  return (
-    <article className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md hover:shadow-stone-950/10">
-      <Link
-        className="block aspect-[4/3] bg-muted/70"
-        href={`/products/${product.slug}`}
-      >
-        {imageUrl ? (
-          <img
-            alt={product.name}
-            className="h-full w-full object-cover"
-            src={imageUrl}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            Chưa có ảnh
-          </div>
-        )}
-      </Link>
-      <div className="space-y-3 p-4">
-        <div className="space-y-1">
-          <div className="flex items-start justify-between gap-3">
-            <Link
-              className="font-medium text-foreground line-clamp-1 transition-colors hover:text-primary hover:underline"
-              href={`/products/${product.slug}`}
-            >
-              {product.name}
-            </Link>
-            <StatusBadge tone={isAvailable ? "success" : "neutral"}>
-              {isAvailable ? (
-                <CheckCircle className="size-3.5" />
-              ) : (
-                <CircleSlash className="size-3.5" />
-              )}
-              {isAvailable ? "Còn hàng" : "Hết hàng"}
-            </StatusBadge>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Tag className="size-3.5" />
-            {product.category.name}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <CircleDollarSign className="size-4 text-primary" />
-            {Number(product.price).toLocaleString()} VND
-          </div>
-          <Button
-            className="min-w-24"
-            disabled={!isAvailable || isBusy || addDisabled}
-            onClick={() => {
-              if (inCart) {
-                onRequestRemove(product);
-                return;
-              }
-              onToggleCart(product);
-            }}
-            size="sm"
-            title={addDisabled ? orderingDisabledReason ?? undefined : undefined}
-            type="button"
-            variant={inCart ? "outline" : "default"}
-          >
-            {isBusy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : inCart ? (
-              <Trash2 className="size-4" />
-            ) : (
-              <ShoppingCart className="size-4" />
-            )}
-            {inCart ? "Xoá" : addDisabled ? "Tạm dừng" : "Thêm"}
-          </Button>
-        </div>
-        <Link
-          className={cn(
-            buttonVariants({ size: "sm", variant: "outline" }),
-            "w-full",
-          )}
-          href={`/products/${product.slug}`}
-        >
-          <Eye className="size-4" />
-          Xem chi tiết
-        </Link>
-      </div>
-    </article>
   );
 }

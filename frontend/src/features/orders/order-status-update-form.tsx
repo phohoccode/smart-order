@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { appToast } from "@/lib/toast";
 
 import { LoadingButton } from "@/components/shared/loading-button";
@@ -21,26 +20,43 @@ const statuses: OrderStatus[] = [
 ];
 
 export function OrderStatusUpdateForm({
-  defaultStatus,
+  currentStatus,
+  onOptimisticStatusChange,
   orderId,
 }: {
-  defaultStatus: OrderStatus;
+  currentStatus: OrderStatus;
+  onOptimisticStatusChange?: (status: OrderStatus) => void;
   orderId: string;
 }) {
-  const router = useRouter();
+  const [statusSelection, setStatusSelection] = useState<{
+    sourceStatus: OrderStatus;
+    value: OrderStatus;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const selectedStatus =
+    statusSelection?.sourceStatus === currentStatus
+      ? statusSelection.value
+      : currentStatus;
 
   function handleSubmit(formData: FormData) {
+    const nextStatus = formData.get("status");
+    const optimisticStatus =
+      typeof nextStatus === "string" && statuses.includes(nextStatus as OrderStatus)
+        ? (nextStatus as OrderStatus)
+        : null;
+
     startTransition(async () => {
+      if (optimisticStatus) onOptimisticStatusChange?.(optimisticStatus);
       const result = await updateOrderStatusAction(orderId, formData);
 
       if (!result.success) {
+        setStatusSelection(null);
+        onOptimisticStatusChange?.(currentStatus);
         appToast.error(result.error);
         return;
       }
 
       appToast.success(result.message ?? "Đã cập nhật trạng thái đơn hàng.");
-      router.refresh();
     });
   }
 
@@ -51,9 +67,15 @@ export function OrderStatusUpdateForm({
     >
       <select
         className="h-11 rounded-lg border border-input bg-card px-3 text-sm"
-        defaultValue={defaultStatus}
         disabled={isPending}
         name="status"
+        onChange={(event) =>
+          setStatusSelection({
+            sourceStatus: currentStatus,
+            value: event.target.value as OrderStatus,
+          })
+        }
+        value={selectedStatus}
       >
         {statuses.map((status) => (
           <option key={status} value={status}>

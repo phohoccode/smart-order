@@ -1,4 +1,4 @@
-﻿import {
+import {
   CircleDollarSign,
   CheckCircle,
   ShoppingBag,

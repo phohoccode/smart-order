@@ -9,9 +9,13 @@ export type AuthUser = {
   role: UserRole;
   isVip: boolean;
   permissions: string[];
+  accessTokenExpiresAt?: string;
+  accessTokenId?: string;
 };
 
 export type JwtPayload = {
+  exp?: number;
+  jti: string;
   sub: string;
   role: UserRole;
   permissions: string[];

@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useRef, useState } from "react";
 import { LocateFixed, Loader2 } from "lucide-react";
 
 import { SubmitButton } from "@/components/shared/loading-button";
@@ -10,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { reverseGeocodeLocation } from "@/features/locations/api";
+import { useActionResultToast } from "@/hooks/use-action-result-toast";
 import type { ActionResult } from "@/lib/api-error";
 import { getErrorMessage } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
@@ -43,7 +43,7 @@ export function AddressForm({
   disabledMessage,
 }: {
   address?: CustomerAddress;
-  zones: DeliveryZone[];
+  zones?: DeliveryZone[] | null;
   action: (
     prevState: ActionResult | null,
     formData: FormData,
@@ -51,7 +51,6 @@ export function AddressForm({
   disabled?: boolean;
   disabledMessage?: string;
 }) {
-  const router = useRouter();
   const [state, formAction] = useActionState(action, null);
   const addressInputRef = useRef<HTMLInputElement>(null);
   const addressZoneAvailable =
@@ -63,20 +62,13 @@ export function AddressForm({
   const [locating, setLocating] = useState(false);
   const [locationHint, setLocationHint] = useState<string | null>(null);
   const [zoneLocationHint, setZoneLocationHint] = useState<string | null>(null);
-  const formDisabled = disabled || !zones.length;
+  const safeZones = Array.isArray(zones) ? zones : [];
+  const formDisabled = disabled || !safeZones.length;
   const missingDeliveryZone = !selectedDeliveryZoneId;
-
-  useEffect(() => {
-    if (!state) return;
-
-    if (state.success) {
-      appToast.success(state.message || "Đã lưu địa chỉ giao hàng.");
-      router.refresh();
-      return;
-    }
-
-    appToast.error("Không thể lưu địa chỉ", state.error);
-  }, [router, state]);
+  useActionResultToast(state, {
+    errorTitle: "Không thể lưu địa chỉ",
+    successMessage: "Đã lưu địa chỉ giao hàng.",
+  });
 
   async function handleUseCurrentLocation() {
     if (formDisabled || locating) return;
@@ -152,7 +144,7 @@ export function AddressForm({
           {disabledMessage}
         </div>
       ) : null}
-      {!zones.length ? (
+      {!safeZones.length ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 lg:col-span-3">
           Hiện chưa có khu vực giao hàng nào đang hoạt động. Vui lòng quay lại
           sau hoặc liên hệ cửa hàng.
@@ -218,9 +210,12 @@ export function AddressForm({
           value={selectedDeliveryZoneId}
         >
           <option value="">Chọn khu vực giao hàng</option>
-          {zones.map((zone) => (
+          {safeZones.map((zone) => (
             <option key={zone.id} value={zone.id}>
-              {zone.name} - {Number(zone.deliveryFee).toLocaleString()} VND
+              {zone.name}
+              {zone.deliveryFee === null
+                ? " - Phí theo cài đặt"
+                : ` - ${Number(zone.deliveryFee).toLocaleString()} VND`}
             </option>
           ))}
         </select>
@@ -232,7 +227,7 @@ export function AddressForm({
             {zoneLocationHint}
           </p>
         ) : null}
-        {missingDeliveryZone && zones.length ? (
+        {missingDeliveryZone && safeZones.length ? (
           <p className="text-xs text-amber-700">
             Vui lòng chọn khu vực giao hàng hợp lệ trước khi lưu địa chỉ.
           </p>

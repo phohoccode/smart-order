@@ -10,7 +10,7 @@ type DeliveryZoneSnapshotInput = {
   id: string;
   name: string;
   description: string | null;
-  deliveryFee: Prisma.Decimal;
+  deliveryFee: Prisma.Decimal | null;
   isActive: boolean;
   centerAddress: string | null;
   latitude: Prisma.Decimal | null;
@@ -21,8 +21,8 @@ type DeliveryZoneSnapshotInput = {
 
 type FindDeliveryZonesQuery = {
   active?: string;
-  page?: string;
-  limit?: string;
+  page?: number | string;
+  limit?: number | string;
 };
 
 @Injectable()
@@ -182,7 +182,7 @@ export class DeliveryZonesService {
       id: zone.id,
       name: zone.name,
       description: zone.description,
-      deliveryFee: Number(zone.deliveryFee),
+      deliveryFee: zone.deliveryFee === null ? null : Number(zone.deliveryFee),
       isActive: zone.isActive,
       centerAddress: zone.centerAddress,
       latitude: zone.latitude ? Number(zone.latitude) : null,

@@ -10,6 +10,10 @@ import {
   omitPasswordHash,
   omitPasswordHashFromList,
 } from '../common/utils/sanitize-user';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
@@ -68,9 +72,10 @@ export class StaffService {
       return omitPasswordHashFromList(staff);
     }
 
-    const page = Math.max(Number(query.page ?? 1), 1);
-    const limit = Math.min(Math.max(Number(query.limit ?? 10), 1), 50);
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 50,
+    });
 
     const [staff, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
@@ -85,12 +90,7 @@ export class StaffService {
 
     return {
       items: omitPasswordHashFromList(staff),
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -101,7 +101,7 @@ export class StaffService {
     });
 
     if (!staff) {
-      throw new NotFoundException('Staff not found.');
+      throw new NotFoundException('Nhân viên không tồn tại.');
     }
 
     return omitPasswordHash(staff);
@@ -225,7 +225,7 @@ export class StaffService {
     });
 
     if (permissions.length !== dto.permissionIds.length) {
-      throw new NotFoundException('One or more permissions were not found.');
+      throw new NotFoundException('Một hoặc nhiều quyền không tồn tại.');
     }
 
     await this.prisma.$transaction([
@@ -289,7 +289,7 @@ export class StaffService {
     });
 
     if (existing && existing.id !== currentId) {
-      throw new ConflictException('Email or phone is already used.');
+      throw new ConflictException('Email hoặc số điện thoại đã được sử dụng.');
     }
   }
 }

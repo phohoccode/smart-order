@@ -1,5 +1,5 @@
 import { Settings } from "lucide-react";
-import { PageHeader } from "@/components/shared/page-header";
+import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
 import { Badge } from "@/components/ui/badge";
 import { SettingsForm } from "@/features/settings/settings-form";
 import { getSettings } from "@/features/settings/api";
@@ -11,7 +11,8 @@ export default async function Page() {
   let initialError: string | null = null;
 
   if (!session?.accessToken) {
-    initialError = "Bạn cần đăng nhập bằng tài khoản quản trị để xem cài đặt.";
+    initialError =
+      "Bạn cần đăng nhập bằng tài khoản quản trị để xem cài đặt.";
   } else {
     try {
       initialSettings = await getSettings(session.accessToken);
@@ -24,8 +25,8 @@ export default async function Page() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
         actions={<Badge variant="secondary">Quản trị hệ thống</Badge>}
         description="Quản lý thông tin cửa hàng, đơn hàng, giao hàng, thanh toán và cấu hình hệ thống."
         icon={Settings}
@@ -35,6 +36,6 @@ export default async function Page() {
         initialError={initialError}
         initialSettings={initialSettings}
       />
-    </div>
+    </AdminPage>
   );
 }

@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react"
+import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
 import { PublicHeader } from "@/components/layouts/public-header"
@@ -6,7 +6,7 @@ import { AppBreadcrumb } from "@/components/shared/app-breadcrumb"
 import { PageHeader } from "@/components/shared/page-header"
 import { SiteFooter } from "@/components/shared/site-footer"
 import { getSystemDisplayName } from "@/features/settings/settings-ui"
-import type { SystemSettings } from "@/features/settings/types"
+import type { PublicSystemSettings } from "@/features/settings/types"
 
 export function PublicPageShell({
   children,
@@ -18,7 +18,7 @@ export function PublicPageShell({
   children: ReactNode
   description: string
   icon: LucideIcon
-  settings?: SystemSettings | null
+  settings?: PublicSystemSettings | null
   title: string
 }) {
   const systemName = getSystemDisplayName(settings)

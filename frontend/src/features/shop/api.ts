@@ -1,9 +1,12 @@
 import { cookies } from 'next/headers';
-import { API_BASE_URL, createApiRequestError } from '@/lib/api';
+import { apiFetch, getApiErrorCode, isApiRequestError } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type { Cart, Category, PaginatedProduct, Product } from './types';
 
 export const CART_SESSION_COOKIE = 'smartorder_cart_session';
+export const CART_SESSION_INVALID_ERROR_CODE = 'CART_SESSION_INVALID';
+
+export type CartSession = { token: string };
 
 export const emptyCart: Cart = {
   id: null,
@@ -24,25 +27,34 @@ async function getCartSessionId() {
   return cookieStore.get(CART_SESSION_COOKIE)?.value;
 }
 
-async function request<T>(path: string, init?: RequestInit & { includeCartSession?: boolean }): Promise<T> {
+type CartRequestInit = RequestInit & { includeCartSession?: boolean };
+
+async function request<T>(path: string, init?: CartRequestInit): Promise<T> {
+  const { includeCartSession = false, ...requestInit } = init ?? {};
   const token = await getAccessToken();
-  const sessionId = init?.includeCartSession ? await getCartSessionId() : undefined;
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    cache: 'no-store',
+  const sessionId =
+    includeCartSession && !token ? await getCartSessionId() : undefined;
+
+  return apiFetch<T>(path, {
+    ...requestInit,
     headers: {
-      'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(sessionId ? { 'x-cart-session-id': sessionId } : {}),
-      ...init?.headers,
+      ...requestInit.headers,
     },
   });
+}
 
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
+export function isInvalidCartSessionError(error: unknown) {
+  return (
+    isApiRequestError(error) &&
+    error.status === 400 &&
+    getApiErrorCode(error) === CART_SESSION_INVALID_ERROR_CODE
+  );
+}
 
-  return response.json() as Promise<T>;
+export function createCartSession() {
+  return request<CartSession>('/cart/session', { method: 'POST' });
 }
 
 export function getPublicCategories() {
@@ -72,14 +84,28 @@ export async function getCart() {
     return emptyCart;
   }
 
-  return request<Cart>('/cart', { includeCartSession: true });
+  try {
+    return await request<Cart>('/cart', {
+      headers: sessionId ? { 'x-cart-session-id': sessionId } : undefined,
+    });
+  } catch (error) {
+    if (!sessionId || !isInvalidCartSessionError(error)) throw error;
+
+    // Server Components cannot mutate cookies. Authenticated requests recover
+    // with the user cart; a Server Action clears the stale guest cookie later.
+    return token ? request<Cart>('/cart') : emptyCart;
+  }
 }
 
-export function addCartItem(productId: string, quantity: number, sessionId: string) {
+export function addCartItem(
+  productId: string,
+  quantity: number,
+  sessionId?: string,
+) {
   return request<Cart>('/cart/items', {
     method: 'POST',
     includeCartSession: true,
-    headers: { 'x-cart-session-id': sessionId },
+    headers: sessionId ? { 'x-cart-session-id': sessionId } : undefined,
     body: JSON.stringify({ productId, quantity }),
   });
 }
@@ -105,5 +131,4 @@ export function clearCart() {
     includeCartSession: true,
   });
 }
-
 

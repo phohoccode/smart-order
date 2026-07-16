@@ -1,10 +1,11 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { updateMyProfileAction } from "@/features/customers/actions";
+import { ChangePasswordForm } from "@/features/customers/change-password-form";
 import { CustomerProfileActionForm } from "@/features/customers/customer-profile-action-form";
 import { getMyProfile } from "@/features/customers/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
@@ -52,6 +53,7 @@ export default async function ProfilePage() {
         action={updateMyProfileAction}
         customer={customer}
       />
+      <ChangePasswordForm />
       <section className="rounded-lg border p-4 text-sm">
         <div className="font-medium">Địa chỉ mặc định</div>
         {defaultAddress ? (
@@ -62,8 +64,9 @@ export default async function ProfilePage() {
             <div>{defaultAddress.addressLine}</div>
             <div>
               {defaultAddress.deliveryZone.name} -{" "}
-              {Number(defaultAddress.deliveryZone.deliveryFee).toLocaleString()}{" "}
-              VND
+              {defaultAddress.deliveryZone.deliveryFee === null
+                ? "Theo phí giao hàng mặc định"
+                : `${Number(defaultAddress.deliveryZone.deliveryFee).toLocaleString()} VND`}
             </div>
           </div>
         ) : (

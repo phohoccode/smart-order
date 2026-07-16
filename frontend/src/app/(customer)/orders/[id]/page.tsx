@@ -1,8 +1,8 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import { getMyOrder } from "@/features/orders/api";
-import { OrderDetail } from "@/features/orders/order-ui";
+import { OrderRealtimeDetail } from "@/features/orders/order-realtime";
 import { getPublicSettings } from "@/features/settings/api";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
@@ -34,11 +34,11 @@ export default async function OrderDetailPage({
         description="Theo dõi đơn hàng và lịch sử xử lý."
         title={order.orderCode}
       />
-      <OrderDetail
+      <OrderRealtimeDetail
         customerCancelEnabled={settings?.customerCancelPendingEnabled ?? true}
-        order={order}
+        initialOrder={order}
+        mode="customer"
       />
     </div>
   );
 }
-

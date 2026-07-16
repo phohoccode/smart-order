@@ -11,8 +11,8 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 
 type FindCategoriesQuery = {
   isActive?: string;
-  limit?: string;
-  page?: string;
+  limit?: number | string;
+  page?: number | string;
   search?: string;
 };
 

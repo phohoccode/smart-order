@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -14,6 +14,7 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CartsService } from './carts.service';
+import { CartSessionService } from './cart-session.service';
 import { AddCartItemDto } from './dto/add-cart-item.dto';
 import { UpdateCartItemDto } from './dto/update-cart-item.dto';
 
@@ -23,7 +24,15 @@ type RequestWithUser = { user?: AuthUser | null };
 @ApiTags('Cart')
 @UseGuards(OptionalJwtAuthGuard)
 export class CartsController {
-  constructor(private readonly cartsService: CartsService) {}
+  constructor(
+    private readonly cartsService: CartsService,
+    private readonly cartSessions: CartSessionService,
+  ) {}
+
+  @Post('session')
+  createSession() {
+    return { token: this.cartSessions.issueToken() };
+  }
 
   @Get()
   @ApiOkResponse({ description: 'Giỏ hàng hiện tại.' })

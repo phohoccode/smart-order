@@ -1,98 +1,91 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# SmartOrder Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend SmartOrder dùng NestJS, Prisma, MySQL, JWT auth, RBAC, upload R2, email SMTP và payment webhook.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Cài Đặt
 
 ```bash
-$ npm install
+npm install
+cp .env.example .env
+npm run db:generate
+npx prisma migrate deploy
+npm run db:seed
 ```
 
-## Compile and run the project
+Trên Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+## Chạy Local
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run start:dev
 ```
 
-## Run tests
+API mặc định: `http://localhost:3001`
+
+Swagger mặc định bật ngoài production: `http://localhost:3001/api/docs`
+
+## Database
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run db:generate
+npx prisma migrate deploy
+npm run db:seed
 ```
 
-## Deployment
+Seed tạo tài khoản demo với mật khẩu `123456`:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- `admin@example.com`
+- `staff@example.com`
+- `customer@example.com`
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Kiểm Tra
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run build
+npm run lint
+npm test
+npm run test:e2e
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Production
 
-## Resources
+- Cấu hình `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `R2_*`, `PAYOS_*`, `SMTP_*`.
+- Giữ `JWT_EXPIRES_IN` ngắn, ví dụ `15m`.
+- Dùng refresh token rotation qua bảng `refresh_tokens`.
+- Chạy migration bằng `npx prisma migrate deploy`.
+- Không dùng `FRONTEND_URL=*` trong production.
+- Chỉ bật Swagger khi cần bằng `ENABLE_SWAGGER=true`.
 
-Check out a few resources that may come in handy when working with NestJS:
+## PayOS
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Backend dùng SDK chính thức `@payos/node` để tạo payment link và xác minh webhook.
 
-## Support
+Biến môi trường cần cấu hình:
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- `PAYOS_CLIENT_ID`
+- `PAYOS_API_KEY`
+- `PAYOS_CHECKSUM_KEY`
+- `PAYOS_RETURN_URL`, ví dụ `http://localhost:3000/payment/success`
+- `PAYOS_CANCEL_URL`, ví dụ `http://localhost:3000/payment/cancel`
+- `PAYOS_WEBHOOK_URL`, ví dụ `http://localhost:3001/payments/payos/webhook`
+- `PAYOS_PAYMENT_EXPIRES_IN_MINUTES`, mặc định nên để `15`
 
-## Stay in touch
+Sandbox/local:
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+1. Lấy thông tin kênh thanh toán trong PayOS sandbox/test.
+2. Điền `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`.
+3. Nếu test webhook từ internet, dùng HTTPS tunnel và đặt `PAYOS_WEBHOOK_URL` theo tunnel đó.
+4. Đăng ký webhook trong PayOS dashboard hoặc gọi confirm webhook theo tài liệu PayOS.
+5. Bật `qrPaymentEnabled` hoặc `payosPaymentEnabled` trong cấu hình hệ thống.
 
-## License
+Production:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+1. Đổi toàn bộ URL PayOS sang domain HTTPS thật.
+2. Dùng credential PayOS production.
+3. Đăng ký webhook production: `https://api.example.com/payments/payos/webhook`.
+4. Chạy `npx prisma migrate deploy` trước khi start backend.
+5. Không dùng lại credential sandbox trên production.

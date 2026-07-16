@@ -2,12 +2,7 @@
 
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import {
-  ClipboardList,
-  Home,
-  LogOut,
-  Settings,
-} from "lucide-react";
+import { ClipboardList, Home, LogOut, Settings } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { getUserInitials, roleLabel } from "@/lib/user-display";
 import type { UserRole } from "@/types/auth";
 
 type AdminUserMenuUser = {
@@ -28,28 +24,11 @@ type AdminUserMenuUser = {
   role: UserRole;
 };
 
-const roleLabel: Record<UserRole, string> = {
-  ADMIN: "Quản trị viên",
-  CUSTOMER: "Khách hàng",
-  STAFF: "Nhân viên",
-};
-
-function getInitials(name?: string | null, email?: string | null) {
-  const source = name?.trim() || email?.trim() || "AD";
-  const parts = source.split(/\s+/).filter(Boolean);
-
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-
-  return source.slice(0, 2).toUpperCase();
-}
-
 export function AdminUserMenu({ user }: { user?: AdminUserMenuUser | null }) {
   const displayName = user?.name?.trim() || "Quản trị viên";
   const email = user?.email?.trim();
   const role = user?.role ?? "ADMIN";
-  const initials = getInitials(displayName, email);
+  const initials = getUserInitials(displayName, email, "AD");
 
   return (
     <DropdownMenu>

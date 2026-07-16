@@ -49,7 +49,9 @@ export default async function StaffDeliveryZonesPage({
                 </StatusBadge>
               </div>
               <div className="mt-3 text-sm font-medium text-primary">
-                Phí {formatCurrency(zone.deliveryFee)}
+                {zone.deliveryFee === null
+                  ? "Phí theo cài đặt mặc định"
+                  : `Phí ${formatCurrency(zone.deliveryFee)}`}
               </div>
             </div>
           ))}
@@ -62,11 +64,11 @@ export default async function StaffDeliveryZonesPage({
       </Card>
       <AdminPagination
         itemLabel="khu vực"
-        limit={zones.limit}
+        limit={zones.meta.limit}
         limitOptions={[5, 10, 20, 50]}
-        page={zones.page}
-        total={zones.total}
-        totalPages={zones.totalPages}
+        page={zones.meta.page}
+        total={zones.meta.total}
+        totalPages={zones.meta.totalPages}
       />
     </div>
   );

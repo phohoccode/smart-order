@@ -13,6 +13,7 @@ export function CheckoutOrderForm({
   action,
   children,
   className,
+  idempotencyKey,
 }: {
   action: (
     prevState: CheckoutActionResult | null,
@@ -20,6 +21,7 @@ export function CheckoutOrderForm({
   ) => Promise<CheckoutActionResult>;
   children: ReactNode;
   className?: string;
+  idempotencyKey: string;
 }) {
   const router = useRouter();
   const handledOrderIdRef = useRef<string | null>(null);
@@ -36,7 +38,6 @@ export function CheckoutOrderForm({
       }),
     );
     appToast.success(state.message ?? "Đặt hàng thành công.");
-    router.refresh();
     router.push(state.redirectTo);
   }, [router, state]);
 
@@ -48,6 +49,7 @@ export function CheckoutOrderForm({
 
   return (
     <form action={formAction} className={className}>
+      <input name="idempotencyKey" type="hidden" value={idempotencyKey} />
       {children}
     </form>
   );

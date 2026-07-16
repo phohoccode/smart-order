@@ -1,4 +1,4 @@
-﻿import {
+import {
   addCartItem,
   CART_SESSION_COOKIE,
   clearCart,
@@ -12,7 +12,7 @@ export function getCurrentCart(): Promise<Cart> {
   return getCart();
 }
 
-export function addProductToCart(productId: string, quantity: number, sessionId: string): Promise<Cart> {
+export function addProductToCart(productId: string, quantity: number, sessionId?: string): Promise<Cart> {
   return addCartItem(productId, quantity, sessionId);
 }
 

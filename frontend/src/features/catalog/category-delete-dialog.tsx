@@ -1,14 +1,14 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { Button } from "@/components/ui/button";
+import type { ActionResult } from "@/lib/api-error";
 
 export function CategoryDeleteDialog({
   action,
 }: {
-  action: () => Promise<void>;
+  action: () => Promise<ActionResult | void>;
 }) {
   return (
     <ConfirmDeleteDialog

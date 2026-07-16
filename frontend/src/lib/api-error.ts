@@ -1,36 +1,58 @@
-import { ApiRequestError } from "./api";
+import {
+  ApiRequestError,
+  getDefaultApiErrorMessage,
+  normalizeApiMessage,
+} from "./api";
+
+export type ActionErrorCode =
+  | "VALIDATION_ERROR"
+  | "AUTH_REQUIRED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "RATE_LIMIT"
+  | "TIMEOUT"
+  | "SERVER_ERROR"
+  | "NETWORK_ERROR"
+  | "UNKNOWN_ERROR";
 
 export type ActionResult<T = unknown> =
   | { success: true; data?: T; message?: string }
-  | { success: false; error: string; statusCode?: number };
+  | {
+      success: false;
+      code: ActionErrorCode;
+      error: string;
+      message: string;
+      statusCode?: number;
+    };
 
 const errorMessageMap: Record<string, string> = {
   "Email or phone is already used.":
     "Email hoặc số điện thoại đã được sử dụng.",
-  "Email hoặc số điện thoại đã được sử dụng.":
-    "Email hoặc số điện thoại đã được sử dụng.",
   "Email already exists.": "Email đã được sử dụng.",
   "Phone already exists.": "Số điện thoại đã được sử dụng.",
+  "Email đã được sử dụng.": "Email đã được sử dụng.",
+  "Số điện thoại đã được sử dụng.": "Số điện thoại đã được sử dụng.",
   "Delivery zone is not active.":
     "Khu vực giao hàng hiện không hoạt động. Vui lòng chọn địa chỉ khác.",
   "Vui lòng chọn khu vực giao hàng hợp lệ.":
     "Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng chọn địa chỉ khác.",
-  "Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng cập nhật địa chỉ hoặc chọn địa chỉ khác.":
-    "Địa chỉ này không còn thuộc khu vực giao hàng đang hỗ trợ. Vui lòng chọn địa chỉ khác.",
-  "Khu vực giao hàng đã ngừng hoạt động. Vui lòng chọn khu vực khác.":
-    "Khu vực giao hàng đã ngừng hoạt động. Vui lòng chọn khu vực khác.",
-  "Forbidden resource": "Bạn không có quyền thực hiện thao tác này.",
-  Unauthorized: "Vui lòng đăng nhập để tiếp tục.",
-  "Invalid authentication token.": "Vui lòng đăng nhập lại.",
-  "Requested quantity exceeds stock.": "Số lượng yêu cầu vượt quá tồn kho.",
-  "Số lượng yêu cầu vượt quá tồn kho.": "Số lượng yêu cầu vượt quá tồn kho.",
+  "Forbidden resource": "Bạn không có quyền thực hiện chức năng này.",
+  Unauthorized: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  "Invalid authentication token.":
+    "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  "Invalid credentials.": "Thông tin đăng nhập không đúng.",
+  "User account is not active.": "Tài khoản hiện không hoạt động.",
+  "Requested quantity exceeds stock.":
+    "Số lượng yêu cầu vượt quá tồn kho.",
   "Order is already paid.": "Đơn hàng đã được thanh toán.",
   "Cash received is less than order total.":
     "Số tiền nhận được nhỏ hơn tổng tiền đơn hàng.",
   "Cart is empty.": "Giỏ hàng đang trống.",
   "Product is not available.": "Sản phẩm hiện không khả dụng.",
   "Product is out of stock.": "Sản phẩm hiện đã hết hàng.",
-  "Cancelled order cannot be updated.": "Không thể cập nhật đơn hàng đã huỷ.",
+  "Cancelled order cannot be updated.":
+    "Không thể cập nhật đơn hàng đã huỷ.",
   "Order not found.": "Không tìm thấy đơn hàng.",
   "Order not found": "Không tìm thấy đơn hàng.",
   "Cannot cancel item in this order status.":
@@ -73,16 +95,41 @@ function parseErrorPayload(value: unknown) {
   }
 }
 
+export function mapStatusToActionCode(statusCode?: number): ActionErrorCode {
+  switch (statusCode) {
+    case 400:
+    case 422:
+      return "VALIDATION_ERROR";
+    case 401:
+      return "AUTH_REQUIRED";
+    case 403:
+      return "FORBIDDEN";
+    case 404:
+      return "NOT_FOUND";
+    case 409:
+      return "CONFLICT";
+    case 429:
+      return "RATE_LIMIT";
+    case 408:
+      return "TIMEOUT";
+    case 0:
+      return "NETWORK_ERROR";
+    default:
+      return typeof statusCode === "number" && statusCode >= 500
+        ? "SERVER_ERROR"
+        : "UNKNOWN_ERROR";
+  }
+}
+
 export function translateErrorMessage(message: string, statusCode?: number) {
   const trimmed = message.trim();
 
   if (errorMessageMap[trimmed]) return errorMessageMap[trimmed];
-  if (statusCode === 401) return "Vui lòng đăng nhập lại.";
-  if (statusCode === 403) {
-    return "Bạn không có quyền thực hiện thao tác này.";
-  }
-  if (typeof statusCode === "number" && statusCode >= 500) {
-    return "Hệ thống đang gặp lỗi. Vui lòng thử lại sau.";
+  if (typeof statusCode === "number") {
+    return normalizeApiMessage(
+      trimmed || getDefaultApiErrorMessage(statusCode),
+      statusCode,
+    );
   }
 
   return trimmed || "Không thể thực hiện thao tác.";
@@ -115,22 +162,38 @@ export function getErrorMessage(error: unknown) {
   return "Không thể thực hiện thao tác.";
 }
 
+export function getErrorStatus(error: unknown) {
+  if (error instanceof ApiRequestError) return error.status;
+
+  const payload = parseErrorPayload(error instanceof Error ? error.message : error);
+  return typeof payload?.statusCode === "number" ? payload.statusCode : undefined;
+}
+
+export function notifyAuthExpiredIfNeeded(
+  statusCode?: number,
+  message = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+) {
+  if (statusCode !== 401 || typeof window === "undefined") return false;
+
+  window.dispatchEvent(
+    new CustomEvent("smartorder:auth-expired", {
+      detail: { message },
+    }),
+  );
+  return true;
+}
+
 export function toActionError(
   error: unknown,
 ): Extract<ActionResult, { success: false }> {
-  const payload = parseErrorPayload(
-    error instanceof Error ? error.message : error,
-  );
-  const statusCode =
-    error instanceof ApiRequestError
-      ? error.status
-      : typeof payload?.statusCode === "number"
-        ? payload.statusCode
-        : undefined;
+  const statusCode = getErrorStatus(error);
+  const message = getErrorMessage(error);
 
   return {
     success: false,
-    error: getErrorMessage(error),
+    code: mapStatusToActionCode(statusCode),
+    error: message,
+    message,
     statusCode,
   };
 }

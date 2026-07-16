@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next"
+import type { Metadata } from "next"
 import { Info, Store, Truck, WalletCards } from "lucide-react"
 
 import { PublicPageShell } from "@/components/shared/public-page-shell"

@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { DiscountType, Prisma } from '@prisma/client';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApplyPromotionDto } from './dto/apply-promotion.dto';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
@@ -62,9 +66,10 @@ export class PromotionsService {
       });
     }
 
-    const page = Math.max(Number(query.page ?? 1), 1);
-    const limit = Math.min(Math.max(Number(query.limit ?? 10), 1), 50);
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 50,
+    });
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.promotion.findMany({
@@ -78,12 +83,7 @@ export class PromotionsService {
 
     return {
       items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -150,6 +150,7 @@ export class PromotionsService {
   async create(dto: CreatePromotionDto, actorId?: string) {
     await this.ensureCodeAvailable(dto.code);
     this.ensureDateRange(dto.startDate, dto.endDate);
+    this.ensureDiscountValue(dto.discountType, dto.discountValue);
 
     const promotion = await this.prisma.promotion.create({
       data: {
@@ -181,8 +182,15 @@ export class PromotionsService {
   async update(id: string, dto: UpdatePromotionDto, actorId?: string) {
     const before = await this.findOne(id);
     if (dto.code) await this.ensureCodeAvailable(dto.code, id);
-    if (dto.startDate && dto.endDate)
+    if (dto.startDate && dto.endDate) {
       this.ensureDateRange(dto.startDate, dto.endDate);
+    }
+    if (dto.discountType !== undefined || dto.discountValue !== undefined) {
+      this.ensureDiscountValue(
+        dto.discountType ?? before.discountType,
+        dto.discountValue ?? Number(before.discountValue),
+      );
+    }
 
     const promotion = await this.prisma.promotion.update({
       where: { id },
@@ -256,28 +264,33 @@ export class PromotionsService {
     if (!promotion) throw new NotFoundException('Mã khuyến mãi không tồn tại.');
 
     const now = new Date();
-    if (!promotion.isActive)
+    if (!promotion.isActive) {
       throw new BadRequestException('Mã khuyến mãi không còn hiệu lực.');
-    if (promotion.startDate > now || promotion.endDate < now)
+    }
+    if (promotion.startDate > now || promotion.endDate < now) {
       throw new BadRequestException(
         'Mã khuyến mãi chưa đến hạn sử dụng hoặc đã hết hạn.',
       );
+    }
     if (
       promotion.usageLimit !== null &&
       promotion.usedCount >= promotion.usageLimit
-    )
+    ) {
       throw new BadRequestException('Mã khuyến mãi đã hết lượt sử dụng.');
-    if (promotion.vipOnly && !isVip)
+    }
+    if (promotion.vipOnly && !isVip) {
       throw new BadRequestException(
         'Mã khuyến mãi chỉ áp dụng cho khách hàng VIP.',
       );
+    }
     if (
       promotion.minOrderValue !== null &&
       orderAmount < Number(promotion.minOrderValue)
-    )
+    ) {
       throw new BadRequestException(
         'Giá trị đơn hàng không đủ để áp dụng mã khuyến mãi.',
       );
+    }
 
     const discountAmount =
       promotion.discountType === DiscountType.PERCENT
@@ -315,12 +328,38 @@ export class PromotionsService {
     const existing = await this.prisma.promotion.findUnique({
       where: { code: code.trim().toUpperCase() },
     });
-    if (existing && existing.id !== currentId)
+    if (existing && existing.id !== currentId) {
       throw new ConflictException('Mã khuyến mãi đã tồn tại.');
+    }
   }
 
   private ensureDateRange(startDate: string, endDate: string) {
-    if (new Date(startDate) > new Date(endDate))
+    if (new Date(startDate) > new Date(endDate)) {
       throw new BadRequestException('Ngày bắt đầu phải trước ngày kết thúc.');
+    }
+  }
+
+  private ensureDiscountValue(
+    discountType: DiscountType,
+    discountValue: number,
+  ) {
+    if (discountType === DiscountType.PERCENT) {
+      if (
+        !Number.isInteger(discountValue) ||
+        discountValue < 0 ||
+        discountValue > 100
+      ) {
+        throw new BadRequestException(
+          'Giá trị giảm phần trăm phải là số nguyên từ 0 đến 100.',
+        );
+      }
+      return;
+    }
+
+    if (discountValue < 1000 || discountValue % 1000 !== 0) {
+      throw new BadRequestException(
+        'Giá trị giảm theo số tiền phải tối thiểu 1.000 VND và là bội số của 1.000 VND.',
+      );
+    }
   }
 }

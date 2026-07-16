@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
+import { randomUUID } from "node:crypto";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import {
@@ -27,6 +28,7 @@ import {
 import { PromotionCodeFilter } from "@/features/promotions/promotion-code-filter";
 import { getPublicSettings } from "@/features/settings/api";
 import { getCart } from "@/features/shop/api";
+import { getErrorMessage } from "@/lib/api-error";
 import { requireCustomerSession } from "@/lib/server-route-guards";
 
 import { noIndexMetadata } from "@/lib/seo";
@@ -47,6 +49,7 @@ export default async function CheckoutPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireCustomerSession("/checkout");
+  const idempotencyKey = randomUUID();
   const params = await searchParams;
   const [cart, addresses, settings] = await Promise.all([
     getCart(),
@@ -59,11 +62,10 @@ export default async function CheckoutPage({
   );
   const defaultAddress =
     validAddresses.find((address) => address.isDefault) ?? validAddresses[0];
-  const zoneDeliveryFee = defaultAddress
-    ? Number(defaultAddress.deliveryZone.deliveryFee)
-    : 0;
   const configuredDeliveryFee =
-    zoneDeliveryFee > 0 ? zoneDeliveryFee : settings.defaultDeliveryFee;
+    defaultAddress?.deliveryZone.deliveryFee === null || !defaultAddress
+      ? settings.defaultDeliveryFee
+      : Number(defaultAddress.deliveryZone.deliveryFee);
   const deliveryFee =
     settings.freeDeliveryThreshold > 0 &&
     cart.subtotal >= settings.freeDeliveryThreshold
@@ -82,17 +84,26 @@ export default async function CheckoutPage({
     try {
       appliedPromotion = await applyPromotion(promotionCode, baseTotal);
     } catch (error) {
-      promotionError =
-        error instanceof Error ? error.message : "Mã khuyến mãi không hợp lệ.";
+      promotionError = getErrorMessage(error) || "Mã khuyến mãi không hợp lệ.";
     }
   }
 
   const discountAmount = appliedPromotion?.discountAmount ?? 0;
   const total = Math.max(0, baseTotal - discountAmount);
+  const manualQrConfigured = Boolean(
+    settings.manualQrBankCode?.trim() &&
+      settings.manualQrAccountNumber?.trim(),
+  );
   const paymentOptions = [
-    settings.cashPaymentEnabled ? { value: "CASH", label: "Tiền mặt" } : null,
-    settings.qrPaymentEnabled ? { value: "QR", label: "QR" } : null,
-    settings.payosPaymentEnabled ? { value: "PAYOS", label: "PayOS" } : null,
+    settings.cashPaymentEnabled
+      ? { value: "CASH", label: "Tiền mặt (COD)" }
+      : null,
+    settings.qrPaymentEnabled && manualQrConfigured
+      ? { value: "QR", label: "Chuyển khoản QR thủ công" }
+      : null,
+    settings.payosPaymentEnabled
+      ? { value: "PAYOS", label: "PayOS tự động" }
+      : null,
   ].filter(Boolean) as Array<{ value: string; label: string }>;
   const storeUnavailable = settings.storeStatus !== "OPEN";
   const onlineOrderingDisabled = !settings.onlineOrderingEnabled;
@@ -151,9 +162,12 @@ export default async function CheckoutPage({
           Cửa hàng hiện đang tạm tắt giao hàng.
         </div>
       ) : null}
-      <CheckoutOrderForm action={createOrderAction}>
+      <CheckoutOrderForm
+        action={createOrderAction}
+        idempotencyKey={idempotencyKey}
+      >
         {!cart.items.length ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
             Giỏ hàng đang trống.{" "}
             <Link className="underline" href="/products">
               Xem sản phẩm
@@ -161,7 +175,7 @@ export default async function CheckoutPage({
           </div>
         ) : null}
         {cart.items.length && !addresses.length ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
             Hãy thêm địa chỉ giao hàng trước khi đặt hàng.{" "}
             <Link className="underline" href="/profile/addresses">
               Quản lý địa chỉ
@@ -200,6 +214,7 @@ export default async function CheckoutPage({
               <div className="mt-3">
                 <CheckoutAddressSelector
                   addresses={addresses}
+                  defaultDeliveryFee={settings.defaultDeliveryFee}
                   initialAddressId={defaultAddress?.id}
                 />
               </div>
@@ -234,7 +249,7 @@ export default async function CheckoutPage({
               <Textarea id="note" name="note" />
             </section>
           </div>
-          <aside className="h-fit space-y-4 rounded-lg border p-5">
+          <aside className="h-fit space-y-4 rounded-lg border p-4 sm:p-5">
             <div className="space-y-2">
               <label
                 className="flex items-center gap-2 text-sm font-medium"

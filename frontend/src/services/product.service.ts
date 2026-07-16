@@ -1,4 +1,4 @@
-﻿import { getPublicProduct, getPublicProducts } from '@/features/shop/api';
+import { getPublicProduct, getPublicProducts } from '@/features/shop/api';
 import type { PaginatedProduct, Product } from './types';
 
 export type ProductQuery = {

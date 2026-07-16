@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import {
   FileText,
   HelpCircle,
@@ -10,7 +10,7 @@ import {
   Truck,
 } from "lucide-react";
 
-import type { SystemSettings } from "@/features/settings/types";
+import type { PublicSystemSettings } from "@/features/settings/types";
 import { getSystemDisplayName } from "@/features/settings/settings-ui";
 
 const policyLinks = [
@@ -24,7 +24,7 @@ const policyLinks = [
   { href: "/faq", label: "Câu hỏi thường gặp", icon: HelpCircle },
 ];
 
-export function SiteFooter({ settings }: { settings?: SystemSettings | null }) {
+export function SiteFooter({ settings }: { settings?: PublicSystemSettings | null }) {
   const systemName = getSystemDisplayName(settings);
   const contacts = [
     settings?.storePhone?.trim()
@@ -92,7 +92,7 @@ export function SiteFooter({ settings }: { settings?: SystemSettings | null }) {
 
                 return contact.href ? (
                   <Link
-                    className="flex items-start gap-2 transition-colors hover:text-primary"
+                    className="flex items-center gap-2 transition-colors hover:text-primary"
                     href={contact.href}
                     key={contact.label}
                   >
@@ -135,14 +135,14 @@ export function SiteFooter({ settings }: { settings?: SystemSettings | null }) {
         </div>
       </div>
       <div className="mx-auto max-w-7xl px-4 py-4 text-center text-xs text-muted-foreground sm:px-6">
-        © {new Date().getFullYear()} {systemName}. Phát triển bởi{" "}
+        © {new Date().getFullYear()} {systemName}. Design by{" "}
         <Link
           href="https://github.com/phohoccode"
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary hover:underline"
         >
-          phohoccode
+          PhoHocCode
         </Link>
         .
       </div>

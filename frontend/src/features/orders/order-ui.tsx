@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,8 @@ import { OrderStatusUpdateForm } from "./order-status-update-form";
 import type { Order, OrderStatus } from "./types";
 import { CreditCard, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { createReviewAction } from "@/features/reviews/actions";
+import { ReviewForm } from "@/features/reviews/review-form";
 
 export function orderTone(status: OrderStatus) {
   if (status === "COMPLETED") return "success";
@@ -39,7 +41,7 @@ export function OrderTable({
       <table className="w-full min-w-225 text-sm">
         <thead className="bg-muted/60 text-left">
           <tr>
-            <th className="px-4 py-3 font-medium">Code</th>
+            <th className="px-4 py-3 font-medium">Mã đơn</th>
             {showCustomer ? (
               <th className="px-4 py-3 font-medium">Khách hàng</th>
             ) : null}
@@ -102,10 +104,12 @@ export function OrderTable({
 
 export function OrderDetail({
   customerCancelEnabled = true,
+  onOptimisticStatusChange,
   order,
   staffMode = false,
 }: {
   customerCancelEnabled?: boolean;
+  onOptimisticStatusChange?: (status: OrderStatus) => void;
   order: Order;
   staffMode?: boolean;
 }) {
@@ -115,6 +119,15 @@ export function OrderDetail({
   const paymentHref = staffMode
     ? `${order.id}/payment`
     : `/orders/${order.id}/payment`;
+  const canReviewItems = !staffMode && order.status === "COMPLETED";
+  const timelineStatuses: OrderStatus[] = [
+    "PENDING",
+    "CONFIRMED",
+    "PREPARING",
+    "DELIVERING",
+    "COMPLETED",
+  ];
+  const currentTimelineIndex = timelineStatuses.indexOf(order.status);
 
   return (
     <div className="space-y-6">
@@ -161,7 +174,9 @@ export function OrderDetail({
       </section>
       {staffMode ? (
         <OrderStatusUpdateForm
-          defaultStatus={order.status}
+          currentStatus={order.status}
+          key={`${order.id}:${order.status}`}
+          onOptimisticStatusChange={onOptimisticStatusChange}
           orderId={order.id}
         />
       ) : null}
@@ -185,6 +200,7 @@ export function OrderDetail({
               <th className="px-4 py-3">Số lượng</th>
               <th className="px-4 py-3">Giá</th>
               <th className="px-4 py-3">Trạng thái</th>
+              {canReviewItems ? <th className="px-4 py-3">Đánh giá</th> : null}
               {staffMode ? <th className="px-4 py-3">Hành động</th> : null}
             </tr>
           </thead>
@@ -200,6 +216,22 @@ export function OrderDetail({
                   {getLabel(orderItemStatusLabel, item.status)}
                   {item.cancelReason ? ` - ${item.cancelReason}` : ""}
                 </td>
+                {canReviewItems ? (
+                  <td className="px-4 py-3 align-top">
+                    {item.status === "ACTIVE" ? (
+                      <ReviewForm
+                        action={createReviewAction.bind(
+                          null,
+                          order.id,
+                          item.id,
+                        )}
+                        initialReview={order.reviews?.find(
+                          (review) => review.productId === item.productId,
+                        )}
+                      />
+                    ) : null}
+                  </td>
+                ) : null}
                 {staffMode ? (
                   <td className="px-4 py-3">
                     {item.status === "ACTIVE" ? (
@@ -242,11 +274,51 @@ export function OrderDetail({
       </section>
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Tiến trình đơn hàng</h2>
+        <div className="grid gap-3 sm:grid-cols-5">
+          {timelineStatuses.map((status, index) => {
+            const isDone =
+              order.status === "COMPLETED" ||
+              (currentTimelineIndex >= 0 && index <= currentTimelineIndex);
+            const isCancelled = order.status === "CANCELLED";
+
+            return (
+              <div
+                className={cn(
+                  "rounded-lg border p-3 text-sm",
+                  isDone && "border-primary/30 bg-accent",
+                  isCancelled &&
+                    index === 0 &&
+                    "border-destructive/30 bg-destructive/10",
+                )}
+                key={status}
+              >
+                <div className="font-medium">
+                  {getLabel(orderStatusLabel, status)}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {isCancelled && index === 0
+                    ? "Đã hủy"
+                    : isDone
+                      ? "Đã cập nhật"
+                      : "Đang chờ"}
+                </div>
+              </div>
+            );
+          })}
+        </div>
         <div className="space-y-2">
           {order.histories.map((history) => (
             <div className="rounded-lg border p-3 text-sm" key={history.id}>
               <div className="font-medium">
-                {getLabel(orderStatusLabel, history.action ?? "")}
+                {history.action === "ORDER_CREATED"
+                  ? "Đã tạo đơn"
+                  : history.action === "STATUS_UPDATED"
+                    ? "Cập nhật trạng thái"
+                    : history.action === "ORDER_CANCELLED"
+                      ? "Đã hủy đơn"
+                      : history.action === "ORDER_ITEM_CANCELLED"
+                        ? "Đã hủy sản phẩm"
+                        : history.action}
               </div>
               <div className="text-muted-foreground">
                 {new Date(history.createdAt).toLocaleString()}{" "}

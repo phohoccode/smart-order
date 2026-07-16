@@ -37,7 +37,7 @@ function RegisterSkeleton() {
           <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
         </div>
       </div>
-      <div className="space-y-5 p-6 sm:p-8">
+      <div className="space-y-5 p-4 sm:p-8">
         <div className="h-8 w-32 animate-pulse rounded bg-muted" />
         <div className="h-10 animate-pulse rounded bg-muted" />
         <div className="h-10 animate-pulse rounded bg-muted" />

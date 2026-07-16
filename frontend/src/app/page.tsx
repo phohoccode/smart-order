@@ -1,5 +1,6 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { Metadata } from "next";
+import Image from "next/image";
 import {
   Bot,
   Clock3,
@@ -22,6 +23,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { getPublicBanners } from "@/features/banners/api";
+import type { Banner } from "@/features/banners/types";
 import { HomeDeliveryZones } from "@/features/customers/home-delivery-zones";
 import { getPublicSettings } from "@/features/settings/api";
 import {
@@ -100,12 +103,14 @@ export default async function Home() {
   const [
     categoriesResult,
     productsResult,
+    bannersResult,
     zonesPreviewResult,
     zonesAllResult,
     settingsResult,
   ] = await Promise.allSettled([
     getCategories(),
     getProducts({ page: "1", limit: "3", sort: "featured" }),
+    getPublicBanners(),
     getPaginatedDeliveryZones({ active: "true", limit: 8, page: 1 }),
     getDeliveryZones("true"),
     getPublicSettings(),
@@ -116,14 +121,17 @@ export default async function Home() {
     items: [],
     meta: { page: 1, limit: 3, total: 0, totalPages: 0 },
   }).items;
+  const banners = resultValue<Banner[]>(bannersResult, []);
   const deliveryZonesPreview = resultValue<PaginatedDeliveryZone>(
     zonesPreviewResult,
     {
       items: [],
-      limit: 8,
-      page: 1,
-      total: 0,
-      totalPages: 0,
+      meta: {
+        limit: 8,
+        page: 1,
+        total: 0,
+        totalPages: 0,
+      },
     },
   );
   const allDeliveryZones = resultValue<DeliveryZone[]>(zonesAllResult, []);
@@ -139,6 +147,7 @@ export default async function Home() {
   const hasApiError = [
     categoriesResult,
     productsResult,
+    bannersResult,
     zonesPreviewResult,
     settingsResult,
   ].some((result) => result.status === "rejected");
@@ -184,7 +193,7 @@ export default async function Home() {
               </Badge>
               <div className="space-y-4">
                 <h1 className="max-w-3xl text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
-                  Hệ thống bán hàng và đặt món trực tuyến cho {systemName}
+                  Hệ thống bán hàng và đặt món trực tuyến
                 </h1>
               </div>
               {showStoreStatusBadge && settings?.storeStatus ? (
@@ -245,7 +254,7 @@ export default async function Home() {
                   {[
                     [String(categories.length), "Danh mục"],
                     [String(products.length), "Món nổi bật"],
-                    [String(deliveryZonesPreview.total), "Khu giao hàng"],
+                    [String(deliveryZonesPreview.meta.total), "Khu giao hàng"],
                   ].map(([value, label]) => (
                     <div
                       className="rounded-lg border bg-card p-3 shadow-sm shadow-stone-950/5"
@@ -286,6 +295,45 @@ export default async function Home() {
             </div>
           </div>
         </section>
+
+        {banners.length ? (
+          <section className="border-b bg-card" id="banners">
+            <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6 md:grid-cols-2">
+              {banners.slice(0, 2).map((banner) => {
+                const content = (
+                  <article className="relative min-h-52 overflow-hidden rounded-lg border bg-muted shadow-sm shadow-stone-950/5">
+                    <Image
+                      alt={banner.title}
+                      className="object-cover"
+                      fill
+                      sizes="(min-width: 768px) 50vw, 100vw"
+                      src={banner.imageUrl}
+                      unoptimized
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/75 to-transparent p-5 text-white">
+                      <h2 className="text-xl font-semibold tracking-normal">
+                        {banner.title}
+                      </h2>
+                      {banner.description ? (
+                        <p className="mt-1 line-clamp-2 text-sm text-white/85">
+                          {banner.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+
+                return banner.linkUrl ? (
+                  <Link href={banner.linkUrl} key={banner.id}>
+                    {content}
+                  </Link>
+                ) : (
+                  <div key={banner.id}>{content}</div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         <section
           className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6"
@@ -397,7 +445,7 @@ export default async function Home() {
             <HomeDeliveryZones
               allZones={allDeliveryZones}
               previewZones={deliveryZonesPreview.items}
-              total={deliveryZonesPreview.total}
+              total={deliveryZonesPreview.meta.total}
             />
           </div>
         </section>

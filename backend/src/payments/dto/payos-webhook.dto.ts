@@ -1,23 +1,82 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
+
+export class PayosWebhookDataDto {
+  @IsNumber()
+  orderCode: number;
+
+  @IsNumber()
+  amount: number;
+
+  @IsString()
+  description: string;
+
+  @IsString()
+  accountNumber: string;
+
+  @IsString()
+  reference: string;
+
+  @IsString()
+  transactionDateTime: string;
+
+  @IsString()
+  currency: string;
+
+  @IsString()
+  paymentLinkId: string;
+
+  @IsString()
+  code: string;
+
+  @IsString()
+  desc: string;
+
+  @IsOptional()
+  @IsString()
+  counterAccountBankId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  counterAccountBankName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  counterAccountName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  counterAccountNumber?: string | null;
+
+  @IsOptional()
+  @IsString()
+  virtualAccountName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  virtualAccountNumber?: string | null;
+}
 
 export class PayosWebhookDto {
   @IsString()
-  providerRef: string;
-
-  @IsOptional()
-  @IsString()
-  transactionId?: string;
-
-  @IsIn(['PAID', 'FAILED', 'CANCELLED'])
-  status: 'PAID' | 'FAILED' | 'CANCELLED';
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  amount?: number;
+  code: string;
 
   @IsString()
-  checksum: string;
+  desc: string;
+
+  @IsBoolean()
+  success: boolean;
+
+  @ValidateNested()
+  @Type(() => PayosWebhookDataDto)
+  data: PayosWebhookDataDto;
+
+  @IsString()
+  signature: string;
 }

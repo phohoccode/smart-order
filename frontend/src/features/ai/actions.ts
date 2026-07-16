@@ -1,6 +1,6 @@
 'use server';
 
-import { API_BASE_URL, createApiRequestError } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
 import type {
   AiRecommendationRequest,
@@ -16,25 +16,20 @@ export async function recommendProductAction(
       : { ...input, message: input.message.trim() };
 
   if (payload.message.length < 3) {
-    throw new Error('Vui lòng mô tả món ăn hoặc đồ uống bạn muốn.');
+    return {
+      products: [],
+      reply: 'Vui lòng mô tả món ăn hoặc đồ uống bạn muốn rõ hơn.',
+    } satisfies AiRecommendationResponse;
   }
 
   const session = await getAuthSession();
-  const response = await fetch(`${API_BASE_URL}/ai/recommend-products`, {
+  return apiFetch<AiRecommendationResponse>('/ai/recommend-products', {
     method: 'POST',
-    cache: 'no-store',
     headers: {
-      'Content-Type': 'application/json',
       ...(session?.accessToken
         ? { Authorization: `Bearer ${session.accessToken}` }
         : {}),
     },
     body: JSON.stringify(payload),
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return response.json() as Promise<AiRecommendationResponse>;
 }

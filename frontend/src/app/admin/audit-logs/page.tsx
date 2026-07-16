@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { AlertCircle, ClipboardList, Eye } from "lucide-react";
+import {
+  AdminCard,
+  AdminPage,
+  AdminPageHeader,
+} from "@/components/admin/layout";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -76,9 +80,15 @@ function JsonBlock({ value }: { value: unknown }) {
 function AuditLogDetailDialog({
   after,
   before,
+  changedFields,
+  ipAddress,
+  userAgent,
 }: {
   after: unknown;
   before: unknown;
+  changedFields: string[] | null;
+  ipAddress: string | null;
+  userAgent: string | null;
 }) {
   return (
     <Dialog>
@@ -102,6 +112,19 @@ function AuditLogDetailDialog({
             thao tác.
           </DialogDescription>
         </DialogHeader>
+        <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 text-xs sm:grid-cols-2">
+          <div>
+            <span className="font-medium">IP:</span> {ipAddress ?? "-"}
+          </div>
+          <div className="min-w-0 truncate" title={userAgent ?? undefined}>
+            <span className="font-medium">User-Agent:</span>{" "}
+            {userAgent ?? "-"}
+          </div>
+          <div className="sm:col-span-2">
+            <span className="font-medium">Trường đã đổi:</span>{" "}
+            {changedFields?.length ? changedFields.join(", ") : "-"}
+          </div>
+        </div>
         <div className="grid min-h-0 gap-4 md:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <div className="text-sm font-medium">Trước</div>
@@ -157,8 +180,8 @@ export default async function AdminAuditLogsPage({
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
         description="Xem các thao tác quan trọng của admin và nhân viên được backend ghi lại."
         icon={ClipboardList}
         title="Nhật ký thao tác"
@@ -170,8 +193,7 @@ export default async function AdminAuditLogsPage({
       />
 
       {errorMessage ? (
-        <Card>
-          <CardContent className="p-6">
+        <AdminCard>
             <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
               <div>
@@ -181,8 +203,7 @@ export default async function AdminAuditLogsPage({
                 <div className="mt-1 text-muted-foreground">{errorMessage}</div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+        </AdminCard>
       ) : null}
 
       {!errorMessage && logs ? (
@@ -243,6 +264,9 @@ export default async function AdminAuditLogsPage({
                         <AuditLogDetailDialog
                           after={log.newValue}
                           before={log.oldValue}
+                          changedFields={log.changedFields}
+                          ipAddress={log.ipAddress}
+                          userAgent={log.userAgent}
                         />
                       </TableCell>
                       <TableCell className="w-[280px] whitespace-normal align-top">
@@ -250,6 +274,9 @@ export default async function AdminAuditLogsPage({
                         <AuditLogDetailDialog
                           after={log.newValue}
                           before={log.oldValue}
+                          changedFields={log.changedFields}
+                          ipAddress={log.ipAddress}
+                          userAgent={log.userAgent}
                         />
                       </TableCell>
                     </TableRow>
@@ -305,6 +332,6 @@ export default async function AdminAuditLogsPage({
           </div>
         </div>
       ) : null}
-    </div>
+    </AdminPage>
   );
 }

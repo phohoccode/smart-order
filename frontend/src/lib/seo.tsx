@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 
 export const siteName = "SmartOrder";
 export const siteUrl =
@@ -99,7 +99,9 @@ export function noIndexMetadata(title: string, description?: string): Metadata {
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
       type="application/ld+json"
     />
   );

@@ -1,4 +1,4 @@
-import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type { Order, OrderStatus, PaginatedOrders } from "./types";
 
@@ -9,26 +9,19 @@ async function getAccessToken() {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return apiFetch<T>(path, {
     ...init,
-    cache: "no-store",
     headers: {
-      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return response.json() as Promise<T>;
 }
 
-export function createOrder(data: unknown) {
+export function createOrder(data: unknown, idempotencyKey: string) {
   return request<Order>("/orders", {
     method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify(data),
   });
 }

@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { KeyRound, Save } from "lucide-react";
+import {
+  AdminActionBar,
+  AdminCard,
+  AdminPage,
+  AdminPageHeader,
+} from "@/components/admin/layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PageHeader } from "@/components/shared/page-header";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { SubmitButton } from "@/components/shared/loading-button";
 import { updateStaffPermissionAction } from "@/features/staff/actions";
 import { getPermission, getStaffMember } from "@/features/staff/api";
@@ -24,8 +30,8 @@ export default async function StaffPermissionPage({
   );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
         description={`Cấp quyền riêng cho ${staff.name}.`}
         title="Quyền hạn nhân viên"
       />
@@ -36,49 +42,47 @@ export default async function StaffPermissionPage({
           JWT/session nhận danh sách quyền mới.
         </AlertDescription>
       </Alert>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Quyền hạn</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            action={updateStaffPermissionAction.bind(null, id)}
-            className="space-y-5"
-          >
-            <div className="grid gap-3 md:grid-cols-2">
-              {permissions.map((permission) => (
-                <label
-                  className="flex items-start gap-3 rounded-lg border p-3 text-sm"
-                  key={permission.id}
-                >
-                  <Checkbox
-                    name="permissionIds"
-                    value={permission.id}
-                    defaultChecked={selectedPermissionIds.has(permission.id)}
-                  />
-                  <span className="space-y-1">
-                    <span className="block font-medium">{permission.code}</span>
-                    <span className="block text-muted-foreground">
-                      {getLabel(permissionsLabel, permission.code)}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <div className="flex items-center justify-end gap-2">
-              <Link
-                className={buttonVariants({ variant: "outline" })}
-                href="/admin/staff"
+      <AdminCard icon={KeyRound} title="Quyền hạn">
+        <ActionResultForm
+          action={updateStaffPermissionAction.bind(null, id)}
+          className="space-y-5"
+          errorTitle="Không thể lưu quyền nhân viên"
+          refreshOnSuccess={false}
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            {permissions.map((permission) => (
+              <label
+                className="flex items-start gap-3 rounded-lg border p-3 text-sm"
+                key={permission.id}
               >
-                Hủy
-              </Link>
-              <SubmitButton loadingText="Đang lưu..." type="submit">
-                Lưu quyền
-              </SubmitButton>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+                <Checkbox
+                  defaultChecked={selectedPermissionIds.has(permission.id)}
+                  name="permissionIds"
+                  value={permission.id}
+                />
+                <span className="space-y-1">
+                  <span className="block font-medium">{permission.code}</span>
+                  <span className="block text-muted-foreground">
+                    {getLabel(permissionsLabel, permission.code)}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <AdminActionBar>
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              href="/admin/staff"
+            >
+              Hủy
+            </Link>
+            <SubmitButton loadingText="Đang lưu..." type="submit">
+              <Save className="size-4" />
+              Lưu quyền
+            </SubmitButton>
+          </AdminActionBar>
+        </ActionResultForm>
+      </AdminCard>
+    </AdminPage>
   );
 }

@@ -1,10 +1,13 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
-import { ArrowLeft, PackageCheck, Tag } from "lucide-react";
+import { ArrowLeft, PackageCheck, Star, Tag } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { getFavoriteProductIds } from "@/features/favorites/api";
+import { ProductFavoriteButton } from "@/features/favorites/product-favorite-button";
 import { ProductImageGallery } from "@/features/shop/product-image-gallery";
 import { ProductPurchaseCard } from "@/features/shop/product-purchase-card";
 import { getPublicSettings } from "@/features/settings/api";
@@ -14,9 +17,12 @@ import {
 } from "@/features/settings/settings-ui";
 import { getCurrentCart } from "@/services/cart.service";
 import { getProductBySlug, getProducts } from "@/services/product.service";
-import type { Product } from "@/services/types";
+import type { CartItem, Product } from "@/services/types";
 import { cn } from "@/lib/utils";
+import { getAuthSession } from "@/lib/auth";
 import { absoluteUrl, buildMetadata, defaultOgImage, JsonLd } from "@/lib/seo";
+
+type ProductCartItem = Pick<CartItem, "id" | "productId" | "quantity">;
 
 function formatPrice(value: string | number) {
   const amount = typeof value === "number" ? value : Number(value);
@@ -45,14 +51,22 @@ async function getRelatedProducts(product: Product) {
   }
 }
 
-async function getProductCartQuantity(productId: string) {
+async function getProductCartItem(
+  productId: string,
+): Promise<ProductCartItem | null> {
   try {
     const cart = await getCurrentCart();
-    return (
-      cart.items.find((item) => item.productId === productId)?.quantity ?? 0
-    );
+    const item = cart.items.find((cartItem) => cartItem.productId === productId);
+
+    if (!item) return null;
+
+    return {
+      id: item.id,
+      productId: item.productId,
+      quantity: item.quantity,
+    };
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -113,10 +127,17 @@ export default async function ProductDetailPage({
 
   const isAvailable = product.stock > 0;
   const productImage = product.images?.[0]?.imageUrl || defaultOgImage;
-  const [relatedProducts, cartQuantity, settings] = await Promise.all([
+  const session = await getAuthSession();
+  const canUseFavorites = session?.user.role === "CUSTOMER";
+  const [relatedProducts, cartItem, settings, favorites] = await Promise.all([
     getRelatedProducts(product),
-    getProductCartQuantity(product.id),
+    getProductCartItem(product.id),
     getPublicSettings().catch(() => null),
+    canUseFavorites
+      ? getFavoriteProductIds().catch((): { productIds: string[] } => ({
+          productIds: [],
+        }))
+      : Promise.resolve({ productIds: [] as string[] }),
   ]);
   const productDescription = getProductSeoDescription(
     product,
@@ -144,6 +165,15 @@ export default async function ProductDetailPage({
               ? "https://schema.org/InStock"
               : "https://schema.org/OutOfStock",
           },
+          ...(product.reviewCount
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: Number(product.averageRating ?? 0).toFixed(1),
+                  reviewCount: product.reviewCount,
+                },
+              }
+            : {}),
         }}
       />
       <AppBreadcrumb
@@ -184,6 +214,12 @@ export default async function ProductDetailPage({
                 <div className="text-3xl font-semibold tracking-normal text-primary sm:text-4xl">
                   {formatPrice(product.price)}
                 </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Star className="size-4 fill-amber-400 text-amber-500" />
+                  {product.reviewCount
+                    ? `${Number(product.averageRating ?? 0).toFixed(1)} / 5 từ ${product.reviewCount} đánh giá`
+                    : "Chưa có đánh giá"}
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -219,17 +255,71 @@ export default async function ProductDetailPage({
           </Card>
 
           <ProductPurchaseCard
-            cartQuantity={cartQuantity}
+            cartItem={cartItem}
+            key={`${product.id}:${cartItem?.id ?? "new"}:${cartItem?.quantity ?? 0}`}
             orderingDisabledReason={orderingDisabledReason}
             product={product}
           />
+          {canUseFavorites ? (
+            <ProductFavoriteButton
+              initialIsFavorite={favorites.productIds.includes(product.id)}
+              product={product}
+            />
+          ) : null}
         </div>
       </section>
 
       {relatedProducts.length ? (
         <RelatedProducts products={relatedProducts} />
       ) : null}
+
+      <ProductReviews product={product} />
     </div>
+  );
+}
+
+function ProductReviews({ product }: { product: Product }) {
+  const reviews = product.reviews ?? [];
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        <Star className="size-5 fill-amber-400 text-amber-500" />
+        <h2 className="text-xl font-semibold tracking-normal">Đánh giá</h2>
+        <span className="text-sm text-muted-foreground">
+          {product.reviewCount ?? 0} lượt
+        </span>
+      </div>
+      {reviews.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {reviews.map((review) => (
+            <article className="rounded-lg border bg-card p-4" key={review.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-medium">{review.customer.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {new Date(review.createdAt).toLocaleDateString("vi-VN")}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 text-sm font-medium text-amber-600">
+                  <Star className="size-4 fill-amber-400 text-amber-500" />
+                  {review.rating}/5
+                </div>
+              </div>
+              {review.comment ? (
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  {review.comment}
+                </p>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-lg border p-4 text-sm text-muted-foreground sm:p-6">
+          Sản phẩm chưa có đánh giá.
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -260,12 +350,15 @@ function RelatedProducts({ products }: { products: Product[] }) {
               href={`/products/${product.slug}`}
               key={product.id}
             >
-              <div className="aspect-[4/3] bg-muted/70">
+              <div className="relative aspect-[4/3] overflow-hidden bg-muted/70">
                 {imageUrl ? (
-                  <img
+                  <Image
                     alt={product.name}
-                    className="h-full w-full object-cover"
+                    className="object-cover"
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     src={imageUrl}
+                    unoptimized
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-muted-foreground">

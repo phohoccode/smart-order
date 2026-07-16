@@ -1,38 +1,244 @@
-﻿import Link from 'next/link';
+'use client';
+
+import Link from 'next/link';
+import { Percent, Save, Settings2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AdminActionBar,
+  AdminCard,
+  AdminFieldGroup,
+  AdminFormLayout,
+  AdminFormMain,
+  AdminGrid,
+  AdminSidebarCard,
+} from '@/components/admin/layout';
+import { ActionResultForm } from '@/components/shared/action-result-form';
+import { SubmitButton } from '@/components/shared/loading-button';
 import { buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { SubmitButton } from '@/components/shared/loading-button';
 import { Textarea } from '@/components/ui/textarea';
+import type { ActionResult } from '@/lib/api-error';
 import type { Promotion } from './types';
+
+type DiscountType = Promotion['discountType'];
+
+const discountInputRules: Record<
+  DiscountType,
+  {
+    max?: number;
+    min: number;
+    step: number;
+  }
+> = {
+  FIXED_AMOUNT: {
+    min: 1000,
+    step: 1000,
+  },
+  PERCENT: {
+    max: 100,
+    min: 0,
+    step: 1,
+  },
+};
 
 function toInputDate(value?: string) {
   if (!value) return '';
   return new Date(value).toISOString().slice(0, 10);
 }
 
-export function PromotionForm({ promotion, action }: { promotion?: Promotion; action: (formData: FormData) => Promise<void> }) {
+function FieldLabel({
+  children,
+  htmlFor,
+}: {
+  children: string;
+  htmlFor: string;
+}) {
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-base">Thông tin khuyến mãi</CardTitle></CardHeader>
-      <CardContent>
-        <form action={action} className="grid gap-5 lg:grid-cols-2">
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="code">Code</label><Input id="code" name="code" required defaultValue={promotion?.code ?? ''} /></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="name">Tên</label><Input id="name" name="name" required defaultValue={promotion?.name ?? ''} /></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="discountType">Loại giảm giá</label><select className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm" defaultValue={promotion?.discountType ?? 'PERCENT'} id="discountType" name="discountType"><option value="PERCENT">Phần trăm</option><option value="FIXED_AMOUNT">Số tiền cố định</option></select></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="discountValue">Giá trị giảm</label><Input id="discountValue" min="0" name="discountValue" required step="1000" type="number" defaultValue={promotion?.discountValue ?? '0'} /></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="minOrderValue">Đơn tối thiểu</label><Input id="minOrderValue" min="0" name="minOrderValue" step="1000" type="number" defaultValue={promotion?.minOrderValue ?? ''} /></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="usageLimit">Giới hạn lượt dùng</label><Input id="usageLimit" min="1" name="usageLimit" type="number" defaultValue={promotion?.usageLimit ?? ''} /></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="startDate">Ngày bắt đầu</label><Input id="startDate" name="startDate" required type="date" defaultValue={toInputDate(promotion?.startDate)} /></div>
-          <div className="space-y-2"><label className="text-sm font-medium" htmlFor="endDate">Ngày kết thúc</label><Input id="endDate" name="endDate" required type="date" defaultValue={toInputDate(promotion?.endDate)} /></div>
-          <div className="space-y-2 lg:col-span-2"><label className="text-sm font-medium" htmlFor="description">Description</label><Textarea id="description" name="description" defaultValue={promotion?.description ?? ''} /></div>
-          <label className="flex items-center gap-2 text-sm font-medium"><Checkbox name="isActive" defaultChecked={promotion?.isActive ?? true} />Đang bật</label>
-          <label className="flex items-center gap-2 text-sm font-medium"><Checkbox name="vipOnly" defaultChecked={promotion?.vipOnly ?? false} />Chỉ VIP</label>
-          <div className="flex items-center justify-end gap-2 lg:col-span-2"><Link className={buttonVariants({ variant: 'outline' })} href="/admin/promotions">Hủy</Link><SubmitButton loadingText="Đang lưu..." type="submit">Lưu khuyến mãi</SubmitButton></div>
-        </form>
-      </CardContent>
-    </Card>
+    <label className="text-sm font-medium" htmlFor={htmlFor}>
+      {children}
+    </label>
   );
 }
 
+export function PromotionForm({
+  promotion,
+  action,
+}: {
+  promotion?: Promotion;
+  action: (formData: FormData) => Promise<ActionResult | void>;
+}) {
+  const [discountType, setDiscountType] = useState<DiscountType>(
+    promotion?.discountType ?? 'PERCENT',
+  );
+  const discountRules = discountInputRules[discountType];
+
+  return (
+    <ActionResultForm
+      action={action}
+      errorTitle="Không thể lưu khuyến mãi"
+      refreshOnSuccess={false}
+    >
+      <AdminFormLayout>
+        <AdminFormMain>
+          <AdminCard
+            description="Thiết lập mã, tên và cách tính giảm giá."
+            icon={Percent}
+            title="Thông tin khuyến mãi"
+          >
+            <AdminGrid>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="code">Mã khuyến mãi</FieldLabel>
+                <Input
+                  defaultValue={promotion?.code ?? ''}
+                  id="code"
+                  name="code"
+                  required
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="name">Tên</FieldLabel>
+                <Input
+                  defaultValue={promotion?.name ?? ''}
+                  id="name"
+                  name="name"
+                  required
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="discountType">Loại giảm giá</FieldLabel>
+                <select
+                  className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm"
+                  id="discountType"
+                  name="discountType"
+                  value={discountType}
+                  onChange={(event) =>
+                    setDiscountType(event.target.value as DiscountType)
+                  }
+                >
+                  <option value="PERCENT">Phần trăm</option>
+                  <option value="FIXED_AMOUNT">Số tiền cố định</option>
+                </select>
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="discountValue">Giá trị giảm</FieldLabel>
+                <Input
+                  defaultValue={promotion?.discountValue ?? '0'}
+                  id="discountValue"
+                  max={discountRules.max}
+                  min={discountRules.min}
+                  name="discountValue"
+                  required
+                  step={discountRules.step}
+                  type="number"
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup className="md:col-span-2">
+                <FieldLabel htmlFor="description">Mô tả</FieldLabel>
+                <Textarea
+                  defaultValue={promotion?.description ?? ''}
+                  id="description"
+                  name="description"
+                />
+              </AdminFieldGroup>
+            </AdminGrid>
+          </AdminCard>
+
+          <AdminCard
+            description="Điều kiện áp dụng và thời gian hiệu lực của mã."
+            title="Điều kiện áp dụng"
+          >
+            <AdminGrid>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="minOrderValue">Đơn tối thiểu</FieldLabel>
+                <Input
+                  defaultValue={promotion?.minOrderValue ?? ''}
+                  id="minOrderValue"
+                  min="0"
+                  name="minOrderValue"
+                  step="1000"
+                  type="number"
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="usageLimit">Giới hạn lượt dùng</FieldLabel>
+                <Input
+                  defaultValue={promotion?.usageLimit ?? ''}
+                  id="usageLimit"
+                  min="1"
+                  name="usageLimit"
+                  type="number"
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="startDate">Ngày bắt đầu</FieldLabel>
+                <Input
+                  defaultValue={toInputDate(promotion?.startDate)}
+                  id="startDate"
+                  name="startDate"
+                  required
+                  type="date"
+                />
+              </AdminFieldGroup>
+              <AdminFieldGroup>
+                <FieldLabel htmlFor="endDate">Ngày kết thúc</FieldLabel>
+                <Input
+                  defaultValue={toInputDate(promotion?.endDate)}
+                  id="endDate"
+                  name="endDate"
+                  required
+                  type="date"
+                />
+              </AdminFieldGroup>
+            </AdminGrid>
+          </AdminCard>
+        </AdminFormMain>
+
+        <AdminSidebarCard>
+          <AdminCard
+            description="Trạng thái xuất bản và phạm vi khách hàng được áp dụng."
+            icon={Settings2}
+            title="Xuất bản"
+          >
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3 text-sm font-medium">
+                <Checkbox
+                  defaultChecked={promotion?.isActive ?? true}
+                  name="isActive"
+                />
+                Đang bật
+              </label>
+              <label className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3 text-sm font-medium">
+                <Checkbox
+                  defaultChecked={promotion?.vipOnly ?? false}
+                  name="vipOnly"
+                />
+                Chỉ VIP
+              </label>
+            </div>
+          </AdminCard>
+
+          <AdminActionBar sticky>
+              <Link
+                className={buttonVariants({
+                  className: 'w-full',
+                  variant: 'outline',
+                })}
+                href="/admin/promotions"
+              >
+                Hủy
+              </Link>
+              <SubmitButton
+                className="w-full"
+                loadingText="Đang lưu..."
+                type="submit"
+              >
+                <Save className="size-4" />
+                Lưu khuyến mãi
+              </SubmitButton>
+          </AdminActionBar>
+        </AdminSidebarCard>
+      </AdminFormLayout>
+    </ActionResultForm>
+  );
+}

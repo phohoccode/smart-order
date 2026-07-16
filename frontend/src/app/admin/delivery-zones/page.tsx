@@ -1,27 +1,22 @@
-import { MapPin, Power, PowerOff, Trash2, Truck } from "lucide-react";
-
-import { AdminMainScrollGuard } from "@/components/admin/admin-main-scroll-guard";
+import Link from "next/link";
+import { Edit, MapPin, Plus, Power, PowerOff, Trash2 } from "lucide-react";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import {
+  AdminPage,
+  AdminPageHeader,
+  AdminTable,
+} from "@/components/admin/layout";
+import { ActionResultForm } from "@/components/shared/action-result-form";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { SubmitButton } from "@/components/shared/loading-button";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  createDeliveryZoneAction,
   deleteDeliveryZoneAction,
-  updateDeliveryZoneAction,
   updateDeliveryZoneStatusAction,
 } from "@/features/customers/actions";
 import { getPaginatedDeliveryZones } from "@/features/customers/api";
-import { DeliveryZoneForm } from "@/features/customers/delivery-zone-form";
+import { DeliveryZoneToolbar } from "@/features/customers/delivery-zone-toolbar";
 
 const DELIVERY_ZONE_PAGE_LIMIT = 10;
 
@@ -37,163 +32,135 @@ export default async function AdminDeliveryZonesPage({
   const params = await searchParams;
   const requestedPage = Math.max(1, Number(params.page ?? 1) || 1);
   const zones = await getPaginatedDeliveryZones({
+    active: params.active,
     limit: DELIVERY_ZONE_PAGE_LIMIT,
     page: requestedPage,
   });
 
   return (
-    <div className="space-y-6">
-      <AdminMainScrollGuard />
-      <PageHeader
+    <AdminPage>
+      <AdminPageHeader
+        actions={
+          <Link className={buttonVariants()} href="/admin/delivery-zones/new">
+            <Plus className="size-4" />
+            Tạo khu vực
+          </Link>
+        }
         description="Quản lý khu vực giao hàng và phí giao hàng."
         icon={MapPin}
         title="Khu vực giao hàng"
       />
 
-      <Card>
-        <CardHeader className="border-b">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-              <Truck className="size-5" />
-            </div>
-            <div>
-              <CardTitle>Khu vực giao hàng mới</CardTitle>
-              <CardDescription>
-                Thêm khu vực mới, thiết lập phí giao hàng và bán kính phục vụ.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <DeliveryZoneForm action={createDeliveryZoneAction} />
-        </CardContent>
-      </Card>
+      <DeliveryZoneToolbar initialActive={params.active ?? ""} />
 
-      <section className="space-y-4">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-base font-semibold">
-              Danh sách khu vực giao hàng
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Quản lý trạng thái, phí và mô tả từng khu vực.
-            </p>
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {zones.total} khu vực
-          </div>
-        </div>
-
-        <div className="grid gap-4">
+      <AdminTable>
+        <thead className="bg-muted/60 text-left">
+          <tr>
+            <th className="px-4 py-3 font-medium">Khu vực</th>
+            <th className="px-4 py-3 font-medium">Địa chỉ trung tâm</th>
+            <th className="px-4 py-3 font-medium">Phí giao hàng</th>
+            <th className="px-4 py-3 font-medium">Bán kính</th>
+            <th className="px-4 py-3 font-medium">Trạng thái</th>
+            <th className="px-4 py-3 text-right font-medium">Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
           {zones.items.map((zone) => (
-            <Card className="overflow-visible" key={zone.id}>
-              <CardHeader className="border-b">
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                  <div className="min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle className="text-lg">{zone.name}</CardTitle>
-                      <StatusBadge tone={zone.isActive ? "success" : "neutral"}>
-                        {zone.isActive ? "Đang bật" : "Đã tắt"}
-                      </StatusBadge>
-                    </div>
-                    <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Truck className="size-4 text-primary" />
-                        Phí:{" "}
-                        <span className="font-medium text-foreground">
-                          {formatCurrency(zone.deliveryFee)}
-                        </span>
-                      </span>
-                      {zone.radiusKm ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="size-4 text-primary" />
-                          Bán kính:{" "}
-                          <span className="font-medium text-foreground">
-                            {Number(zone.radiusKm).toLocaleString("vi-VN")} km
-                          </span>
-                        </span>
-                      ) : null}
-                      {zone.description ? (
-                        <span className="break-words">{zone.description}</span>
-                      ) : (
-                        <span>Chưa có mô tả</span>
-                      )}
-                      {zone.centerAddress ? (
-                        <span className="basis-full break-words">
-                          Trung tâm: {zone.centerAddress}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                    <form
-                      action={updateDeliveryZoneStatusAction.bind(
-                        null,
-                        zone.id,
-                        !zone.isActive,
-                      )}
+            <tr className="border-t" key={zone.id}>
+              <td className="px-4 py-3">
+                <div className="font-medium">{zone.name}</div>
+                <div className="line-clamp-1 text-xs text-muted-foreground">
+                  {zone.description ?? "Chưa có mô tả"}
+                </div>
+              </td>
+              <td className="px-4 py-3 text-muted-foreground">
+                {zone.centerAddress ?? "-"}
+              </td>
+              <td className="px-4 py-3">
+                {zone.deliveryFee === null
+                  ? "Theo cài đặt mặc định"
+                  : formatCurrency(zone.deliveryFee)}
+              </td>
+              <td className="px-4 py-3">
+                {zone.radiusKm
+                  ? `${Number(zone.radiusKm).toLocaleString("vi-VN")} km`
+                  : "-"}
+              </td>
+              <td className="px-4 py-3">
+                <StatusBadge tone={zone.isActive ? "success" : "neutral"}>
+                  {zone.isActive ? "Đang bật" : "Đã tắt"}
+                </StatusBadge>
+              </td>
+              <td className="px-4 py-3">
+                <div className="flex justify-end gap-2">
+                  <Link
+                    className={buttonVariants({
+                      size: "sm",
+                      variant: "outline",
+                    })}
+                    href={`/admin/delivery-zones/${zone.id}/edit`}
+                  >
+                    <Edit className="size-4" />
+                    Sửa
+                  </Link>
+                  <ActionResultForm
+                    action={updateDeliveryZoneStatusAction.bind(
+                      null,
+                      zone.id,
+                      !zone.isActive,
+                    )}
+                    errorTitle="Không thể cập nhật khu vực giao hàng"
+                  >
+                    <SubmitButton
+                      loadingText="Đang cập nhật..."
+                      size="sm"
+                      type="submit"
+                      variant="outline"
                     >
-                      <SubmitButton
-                        loadingText="Đang cập nhật..."
-                        size="sm"
-                        type="submit"
-                        variant="outline"
-                      >
-                        {zone.isActive ? (
-                          <PowerOff className="size-4" />
-                        ) : (
-                          <Power className="size-4" />
-                        )}
-                        {zone.isActive ? "Tắt" : "Bật"}
-                      </SubmitButton>
-                    </form>
-                    <ConfirmDeleteDialog
-                      action={deleteDeliveryZoneAction.bind(null, zone.id)}
-                      description="Bạn chắc chắn muốn xoá khu vực giao hàng này? Hành động này có thể ảnh hưởng đến địa chỉ và đơn hàng liên quan."
-                      loadingText="Đang xoá..."
-                      trigger={
-                        <Button size="sm" type="button" variant="outline">
-                          <Trash2 className="size-4" />
-                          Xoá
-                        </Button>
-                      }
-                    />
-                  </div>
+                      {zone.isActive ? (
+                        <PowerOff className="size-4" />
+                      ) : (
+                        <Power className="size-4" />
+                      )}
+                      {zone.isActive ? "Tắt" : "Bật"}
+                    </SubmitButton>
+                  </ActionResultForm>
+                  <ConfirmDeleteDialog
+                    action={deleteDeliveryZoneAction.bind(null, zone.id)}
+                    description="Bạn chắc chắn muốn xoá khu vực giao hàng này? Hành động này có thể ảnh hưởng đến địa chỉ và đơn hàng liên quan."
+                    loadingText="Đang xoá..."
+                    trigger={
+                      <Button size="sm" type="button" variant="outline">
+                        <Trash2 className="size-4" />
+                        Xoá
+                      </Button>
+                    }
+                  />
                 </div>
-              </CardHeader>
-              <CardContent>
-                <DeliveryZoneForm
-                  action={updateDeliveryZoneAction.bind(null, zone.id)}
-                  zone={zone}
-                />
-              </CardContent>
-            </Card>
+              </td>
+            </tr>
           ))}
-
           {!zones.items.length ? (
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center gap-2 py-10 text-center">
-                <div className="flex size-12 items-center justify-center rounded-full bg-accent text-primary">
-                  <MapPin className="size-6" />
-                </div>
-                <div className="font-medium">Chưa có khu vực giao hàng</div>
-                <p className="max-w-md text-sm text-muted-foreground">
-                  Tạo khu vực giao hàng đầu tiên để khách hàng có thể chọn địa chỉ phù hợp khi đặt món.
-                </p>
-              </CardContent>
-            </Card>
+            <tr>
+              <td
+                className="px-4 py-10 text-center text-muted-foreground"
+                colSpan={6}
+              >
+                Chưa có khu vực giao hàng.
+              </td>
+            </tr>
           ) : null}
-        </div>
+        </tbody>
+      </AdminTable>
 
-        <AdminPagination
-          itemLabel="khu vực"
-          limit={zones.limit}
-          page={zones.page}
-          total={zones.total}
-          totalPages={zones.totalPages}
-        />
-      </section>
-    </div>
+      <AdminPagination
+        itemLabel="khu vực"
+        limit={zones.meta.limit}
+        limitOptions={[5, 10, 20, 50]}
+        page={zones.meta.page}
+        total={zones.meta.total}
+        totalPages={zones.meta.totalPages}
+      />
+    </AdminPage>
   );
 }

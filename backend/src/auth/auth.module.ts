@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import type { SignOptions } from 'jsonwebtoken';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
+import { ConfigModule } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UsersModule } from '../users/users.module';
+import { MailModule } from '../mail/mail.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { JwtAuthModule } from './jwt-auth.module';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
@@ -15,19 +15,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     PassportModule,
     PrismaModule,
     UsersModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => {
-        const expiresIn = (configService.get<string>('JWT_EXPIRES_IN') ??
-          '7d') as SignOptions['expiresIn'];
-
-        return {
-          secret: configService.getOrThrow<string>('JWT_SECRET'),
-          signOptions: { expiresIn },
-        };
-      },
-    }),
+    MailModule,
+    JwtAuthModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],

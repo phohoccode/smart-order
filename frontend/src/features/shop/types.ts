@@ -1,4 +1,4 @@
-﻿export type Category = {
+export type Category = {
   id: string;
   name: string;
   slug: string;
@@ -25,6 +25,21 @@ export type Product = {
   categoryId: string;
   category: Category;
   images: ProductImage[];
+  averageRating?: number;
+  reviewCount?: number;
+  reviews?: ProductReview[];
+};
+
+export type ProductReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  customer: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  };
 };
 
 export type PaginatedProduct = {

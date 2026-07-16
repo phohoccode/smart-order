@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChartColumn,
+  ChefHat,
   ClipboardList,
   Clock,
   MapPin,
@@ -39,6 +40,12 @@ const staffNavItems: StaffNavItem[] = [
     label: "Đơn hàng",
     href: "/staff/orders",
     icon: ClipboardList,
+    permission: "orders:manage",
+  },
+  {
+    label: "Bếp",
+    href: "/staff/kitchen",
+    icon: ChefHat,
     permission: "orders:manage",
   },
   {
@@ -119,7 +126,7 @@ function StaffNavList({
         return (
           <Link
             className={cn(
-              "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              "flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:h-10",
               isActive &&
                 "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm shadow-primary/10 [&_svg]:text-sidebar-primary",
             )}
@@ -127,7 +134,7 @@ function StaffNavList({
             key={item.href}
             onClick={onNavigate}
           >
-            <Icon className="size-4" />
+            <Icon className="size-5 lg:size-4" />
             <span>{item.label}</span>
           </Link>
         );
@@ -182,7 +189,7 @@ export function StaffMobileSidebar({
         <Menu className="size-5" />
       </Button>
       <SheetContent
-        className="w-72 max-w-[85vw] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
+        className="w-[90vw] max-w-sm gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
         side="left"
       >
         <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">

@@ -1,89 +1,157 @@
 'use client';
 
 import Image from 'next/image';
-import { ChangeEvent, useMemo, useState } from 'react';
-import { getSession } from 'next-auth/react';
-import { ImageIcon, Loader2, UploadCloud } from 'lucide-react';
+import { ChangeEvent, DragEvent, useId, useMemo, useState } from 'react';
+import { ImageIcon, Loader2, Trash2, UploadCloud } from 'lucide-react';
 
-import { buttonVariants } from '@/components/ui/button';
-import { API_BASE_URL } from '@/lib/api';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { getErrorMessage } from '@/lib/api-error';
+import { appToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { uploadImage } from './upload-api';
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maxFileSize = 5 * 1024 * 1024;
 
-export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?: string }) {
+type ProductImageUploadProps = {
+  allowRemove?: boolean;
+  aspectClassName?: string;
+  chooseLabel?: string;
+  emptyDescription?: string;
+  emptyTitle?: string;
+  enableDropzone?: boolean;
+  helpText?: string;
+  initialImageUrl?: string;
+  inputId?: string;
+  invalidTypeMessage?: string;
+  maxSizeMessage?: string;
+  previewAlt?: string;
+  replaceLabel?: string;
+  title?: string;
+  uploadKind?: 'banner' | 'product';
+};
+
+export function ProductImageUpload({
+  allowRemove = false,
+  aspectClassName = 'aspect-[4/3]',
+  chooseLabel = 'Chọn ảnh',
+  emptyDescription = 'Chọn ảnh JPG, PNG hoặc WEBP.',
+  emptyTitle = 'Chưa có ảnh sản phẩm',
+  enableDropzone = false,
+  helpText = 'PNG, JPG hoặc WEBP. Tối đa 5MB.',
+  initialImageUrl = '',
+  inputId,
+  invalidTypeMessage = 'Chỉ cho phép ảnh JPG, PNG hoặc WEBP.',
+  maxSizeMessage = 'Ảnh phải có dung lượng tối đa 5MB.',
+  previewAlt = 'Xem trước sản phẩm',
+  replaceLabel = 'Thay ảnh',
+  title = 'Ảnh sản phẩm',
+  uploadKind = 'product',
+}: ProductImageUploadProps) {
+  const generatedId = useId();
+  const fileInputId = inputId ?? `image-upload-${generatedId}`;
   const [imageUrl, setImageUrl] = useState(initialImageUrl);
   const [localPreview, setLocalPreview] = useState('');
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  const previewUrl = useMemo(() => localPreview || imageUrl, [imageUrl, localPreview]);
+  const previewUrl = useMemo(
+    () => localPreview || imageUrl,
+    [imageUrl, localPreview],
+  );
 
-  async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+  async function uploadFile(file: File) {
     if (isUploading) return;
-
-    const file = event.target.files?.[0];
     setError('');
 
-    if (!file) return;
-
     if (!allowedTypes.includes(file.type)) {
-      setError('Chỉ cho phép ảnh JPG, PNG hoặc WEBP.');
-      event.target.value = '';
+      setError(invalidTypeMessage);
+      appToast.error(invalidTypeMessage);
       return;
     }
 
     if (file.size > maxFileSize) {
-      setError('Ảnh phải có dung lượng tối đa 5MB.');
-      event.target.value = '';
+      setError(maxSizeMessage);
+      appToast.error(maxSizeMessage);
       return;
     }
 
+    const preview = URL.createObjectURL(file);
     setFileName(file.name);
-    setLocalPreview(URL.createObjectURL(file));
+    setLocalPreview(preview);
     setIsUploading(true);
 
     try {
-      const session = await getSession();
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const response = await fetch(`${API_BASE_URL}/uploads/product-images`, {
-        method: 'POST',
-        headers: session?.accessToken
-          ? { Authorization: `Bearer ${session.accessToken}` }
-          : undefined,
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const data = (await response.json()) as { imageUrl: string };
+      const data = await uploadImage(file, uploadKind);
       setImageUrl(data.imageUrl);
       setLocalPreview('');
-    } catch {
-      setError('Tải ảnh thất bại. Vui lòng kiểm tra cấu hình R2 và thử lại.');
+    } catch (error) {
+      setLocalPreview('');
+      const message = getErrorMessage(error);
+      setError(message);
+      appToast.error(message);
     } finally {
+      URL.revokeObjectURL(preview);
       setIsUploading(false);
-      event.target.value = '';
     }
+  }
+
+  async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (file) await uploadFile(file);
+    event.target.value = '';
+  }
+
+  function onDragOver(event: DragEvent<HTMLDivElement>) {
+    if (!enableDropzone || isUploading) return;
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function onDragLeave(event: DragEvent<HTMLDivElement>) {
+    if (!enableDropzone) return;
+    event.preventDefault();
+    setIsDragging(false);
+  }
+
+  async function onDrop(event: DragEvent<HTMLDivElement>) {
+    if (!enableDropzone || isUploading) return;
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) await uploadFile(file);
+  }
+
+  function removeImage() {
+    setImageUrl('');
+    setLocalPreview('');
+    setFileName('');
+    setError('');
   }
 
   return (
     <div className="space-y-4">
       <input name="imageUrl" type="hidden" value={imageUrl} />
 
-      <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border bg-muted/60">
+      <div
+        className={cn(
+          'relative flex w-full items-center justify-center overflow-hidden rounded-xl border bg-muted/60 transition-colors',
+          aspectClassName,
+          enableDropzone && 'border-dashed',
+          isDragging && 'border-primary bg-accent',
+        )}
+        onDragLeave={onDragLeave}
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+      >
         {previewUrl ? (
           <Image
-            alt="Xem trước sản phẩm"
+            alt={previewAlt}
             className="object-cover"
             fill
-            sizes="(min-width: 1280px) 332px, 100vw"
+            sizes="(min-width: 1280px) 520px, 100vw"
             src={previewUrl}
             unoptimized
           />
@@ -93,8 +161,11 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
               <ImageIcon className="size-7" />
             </div>
             <div>
-              <div className="font-medium text-foreground">Chưa có ảnh sản phẩm</div>
-              <div className="mt-1 text-sm">Chọn ảnh JPG, PNG hoặc WEBP.</div>
+              <div className="font-medium text-foreground">{emptyTitle}</div>
+              <div className="mt-1 text-sm">{emptyDescription}</div>
+              {enableDropzone ? (
+                <div className="mt-1 text-xs">hoặc kéo thả ảnh vào đây</div>
+              ) : null}
             </div>
           </div>
         )}
@@ -112,26 +183,38 @@ export function ProductImageUpload({ initialImageUrl = '' }: { initialImageUrl?:
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
           disabled={isUploading}
-          id="product-image"
+          id={fileInputId}
           onChange={onFileChange}
           type="file"
         />
-        <label
-          className={cn(
-            buttonVariants({ className: 'w-full', variant: 'outline' }),
-            isUploading && 'pointer-events-none opacity-50',
-          )}
-          htmlFor="product-image"
-        >
-          <UploadCloud className="size-4" />
-          {imageUrl || localPreview ? 'Thay ảnh' : 'Chọn ảnh'}
-        </label>
+        <div className="flex flex-col gap-2">
+          <label
+            className={cn(
+              buttonVariants({ className: 'w-full', variant: 'outline' }),
+              isUploading && 'pointer-events-none opacity-50',
+            )}
+            htmlFor={fileInputId}
+          >
+            <UploadCloud className="size-4" />
+            {imageUrl || localPreview ? replaceLabel : chooseLabel}
+          </label>
+          {allowRemove && previewUrl ? (
+            <Button
+              className="w-full sm:w-auto"
+              disabled={isUploading}
+              onClick={removeImage}
+              type="button"
+              variant="outline"
+            >
+              <Trash2 className="size-4" />
+              Xóa
+            </Button>
+          ) : null}
+        </div>
 
         <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-          <div className="font-medium text-foreground">Ảnh sản phẩm</div>
-          <div className="mt-1 truncate">
-            {fileName || imageUrl || 'PNG, JPG hoặc WEBP. Tối đa 5MB.'}
-          </div>
+          <div className="font-medium text-foreground">{title}</div>
+          <div className="mt-1 truncate">{fileName || imageUrl || helpText}</div>
         </div>
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}

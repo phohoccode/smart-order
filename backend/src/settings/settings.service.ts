@@ -2,13 +2,17 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
-import { defaultSystemSettings, SystemSettings } from './settings.types';
+import {
+  defaultSystemSettings,
+  PublicSystemSettings,
+  SystemSettings,
+} from './settings.types';
 
 const settingKeys = Object.keys(defaultSystemSettings) as Array<
   keyof SystemSettings
 >;
 
-const publicSettingKeys: Array<keyof SystemSettings> = [
+const publicSettingKeys: Array<keyof PublicSystemSettings> = [
   'storeName',
   'storePhone',
   'storeEmail',
@@ -25,7 +29,6 @@ const publicSettingKeys: Array<keyof SystemSettings> = [
   'cashPaymentEnabled',
   'qrPaymentEnabled',
   'payosPaymentEnabled',
-  'systemDisplayName',
   'primaryAccentColor',
   'showStoreStatusBadge',
   'storeStatus',
@@ -45,25 +48,29 @@ export class SettingsService {
       where: { key: { in: settingKeys } },
     });
 
-    return rows.reduce<SystemSettings>(
+    const settings = rows.reduce<SystemSettings>(
       (settings, row) => ({
         ...settings,
         [row.key]: row.value,
       }),
       { ...defaultSystemSettings },
     );
+
+    return settings;
   }
 
-  async findPublic(): Promise<Partial<SystemSettings>> {
+  async findPublic(): Promise<PublicSystemSettings> {
     const settings = await this.findAll();
 
-    return publicSettingKeys.reduce<Partial<SystemSettings>>(
+    const publicSettings = publicSettingKeys.reduce<PublicSystemSettings>(
       (publicSettings, key) => ({
         ...publicSettings,
         [key]: settings[key],
       }),
-      {},
+      {} as PublicSystemSettings,
     );
+
+    return publicSettings;
   }
 
   async update(
@@ -86,7 +93,6 @@ export class SettingsService {
         }),
       ),
     );
-
     const after = await this.findAll();
     await this.auditLogs.record({
       actorId,
@@ -111,15 +117,6 @@ export class SettingsService {
 
     if (next.storeName !== undefined && next.storeName.trim().length === 0) {
       throw new BadRequestException('Tên cửa hàng không được để trống.');
-    }
-
-    if (
-      next.systemDisplayName !== undefined &&
-      next.systemDisplayName.trim().length === 0
-    ) {
-      throw new BadRequestException(
-        'Tên hiển thị hệ thống không được để trống.',
-      );
     }
 
     return next;

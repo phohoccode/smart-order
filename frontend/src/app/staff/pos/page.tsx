@@ -4,12 +4,8 @@ import { createPosOrderAction } from "@/features/pos/actions";
 import { getPosProduct } from "@/features/pos/api";
 import { PosScreen } from "@/features/pos/pos-screen";
 import { getPublicSettings } from "@/features/settings/api";
+import { parsePositiveInt } from "@/lib/search-params";
 import { hasStaffPermission } from "@/lib/staff-permissions";
-
-function parsePositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
-}
 
 export default async function StaffPosPage({
   searchParams,

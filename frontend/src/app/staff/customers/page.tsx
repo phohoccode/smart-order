@@ -50,7 +50,7 @@ export default async function StaffCustomersPage({
                       <div>{customer.phone ?? "Không có số điện thoại"}</div>
                     </td>
                     <td className="px-4 py-3">
-                      {customer._count?.orders ?? customer.customerProfile?.totalOrder ?? 0}
+                      {customer.customerProfile?.totalOrders ?? customer._count?.orders ?? 0}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge tone={customer.isVip ? "success" : "neutral"}>

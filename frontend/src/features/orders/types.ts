@@ -1,7 +1,14 @@
-﻿export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED';
 export type PaymentMethod = 'CASH' | 'QR' | 'PAYOS';
 export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
 export type OrderItemStatus = 'ACTIVE' | 'CANCELLED';
+
+export type OrderRealtimePayload = {
+  orderId: string;
+  paymentStatus: PaymentStatus;
+  status: OrderStatus;
+  updatedAt: string;
+};
 
 export type OrderItem = {
   id: string;
@@ -19,6 +26,14 @@ export type OrderHistory = {
   oldStatus: string | null;
   newStatus: string | null;
   note: string | null;
+  createdAt: string;
+};
+
+export type OrderReview = {
+  id: string;
+  productId: string;
+  rating: number;
+  comment: string | null;
   createdAt: string;
 };
 
@@ -41,6 +56,7 @@ export type Order = {
   createdAt: string;
   items: OrderItem[];
   histories: OrderHistory[];
+  reviews?: OrderReview[];
   customer?: { id: string; name: string; email: string | null; phone: string | null } | null;
 };
 

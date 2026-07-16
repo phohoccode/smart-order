@@ -1,4 +1,4 @@
-import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+import { apiFetch, toArrayData } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type {
   Customer,
@@ -17,21 +17,13 @@ async function getAccessToken() {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  return apiFetch<T>(path, {
     ...init,
-    cache: "no-store",
     headers: {
-      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
-
-  if (!response.ok) {
-    throw await createApiRequestError(response);
-  }
-
-  return response.json() as Promise<T>;
 }
 
 export function getCustomers(vip?: string) {
@@ -96,7 +88,9 @@ export function updateMyProfile(data: unknown) {
 
 export function getDeliveryZones(active = "true") {
   const query = active ? `?active=${encodeURIComponent(active)}` : "";
-  return request<DeliveryZone[]>(`/delivery-zones${query}`);
+  return request<DeliveryZone[] | PaginatedDeliveryZone>(
+    `/delivery-zones${query}`,
+  ).then(toArrayData);
 }
 
 export function getPaginatedDeliveryZones({
@@ -192,3 +186,4 @@ export function setDefaultAddress(id: string) {
     method: "PATCH",
   });
 }
+

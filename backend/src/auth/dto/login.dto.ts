@@ -12,7 +12,7 @@ export class LoginDto {
 
   @ApiProperty({
     description: 'Mật khẩu',
-    example: '123456',
+    example: 'Admin@123',
     minLength: 6,
   })
   @IsString()

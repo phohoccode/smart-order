@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Resolver, useForm, useWatch } from "react-hook-form";
+import { getErrorMessage, getErrorStatus, notifyAuthExpiredIfNeeded } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -68,11 +69,14 @@ const settingsSchema = z.object({
   cashPaymentEnabled: z.boolean(),
   qrPaymentEnabled: z.boolean(),
   payosPaymentEnabled: z.boolean(),
-  defaultTransferContent: z.string().max(160, "Nội dung chuyển khoản quá dài."),
-  systemDisplayName: z
+  manualQrBankCode: z.string().trim().max(20, "Mã ngân hàng quá dài."),
+  manualQrAccountNumber: z
     .string()
     .trim()
-    .min(1, "Tên hiển thị hệ thống không được để trống."),
+    .max(40, "Số tài khoản quá dài."),
+  manualQrAccountName: z.string().trim().max(120, "Tên tài khoản quá dài."),
+  manualQrTemplate: z.string().trim().max(40, "Mẫu QR quá dài."),
+  defaultTransferContent: z.string().max(160, "Nội dung chuyển khoản quá dài."),
   primaryAccentColor: z.string().max(20, "Mã màu quá dài."),
   showStoreStatusBadge: z.boolean(),
   storeStatus: z.enum(["OPEN", "PAUSED"]),
@@ -97,8 +101,11 @@ const defaultValues: SystemSettings = {
   cashPaymentEnabled: true,
   qrPaymentEnabled: true,
   payosPaymentEnabled: false,
+  manualQrBankCode: "",
+  manualQrAccountNumber: "",
+  manualQrAccountName: "",
+  manualQrTemplate: "compact2",
   defaultTransferContent: "SMARTORDER {orderCode}",
-  systemDisplayName: "SmartOrder",
   primaryAccentColor: "#F97316",
   showStoreStatusBadge: true,
   storeStatus: "OPEN",
@@ -207,7 +214,11 @@ function SaveButton({
   isSaving: boolean;
 }) {
   return (
-    <Button className="w-full sm:w-auto" disabled={disabled} type="submit">
+    <Button
+      className="h-12 min-h-12 w-full justify-center md:h-11 md:min-h-0 md:w-auto"
+      disabled={disabled}
+      type="submit"
+    >
       {isSaving ? (
         <Loader2 className="size-4 animate-spin" />
       ) : (
@@ -259,9 +270,10 @@ export function SettingsForm({
       form.reset({ ...defaultValues, ...saved });
       appToast.success("Lưu cài đặt thành công.");
     } catch (error) {
-      appToast.error(
-        error instanceof Error ? error.message : "Lưu cài đặt thất bại.",
-      );
+      const message = getErrorMessage(error);
+      if (!notifyAuthExpiredIfNeeded(getErrorStatus(error), message)) {
+        appToast.error(message || "Lưu cài đặt thất bại.");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -551,40 +563,97 @@ export function SettingsForm({
                 Cài đặt thanh toán
               </CardTitle>
               <CardDescription>
-                Bật tắt các phương thức thanh toán và nội dung chuyển khoản.
+                Cấu hình từng phương thức thanh toán riêng biệt: tiền mặt, QR thủ công và PayOS tự động.
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-5 lg:grid-cols-2">
-              <ToggleField
-                checked={watched.cashPaymentEnabled}
-                icon={Banknote}
-                label="Cho phép thanh toán tiền mặt"
-                onChange={(checked) => setToggle("cashPaymentEnabled", checked)}
-              />
-              <ToggleField
-                checked={watched.qrPaymentEnabled}
-                icon={CreditCard}
-                label="Cho phép thanh toán QR"
-                onChange={(checked) => setToggle("qrPaymentEnabled", checked)}
-              />
-              <ToggleField
-                checked={watched.payosPaymentEnabled}
-                icon={CreditCard}
-                label="Cho phép PayOS"
-                onChange={(checked) =>
-                  setToggle("payosPaymentEnabled", checked)
-                }
-              />
-              <div className="space-y-2">
-                <FieldLabel htmlFor="defaultTransferContent" icon={Banknote}>
-                  Nội dung chuyển khoản mặc định
-                </FieldLabel>
-                <Input
-                  id="defaultTransferContent"
-                  placeholder="Ví dụ: SMARTORDER {orderCode}"
-                  {...form.register("defaultTransferContent")}
+            <CardContent className="space-y-6">
+              <div className="grid gap-5 lg:grid-cols-2">
+                <ToggleField
+                  checked={watched.cashPaymentEnabled}
+                  description="Nhân viên xác nhận tiền mặt khi giao hàng hoặc tại quầy."
+                  icon={Banknote}
+                  label="Tiền mặt"
+                  onChange={(checked) => setToggle("cashPaymentEnabled", checked)}
                 />
-                {fieldError(errors, "defaultTransferContent")}
+                <ToggleField
+                  checked={watched.payosPaymentEnabled}
+                  description="PayOS tạo checkoutUrl, QR chính thức và tự động cập nhật qua webhook."
+                  icon={CreditCard}
+                  label="PayOS tự động"
+                  onChange={(checked) =>
+                    setToggle("payosPaymentEnabled", checked)
+                  }
+                />
+              </div>
+
+              <div className="space-y-4 rounded-xl border p-4">
+                <ToggleField
+                  checked={watched.qrPaymentEnabled}
+                  description="Khách chuyển khoản thủ công bằng QR ngân hàng, nhân viên đối soát và xác nhận."
+                  icon={CreditCard}
+                  label="Chuyển khoản QR thủ công"
+                  onChange={(checked) => setToggle("qrPaymentEnabled", checked)}
+                />
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <div className="space-y-2">
+                    <FieldLabel htmlFor="manualQrBankCode" icon={Banknote}>
+                      Mã ngân hàng
+                    </FieldLabel>
+                    <Input
+                      id="manualQrBankCode"
+                      placeholder="Ví dụ: MB, VCB, BIDV"
+                      {...form.register("manualQrBankCode")}
+                    />
+                    {fieldError(errors, "manualQrBankCode")}
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel htmlFor="manualQrAccountNumber" icon={Banknote}>
+                      Số tài khoản
+                    </FieldLabel>
+                    <Input
+                      id="manualQrAccountNumber"
+                      placeholder="Nhập số tài khoản nhận tiền"
+                      {...form.register("manualQrAccountNumber")}
+                    />
+                    {fieldError(errors, "manualQrAccountNumber")}
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel htmlFor="manualQrAccountName" icon={Banknote}>
+                      Tên tài khoản
+                    </FieldLabel>
+                    <Input
+                      id="manualQrAccountName"
+                      placeholder="Tên chủ tài khoản"
+                      {...form.register("manualQrAccountName")}
+                    />
+                    {fieldError(errors, "manualQrAccountName")}
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel htmlFor="manualQrTemplate" icon={Banknote}>
+                      Mẫu VietQR
+                    </FieldLabel>
+                    <Input
+                      id="manualQrTemplate"
+                      placeholder="compact2"
+                      {...form.register("manualQrTemplate")}
+                    />
+                    {fieldError(errors, "manualQrTemplate")}
+                  </div>
+                  <div className="space-y-2 lg:col-span-2">
+                    <FieldLabel htmlFor="defaultTransferContent" icon={Banknote}>
+                      Nội dung chuyển khoản thủ công
+                    </FieldLabel>
+                    <Input
+                      id="defaultTransferContent"
+                      placeholder="Ví dụ: SMARTORDER {orderCode}"
+                      {...form.register("defaultTransferContent")}
+                    />
+                    {fieldError(errors, "defaultTransferContent")}
+                    <p className="text-xs text-muted-foreground">
+                      Có thể dùng biến {"{orderCode}"}, {"{amount}"} và {"{providerRef}"}.
+                    </p>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -603,17 +672,6 @@ export function SettingsForm({
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-5 lg:grid-cols-2">
-              <div className="space-y-2">
-                <FieldLabel htmlFor="systemDisplayName" icon={Palette}>
-                  Tên hiển thị hệ thống
-                </FieldLabel>
-                <Input
-                  id="systemDisplayName"
-                  placeholder="Nhập tên hiển thị"
-                  {...form.register("systemDisplayName")}
-                />
-                {fieldError(errors, "systemDisplayName")}
-              </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="primaryAccentColor" icon={Palette}>
                   Màu nhấn chính

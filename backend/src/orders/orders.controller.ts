@@ -1,7 +1,9 @@
-﻿import {
+import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -18,7 +20,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { OrderStatus, UserRole } from '@prisma/client';
+import { isUUID } from 'class-validator';
+import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -29,6 +32,7 @@ import type { AuthUser } from '../common/types/auth-user';
 import { CancelOrderItemDto } from './dto/cancel-order-item.dto';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { QueryOrdersDto } from './dto/query-orders.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { OrdersService } from './orders.service';
 
@@ -46,19 +50,23 @@ export class OrdersController {
     description: 'Giỏ hàng, địa chỉ hoặc thanh toán không hợp lệ.',
   })
   @Roles(UserRole.CUSTOMER)
-  create(@CurrentUser() user: AuthUser, @Body() dto: CreateOrderDto) {
-    return this.ordersService.create(user.id, dto);
+  create(
+    @CurrentUser() user: AuthUser,
+    @Headers('idempotency-key') rawIdempotencyKey: string | undefined,
+    @Body() dto: CreateOrderDto,
+  ) {
+    const idempotencyKey = rawIdempotencyKey?.trim();
+    if (!idempotencyKey || !isUUID(idempotencyKey, '4')) {
+      throw new BadRequestException('Idempotency-Key phải là UUID v4 hợp lệ.');
+    }
+    return this.ordersService.create(user.id, dto, idempotencyKey);
   }
 
   @Get('my')
   @ApiOkResponse({ description: 'Danh sách đơn hàng của khách hàng.' })
   @Roles(UserRole.CUSTOMER)
-  findMy(
-    @CurrentUser() user: AuthUser,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.ordersService.findMy(user.id, { page, limit });
+  findMy(@CurrentUser() user: AuthUser, @Query() query: QueryOrdersDto) {
+    return this.ordersService.findMy(user.id, query);
   }
 
   @Get('my/:id')
@@ -85,13 +93,8 @@ export class OrdersController {
   @UseGuards(PermissionsGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Permissions('orders:manage')
-  findAll(
-    @Query('status') status?: OrderStatus,
-    @Query('search') search?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.ordersService.findAll({ limit, page, search, status });
+  findAll(@Query() query: QueryOrdersDto) {
+    return this.ordersService.findAll(query);
   }
 
   @Get(':id')

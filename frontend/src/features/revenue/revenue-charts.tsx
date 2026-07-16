@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import {
   Bar,
@@ -27,11 +27,17 @@ function hasChartData<T extends { [key: string]: unknown }>(data: T[], key: keyo
   return data.some((item) => Number(item[key] ?? 0) > 0);
 }
 
-export function RevenueLineChart({ data }: { data: RevenuePoint[] }) {
+export function RevenueLineChart({
+  data,
+  title = 'Xu hướng doanh thu',
+}: {
+  data: RevenuePoint[];
+  title?: string;
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Xu hướng doanh thu</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent>
         {hasChartData(data, 'revenue') ? (
@@ -63,11 +69,17 @@ export function RevenueLineChart({ data }: { data: RevenuePoint[] }) {
   );
 }
 
-export function TopProductChart({ data }: { data: TopProduct[] }) {
+export function TopProductChart({
+  data,
+  title = 'Sản phẩm bán chạy',
+}: {
+  data: TopProduct[];
+  title?: string;
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Sản phẩm bán chạy</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent>
         {hasChartData(data, 'quantity') ? (

@@ -1,8 +1,13 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
+import {
+  createManualQrPayment,
+  createPayosPayment,
+} from "@/features/payments/api";
+import { optionalString } from "@/lib/form-data";
 import {
   cancelOrder,
   cancelOrderItem,
@@ -24,12 +29,7 @@ export type CheckoutActionResult =
       success: false;
       error: string;
       statusCode?: number;
-    };
-
-function optionalString(value: FormDataEntryValue | null) {
-  const text = value?.toString().trim();
-  return text || undefined;
-}
+};
 
 export async function createOrderAction(
   _prevState: CheckoutActionResult | null,
@@ -40,22 +40,43 @@ export async function createOrderAction(
       (formData.get("paymentMethod")?.toString() as
         | PaymentMethod
         | undefined) ?? "CASH";
-    const order = await createOrder({
-      deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
-      note: optionalString(formData.get("note")),
-      paymentMethod: requestedPaymentMethod,
-      promotionCode: optionalString(formData.get("promotionCode")),
-    });
+    const idempotencyKey = formData.get("idempotencyKey")?.toString() ?? "";
+    const order = await createOrder(
+      {
+        deliveryAddressId: formData.get("deliveryAddressId")?.toString() ?? "",
+        note: optionalString(formData.get("note")),
+        paymentMethod: requestedPaymentMethod,
+        promotionCode: optionalString(formData.get("promotionCode")),
+      },
+      idempotencyKey,
+    );
     const paymentMethod = order.paymentMethod ?? requestedPaymentMethod;
     const redirectTo =
       paymentMethod === "CASH"
         ? `/orders/${order.id}`
         : `/checkout/payment?orderId=${encodeURIComponent(order.id)}`;
+    const paymentLinkResult =
+      paymentMethod === "QR"
+        ? await createManualQrPayment(order.id)
+            .then(() => ({ created: true, error: undefined }))
+            .catch((error) => {
+              const actionError = toActionError(error);
+              return { created: false, error: actionError.error };
+            })
+        : paymentMethod === "PAYOS"
+          ? await createPayosPayment(order.id)
+              .then(() => ({ created: true, error: undefined }))
+              .catch((error) => {
+                const actionError = toActionError(error);
+                return { created: false, error: actionError.error };
+              })
+          : { created: false, error: undefined as string | undefined };
 
     revalidatePath("/cart");
     revalidatePath("/orders");
     revalidatePath(`/orders/${order.id}`);
     revalidatePath(`/orders/${order.id}/payment`);
+    revalidatePath("/checkout/payment");
 
     return {
       success: true,
@@ -63,7 +84,10 @@ export async function createOrderAction(
       orderCode: order.orderCode,
       paymentMethod,
       redirectTo,
-      message: "Đặt hàng thành công.",
+      message:
+        paymentMethod === "CASH" || paymentLinkResult.created
+          ? "Đặt hàng thành công."
+          : `Đặt hàng thành công, nhưng chưa tạo được liên kết thanh toán. ${paymentLinkResult.error ?? ""}`.trim(),
     };
   } catch (error) {
     const actionError = toActionError(error);

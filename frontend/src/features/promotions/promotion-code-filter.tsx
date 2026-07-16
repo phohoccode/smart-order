@@ -6,7 +6,8 @@ import { useState, useTransition } from "react";
 
 import { LoadingButton } from "@/components/shared/loading-button";
 import { Input } from "@/components/ui/input";
-import { API_BASE_URL, createApiRequestError } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { getErrorMessage } from "@/lib/api-error";
 import { appToast } from "@/lib/toast";
 import type { AvailablePromotion } from "./types";
 
@@ -69,20 +70,15 @@ export function PromotionCodeFilter({
   }
 
   async function validatePromotionCode(code: string) {
-    const response = await fetch(`${API_BASE_URL}/promotions/apply`, {
+    await apiFetch("/promotions/apply", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         ...(session?.accessToken
           ? { Authorization: `Bearer ${session.accessToken}` }
           : {}),
       },
       body: JSON.stringify({ code, orderAmount }),
     });
-
-    if (!response.ok) {
-      throw await createApiRequestError(response);
-    }
   }
 
   async function applyPromotionCode() {
@@ -99,9 +95,7 @@ export function PromotionCodeFilter({
       appToast.success("Đã áp dụng mã khuyến mãi.");
       replacePromotionCode(code);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Mã khuyến mãi không hợp lệ.";
-      appToast.error(message);
+      appToast.error(getErrorMessage(error));
     } finally {
       setIsApplying(false);
     }

@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -36,12 +37,8 @@ export class AddressesController {
 
   @Get('my')
   @ApiOkResponse({ description: 'Danh sách địa chỉ giao hàng của khách hàng.' })
-  findMy(
-    @CurrentUser() user: AuthUser,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.addressesService.findMy(user.id, { page, limit });
+  findMy(@CurrentUser() user: AuthUser, @Query() query: PaginationDto) {
+    return this.addressesService.findMy(user.id, query);
   }
 
   @Post()

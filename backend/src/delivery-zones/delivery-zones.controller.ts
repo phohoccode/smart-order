@@ -26,6 +26,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { DeliveryZonesService } from './delivery-zones.service';
 import { CreateDeliveryZoneDto } from './dto/create-delivery-zone.dto';
+import { QueryDeliveryZonesDto } from './dto/query-delivery-zones.dto';
 import { UpdateDeliveryZoneStatusDto } from './dto/update-delivery-zone-status.dto';
 import { UpdateDeliveryZoneDto } from './dto/update-delivery-zone.dto';
 
@@ -36,15 +37,16 @@ export class DeliveryZonesController {
 
   @Get()
   @ApiOkResponse({ description: 'Danh sách khu vực giao hàng.' })
-  findAll(
-    @Query('active') active?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.deliveryZonesService.findAll({ active, page, limit });
+  findAll(@Query() query: QueryDeliveryZonesDto) {
+    return this.deliveryZonesService.findAll(query);
   }
 
   @Get(':id')
+  @ApiOkResponse({ description: 'Chi tiết khu vực giao hàng.' })
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Permissions('delivery-zones:manage')
   findOne(@Param('id') id: string) {
     return this.deliveryZonesService.findOne(id);
   }

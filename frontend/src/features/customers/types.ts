@@ -1,10 +1,10 @@
-﻿export type UserStatus = "ACTIVE" | "INACTIVE" | "LOCKED";
+export type UserStatus = "ACTIVE" | "INACTIVE" | "LOCKED";
 
 export type DeliveryZone = {
   id: string;
   name: string;
   description: string | null;
-  deliveryFee: string;
+  deliveryFee: string | null;
   isActive: boolean;
   centerAddress: string | null;
   latitude: string | null;
@@ -16,10 +16,12 @@ export type DeliveryZone = {
 
 export type PaginatedDeliveryZone = {
   items: DeliveryZone[];
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 };
 
 export type CustomerAddress = {
@@ -52,7 +54,7 @@ export type CustomerProfile = {
   userId: string;
   note: string | null;
   totalSpent: string;
-  totalOrder: number;
+  totalOrders: number;
 };
 
 export type Customer = {

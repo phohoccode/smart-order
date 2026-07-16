@@ -17,8 +17,15 @@ type UserWithPermissions = Prisma.UserGetPayload<{
   include: typeof userInclude;
 }>;
 
+const ROLE_PERMISSION_CACHE_TTL_MS = 60_000;
+
 @Injectable()
 export class UsersService {
+  private readonly rolePermissionCache = new Map<
+    UserRole,
+    { expiresAt: number; value: string[] }
+  >();
+
   constructor(private readonly prisma: PrismaService) {}
 
   async findByIdentifier(identifier: string) {
@@ -58,12 +65,23 @@ export class UsersService {
       return [];
     }
 
+    const cached = this.rolePermissionCache.get(role);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+
     const rolePermissions = await this.prisma.rolePermission.findMany({
       where: { role },
       include: { permission: true },
     });
 
-    return rolePermissions.map((item) => item.permission.code);
+    const permissions = rolePermissions.map((item) => item.permission.code);
+    this.rolePermissionCache.set(role, {
+      expiresAt: Date.now() + ROLE_PERMISSION_CACHE_TTL_MS,
+      value: permissions,
+    });
+
+    return permissions;
   }
 
   async toAuthUser(user: UserWithPermissions): Promise<AuthUser> {

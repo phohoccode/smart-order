@@ -24,9 +24,12 @@ const permissions = [
   { code: 'orders:manage', name: 'Manage orders' },
   { code: 'staff:manage', name: 'Manage staff' },
   { code: 'customers:manage', name: 'Manage customers' },
+  { code: 'dashboard:view', name: 'View dashboard overview' },
   { code: 'revenue:view', name: 'View revenue reports' },
   { code: 'delivery-zones:manage', name: 'Manage delivery zones' },
   { code: 'promotions:manage', name: 'Manage promotions' },
+  { code: 'banners:manage', name: 'Manage banners' },
+  { code: 'notifications:manage', name: 'Manage notifications' },
   { code: 'pos:use', name: 'Use staff POS' },
 ];
 
@@ -73,7 +76,10 @@ const defaultSettings = {
   qrPaymentEnabled: true,
   payosPaymentEnabled: false,
   defaultTransferContent: 'SMARTORDER {orderCode}',
-  systemDisplayName: 'SmartOrder',
+  manualQrBankCode: '',
+  manualQrAccountNumber: '',
+  manualQrAccountName: '',
+  manualQrTemplate: 'compact2',
   primaryAccentColor: '#F97316',
   showStoreStatusBadge: true,
   storeStatus: 'OPEN',
@@ -208,6 +214,29 @@ async function seedPermissions() {
   await prisma.rolePermission.deleteMany({ where: { role: UserRole.STAFF } });
 }
 
+async function seedStaffDemoPermissions() {
+  const [staff, posPermission] = await Promise.all([
+    prisma.user.findUnique({ where: { email: 'staff@example.com' } }),
+    prisma.permission.findUnique({ where: { code: 'pos:use' } }),
+  ]);
+
+  if (!staff || !posPermission) return;
+
+  await prisma.userPermission.upsert({
+    where: {
+      userId_permissionId: {
+        userId: staff.id,
+        permissionId: posPermission.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: staff.id,
+      permissionId: posPermission.id,
+    },
+  });
+}
+
 async function seedCatalog() {
   for (const category of categories) {
     await prisma.category.upsert({
@@ -317,6 +346,7 @@ async function main() {
 
   await seedUsers(passwordHash);
   await seedPermissions();
+  await seedStaffDemoPermissions();
   await seedDeliveryZones();
   await seedCatalog();
   await seedPromotions();

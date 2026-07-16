@@ -28,6 +28,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { registerCustomer } from "@/features/auth/api";
+import {
+  isStrongPassword,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+} from "@/lib/password-policy";
 import { appToast } from "@/lib/toast";
 
 function isEmail(value: string) {
@@ -55,7 +61,7 @@ export function RegisterForm({
     if (!name.trim()) return "Vui lòng nhập họ tên.";
     if (!isEmail(email.trim())) return "Email không đúng định dạng.";
     if (!phone.trim()) return "Vui lòng nhập số điện thoại.";
-    if (password.length < 6) return "Mật khẩu phải có ít nhất 6 ký tự.";
+    if (!isStrongPassword(password)) return PASSWORD_POLICY_MESSAGE;
     if (confirmPassword !== password) {
       return "Mật khẩu xác nhận không khớp.";
     }
@@ -123,7 +129,7 @@ export function RegisterForm({
       </section>
 
       <Card className="rounded-none border-0 bg-card shadow-none ring-0">
-        <CardHeader className="space-y-5 p-6 pb-2 sm:p-8 sm:pb-3">
+        <CardHeader className="space-y-5 p-4 pb-2 sm:p-8 sm:pb-3">
           <div className="flex items-center gap-3 lg:hidden">
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
               <ShoppingBag className="size-5" />
@@ -291,22 +297,23 @@ function PasswordInput({
         <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           autoComplete="new-password"
-          className="h-11 pl-9 pr-10"
+          className="h-11 pl-9 pr-12"
           id={id}
-          minLength={6}
+          maxLength={PASSWORD_MAX_LENGTH}
+          minLength={PASSWORD_MIN_LENGTH}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Tối thiểu 6 ký tự"
+          placeholder="Tối thiểu 8 ký tự"
           required
           type={show ? "text" : "password"}
           value={value}
         />
         <button
           aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-          className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           onClick={toggleShow}
           type="button"
         >
-          {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
         </button>
       </div>
     </div>

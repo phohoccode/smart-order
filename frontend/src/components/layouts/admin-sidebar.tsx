@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Folders,
   Home,
+  Images,
   LayoutDashboard,
   MapPin,
   Menu,
@@ -33,6 +34,7 @@ const adminNavItems = [
   { label: "Tổng quan", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Danh mục", href: "/admin/categories", icon: Folders },
   { label: "Sản phẩm", href: "/admin/products", icon: Package },
+  { label: "Banner", href: "/admin/banners", icon: Images },
   { label: "Nhân viên", href: "/admin/staff", icon: Users },
   { label: "Khách hàng", href: "/admin/customers", icon: UserRound },
   { label: "Doanh thu", href: "/admin/revenue", icon: ChartColumn },
@@ -56,7 +58,7 @@ function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
         return (
           <Link
             className={cn(
-              "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              "flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:h-10",
               isActive &&
                 "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm shadow-primary/10 [&_svg]:text-sidebar-primary",
             )}
@@ -64,7 +66,7 @@ function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
             key={item.href}
             onClick={onNavigate}
           >
-            <Icon className="size-4" />
+            <Icon className="size-5 lg:size-4" />
             <span>{item.label}</span>
           </Link>
         );
@@ -73,7 +75,11 @@ function AdminNavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AdminSidebar({ systemName = "SmartOrder" }: { systemName?: string }) {
+export function AdminSidebar({
+  systemName = "SmartOrder",
+}: {
+  systemName?: string;
+}) {
   return (
     <aside className="hidden h-screen w-64 shrink-0 overflow-hidden flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
@@ -91,7 +97,11 @@ export function AdminSidebar({ systemName = "SmartOrder" }: { systemName?: strin
   );
 }
 
-export function AdminMobileSidebar({ systemName = "SmartOrder" }: { systemName?: string }) {
+export function AdminMobileSidebar({
+  systemName = "SmartOrder",
+}: {
+  systemName?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -107,11 +117,13 @@ export function AdminMobileSidebar({ systemName = "SmartOrder" }: { systemName?:
         <Menu className="size-5" />
       </Button>
       <SheetContent
-        className="w-72 max-w-[85vw] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
+        className="w-[90vw] max-w-sm gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
         side="left"
       >
         <SheetHeader className="border-b border-sidebar-border px-5 py-4 text-left">
-          <SheetTitle className="text-sidebar-foreground">{systemName}</SheetTitle>
+          <SheetTitle className="text-sidebar-foreground">
+            {systemName}
+          </SheetTitle>
           <SheetDescription>Không gian quản trị</SheetDescription>
         </SheetHeader>
         <AdminNavList onNavigate={() => setOpen(false)} />

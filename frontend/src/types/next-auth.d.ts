@@ -20,6 +20,8 @@ declare module 'next-auth' {
     isVip: boolean;
     permissions: string[];
     accessToken: string;
+    accessTokenExpiresAt: string;
+    refreshToken: string;
   }
 }
 
@@ -31,5 +33,8 @@ declare module 'next-auth/jwt' {
     isVip?: boolean;
     permissions?: string[];
     accessToken?: string;
+    accessTokenExpiresAt?: string;
+    refreshToken?: string;
+    authError?: string;
   }
 }

@@ -1,7 +1,7 @@
 import { ForbiddenState } from '@/components/shared/forbidden-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { getOrder } from '@/features/orders/api';
-import { OrderDetail } from '@/features/orders/order-ui';
+import { OrderRealtimeDetail } from '@/features/orders/order-realtime';
 import { hasStaffPermission } from '@/lib/staff-permissions';
 
 export default async function OrderDetailPage({
@@ -22,7 +22,7 @@ export default async function OrderDetailPage({
         description="Xử lý trạng thái đơn hàng và món trong đơn."
         title={order.orderCode}
       />
-      <OrderDetail order={order} staffMode />
+      <OrderRealtimeDetail initialOrder={order} mode="staff" staffMode />
     </div>
   );
 }

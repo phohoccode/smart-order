@@ -5,6 +5,7 @@ import {
   IsEmail,
   IsIn,
   IsInt,
+  Matches,
   IsOptional,
   IsString,
   MaxLength,
@@ -112,16 +113,37 @@ export class UpdateSettingsDto {
   @MaxLength(160)
   defaultTransferContent?: string;
 
-  @ApiPropertyOptional({ example: 'SmartOrder' })
+  @ApiPropertyOptional({ example: '970436' })
   @IsOptional()
   @IsString()
-  @MaxLength(80)
-  systemDisplayName?: string;
+  @MaxLength(20)
+  @Matches(/^[A-Za-z0-9_-]*$/)
+  manualQrBankCode?: string;
+
+  @ApiPropertyOptional({ example: '1234567890' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[A-Za-z0-9_-]*$/)
+  manualQrAccountNumber?: string;
+
+  @ApiPropertyOptional({ example: 'SMARTORDER CO LTD' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  manualQrAccountName?: string;
+
+  @ApiPropertyOptional({ example: 'compact2' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  manualQrTemplate?: string;
 
   @ApiPropertyOptional({ example: '#f97316' })
   @IsOptional()
   @IsString()
   @MaxLength(20)
+  @Matches(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
   primaryAccentColor?: string;
 
   @ApiPropertyOptional({ example: true })

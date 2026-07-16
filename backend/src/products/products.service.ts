@@ -5,12 +5,17 @@ import {
 } from '@nestjs/common';
 import { Prisma, ProductStatus } from '@prisma/client';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  buildPaginationMeta,
+  parsePagination,
+} from '../common/utils/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { createSlug } from '../common/utils/slug';
 import { CreateProductDto } from './dto/create-product.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { R2Service } from '../uploads/r2.service';
 
 type ProductSnapshotInput = {
   id: string;
@@ -29,22 +34,25 @@ export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogs: AuditLogsService,
+    private readonly r2Service: R2Service,
   ) {}
 
   async findAll(query: QueryProductsDto) {
-    const page = Number(query.page ?? 1);
-    const limit = Number(query.limit ?? 10);
-    const skip = (page - 1) * limit;
+    const { limit, page, skip } = parsePagination(query, {
+      defaultLimit: 10,
+      maxLimit: 100,
+    });
+    const search = query.search?.trim();
 
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
       status: query.status ?? { not: ProductStatus.DELETED },
       categoryId: query.categoryId || undefined,
-      OR: query.search
+      OR: search
         ? [
-            { name: { contains: query.search } },
-            { slug: { contains: query.search } },
-            { description: { contains: query.search } },
+            { name: { contains: search } },
+            { slug: { contains: search } },
+            { description: { contains: search } },
           ]
         : undefined,
     };
@@ -52,7 +60,10 @@ export class ProductsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        include: { category: true, images: true },
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+        },
         orderBy: { [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc' },
         skip,
         take: limit,
@@ -62,12 +73,7 @@ export class ProductsService {
 
     return {
       items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: buildPaginationMeta({ page, limit }, total),
     };
   }
 
@@ -78,7 +84,7 @@ export class ProductsService {
     });
 
     if (!product) {
-      throw new NotFoundException('Product not found.');
+      throw new NotFoundException('Sản phẩm không tồn tại.');
     }
 
     return product;
@@ -131,6 +137,16 @@ export class ProductsService {
       await this.ensureSlugAvailable(slug, id);
     }
 
+    const imagesUpdate =
+      dto.imageUrl === undefined
+        ? undefined
+        : {
+            deleteMany: {},
+            ...(dto.imageUrl
+              ? { create: { imageUrl: dto.imageUrl, sortOrder: 0 } }
+              : {}),
+          };
+
     const product = await this.prisma.product.update({
       where: { id },
       data: {
@@ -142,31 +158,33 @@ export class ProductsService {
         categoryId: dto.categoryId,
         status: dto.status,
         isFeatured: dto.isFeatured,
+        images: imagesUpdate,
       },
-      include: { category: true, images: true },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+      },
     });
 
-    if (dto.imageUrl !== undefined) {
-      await this.prisma.productImage.deleteMany({ where: { productId: id } });
-
-      if (dto.imageUrl) {
-        await this.prisma.productImage.create({
-          data: { productId: id, imageUrl: dto.imageUrl, sortOrder: 0 },
-        });
-      }
-    }
-
-    const after = await this.findOne(product.id);
     await this.auditLogs.record({
       actorId,
       action: 'PRODUCT_UPDATED',
       entity: 'Product',
       entityId: id,
       oldValue: this.snapshot(before),
-      newValue: this.snapshot(after),
+      newValue: this.snapshot(product),
     });
 
-    return after;
+    if (dto.imageUrl !== undefined) {
+      const retainedUrl = dto.imageUrl || null;
+      await Promise.all(
+        before.images
+          .filter((image) => image.imageUrl !== retainedUrl)
+          .map((image) => this.r2Service.deleteManagedImage(image.imageUrl)),
+      );
+    }
+
+    return product;
   }
 
   async updateStatus(
@@ -213,6 +231,12 @@ export class ProductsService {
       newValue: this.snapshot(product),
     });
 
+    await Promise.all(
+      before.images.map((image) =>
+        this.r2Service.deleteManagedImage(image.imageUrl),
+      ),
+    );
+
     return product;
   }
 
@@ -236,7 +260,7 @@ export class ProductsService {
     });
 
     if (!category) {
-      throw new NotFoundException('Category not found.');
+      throw new NotFoundException('Danh mục không tồn tại.');
     }
   }
 
@@ -244,7 +268,7 @@ export class ProductsService {
     const existing = await this.prisma.product.findUnique({ where: { slug } });
 
     if (existing && existing.id !== currentId) {
-      throw new ConflictException('Product slug already exists.');
+      throw new ConflictException('Slug sản phẩm đã tồn tại.');
     }
   }
 }

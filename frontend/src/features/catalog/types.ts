@@ -1,4 +1,4 @@
-﻿export type ProductStatus = 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK' | 'DELETED';
+export type ProductStatus = 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK' | 'DELETED';
 
 export type Category = {
   id: string;

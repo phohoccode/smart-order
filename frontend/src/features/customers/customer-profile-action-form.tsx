@@ -1,14 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState } from "react";
 
 import { SubmitButton } from "@/components/shared/loading-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useActionResultToast } from "@/hooks/use-action-result-toast";
 import type { ActionResult } from "@/lib/api-error";
-import { appToast } from "@/lib/toast";
 
 import type { Customer } from "./types";
 
@@ -24,20 +23,11 @@ export function CustomerProfileActionForm({
   ) => Promise<ActionResult>;
   submitLabel?: string;
 }) {
-  const router = useRouter();
   const [state, formAction] = useActionState(action, null);
-
-  useEffect(() => {
-    if (!state) return;
-
-    if (state.success) {
-      appToast.success(state.message || "Cập nhật hồ sơ thành công.");
-      router.refresh();
-      return;
-    }
-
-    appToast.error("Không thể cập nhật hồ sơ", state.error);
-  }, [router, state]);
+  useActionResultToast(state, {
+    errorTitle: "Không thể cập nhật hồ sơ",
+    successMessage: "Cập nhật hồ sơ thành công.",
+  });
 
   return (
     <Card>
