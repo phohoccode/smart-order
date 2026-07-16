@@ -18,6 +18,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { CreatePosOrderDto } from './dto/create-pos-order.dto';
 
+const POS_PRODUCT_INCLUDE = {
+  category: true,
+  images: { orderBy: { sortOrder: 'asc' as const }, take: 1 },
+} satisfies Prisma.ProductInclude;
+
+const POS_ERROR_CODE = {
+  DUPLICATE_PRODUCT: 'POS_DUPLICATE_PRODUCT',
+  PRODUCT_UNAVAILABLE: 'POS_PRODUCT_UNAVAILABLE',
+  STOCK_CHANGED: 'POS_STOCK_CHANGED',
+} as const;
+
 @Injectable()
 export class StaffPosService {
   private readonly logger = new Logger(StaffPosService.name);
@@ -61,10 +72,7 @@ export class StaffPosService {
       }),
       this.prisma.product.findMany({
         where,
-        include: {
-          category: true,
-          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-        },
+        include: POS_PRODUCT_INCLUDE,
         orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
         skip,
         take: limit,
@@ -79,6 +87,18 @@ export class StaffPosService {
         meta: buildPaginationMeta({ page, limit }, total),
       },
     };
+  }
+
+  findProductAvailability(productIds: string[]) {
+    return this.prisma.product.findMany({
+      where: {
+        id: { in: [...new Set(productIds)] },
+        deletedAt: null,
+        status: ProductStatus.ACTIVE,
+        category: { isActive: true, deletedAt: null },
+      },
+      include: POS_PRODUCT_INCLUDE,
+    });
   }
 
   async createOrder(user: AuthUser, dto: CreatePosOrderDto) {
@@ -119,6 +139,12 @@ export class StaffPosService {
     }
 
     const productIds = dto.items.map((item) => item.productId);
+    if (new Set(productIds).size !== productIds.length) {
+      throw new BadRequestException({
+        errorCode: POS_ERROR_CODE.DUPLICATE_PRODUCT,
+        message: 'Mỗi sản phẩm chỉ được xuất hiện một lần trong giỏ POS.',
+      });
+    }
     const products = await this.prisma.product.findMany({
       where: {
         id: { in: productIds },
@@ -133,11 +159,15 @@ export class StaffPosService {
     for (const item of dto.items) {
       const product = productById.get(item.productId);
       if (!product)
-        throw new BadRequestException(
-          'Một hoặc nhiều sản phẩm không còn khả dụng.',
-        );
+        throw new BadRequestException({
+          errorCode: POS_ERROR_CODE.PRODUCT_UNAVAILABLE,
+          message: 'Một hoặc nhiều sản phẩm không còn khả dụng.',
+        });
       if (item.quantity > product.stock)
-        throw new BadRequestException(`${product.name} vượt quá tồn kho.`);
+        throw new BadRequestException({
+          errorCode: POS_ERROR_CODE.STOCK_CHANGED,
+          message: `${product.name} vượt quá tồn kho hiện tại.`,
+        });
     }
 
     const subtotal = dto.items.reduce((total, item) => {
@@ -214,9 +244,10 @@ export class StaffPosService {
         });
         if (updated.count !== 1) {
           const product = productById.get(item.productId);
-          throw new BadRequestException(
-            `${product?.name ?? 'Sản phẩm'} không còn đủ số lượng yêu cầu.`,
-          );
+          throw new BadRequestException({
+            errorCode: POS_ERROR_CODE.STOCK_CHANGED,
+            message: `${product?.name ?? 'Sản phẩm'} không còn đủ số lượng yêu cầu.`,
+          });
         }
       }
 

@@ -15,10 +15,10 @@ export class CreateReviewDto {
   @IsNotEmpty()
   orderId: string;
 
-  @ApiProperty({ example: 'product_id' })
+  @ApiProperty({ example: 'order_item_id' })
   @IsString()
   @IsNotEmpty()
-  productId: string;
+  orderItemId: string;
 
   @ApiProperty({ example: 5, minimum: 1, maximum: 5 })
   @IsInt()

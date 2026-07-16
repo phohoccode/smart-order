@@ -29,6 +29,14 @@ export type OrderHistory = {
   createdAt: string;
 };
 
+export type OrderReview = {
+  id: string;
+  productId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+};
+
 export type Order = {
   id: string;
   orderCode: string;
@@ -48,6 +56,7 @@ export type Order = {
   createdAt: string;
   items: OrderItem[];
   histories: OrderHistory[];
+  reviews?: OrderReview[];
   customer?: { id: string; name: string; email: string | null; phone: string | null } | null;
 };
 

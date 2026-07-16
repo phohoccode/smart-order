@@ -223,7 +223,10 @@ export function OrderDetail({
                         action={createReviewAction.bind(
                           null,
                           order.id,
-                          item.productId,
+                          item.id,
+                        )}
+                        initialReview={order.reviews?.find(
+                          (review) => review.productId === item.productId,
                         )}
                       />
                     ) : null}

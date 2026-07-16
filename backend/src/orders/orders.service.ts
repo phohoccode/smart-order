@@ -39,6 +39,19 @@ const orderInclude = {
   payments: true,
 } satisfies Prisma.OrderInclude;
 
+const orderDetailInclude = {
+  ...orderInclude,
+  reviews: {
+    select: {
+      id: true,
+      productId: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+    },
+  },
+} satisfies Prisma.OrderInclude;
+
 type PaginationQuery = {
   limit?: number | string;
   page?: number | string;
@@ -447,7 +460,7 @@ export class OrdersService {
   async findMyOne(customerId: string, id: string) {
     const order = await this.prisma.order.findFirst({
       where: { id, customerId },
-      include: orderInclude,
+      include: orderDetailInclude,
     });
     if (!order) throw new NotFoundException('Order not found.');
     return order;
@@ -491,7 +504,7 @@ export class OrdersService {
   async findOne(id: string) {
     const order = await this.prisma.order.findFirst({
       where: { id },
-      include: orderInclude,
+      include: orderDetailInclude,
     });
     if (!order) throw new NotFoundException('Order not found.');
     return order;

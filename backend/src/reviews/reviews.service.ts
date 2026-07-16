@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderItemStatus, OrderStatus } from '@prisma/client';
+import { OrderItemStatus, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 
@@ -19,29 +19,27 @@ export class ReviewsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(customerId: string, dto: CreateReviewDto) {
-    const order = await this.prisma.order.findFirst({
+    const orderItem = await this.prisma.orderItem.findFirst({
       where: {
-        id: dto.orderId,
-        customerId,
-        status: OrderStatus.COMPLETED,
-        items: {
-          some: {
-            productId: dto.productId,
-            status: OrderItemStatus.ACTIVE,
-          },
+        id: dto.orderItemId,
+        orderId: dto.orderId,
+        status: OrderItemStatus.ACTIVE,
+        order: {
+          customerId,
+          status: OrderStatus.COMPLETED,
         },
       },
-      select: { id: true },
+      select: { productId: true },
     });
 
-    if (!order) {
+    if (!orderItem) {
       throw new BadRequestException(
         'Chỉ có thể đánh giá sản phẩm trong đơn hàng đã hoàn tất.',
       );
     }
 
     const product = await this.prisma.product.findFirst({
-      where: { id: dto.productId, deletedAt: null },
+      where: { id: orderItem.productId, deletedAt: null },
       select: { id: true },
     });
 
@@ -53,7 +51,7 @@ export class ReviewsService {
       where: {
         orderId_productId: {
           orderId: dto.orderId,
-          productId: dto.productId,
+          productId: orderItem.productId,
         },
       },
     });
@@ -64,16 +62,28 @@ export class ReviewsService {
       );
     }
 
-    return this.prisma.review.create({
-      data: {
-        customerId,
-        orderId: dto.orderId,
-        productId: dto.productId,
-        rating: dto.rating,
-        comment: dto.comment?.trim() || null,
-      },
-      include: reviewInclude,
-    });
+    try {
+      return await this.prisma.review.create({
+        data: {
+          customerId,
+          orderId: dto.orderId,
+          productId: orderItem.productId,
+          rating: dto.rating,
+          comment: dto.comment?.trim() || null,
+        },
+        include: reviewInclude,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Sản phẩm này đã được đánh giá trong đơn hàng.',
+        );
+      }
+      throw error;
+    }
   }
 
   async findByProduct(productId: string) {

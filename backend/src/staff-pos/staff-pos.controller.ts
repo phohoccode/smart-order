@@ -14,6 +14,7 @@ import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthUser } from '../common/types/auth-user';
 import { CreatePosOrderDto } from './dto/create-pos-order.dto';
+import { PosProductAvailabilityDto } from './dto/pos-product-availability.dto';
 import { StaffPosService } from './staff-pos.service';
 
 @Controller('staff/pos')
@@ -43,5 +44,13 @@ export class StaffPosController {
   @ApiCreatedResponse({ description: 'Tạo đơn hàng tại quầy.' })
   createOrder(@CurrentUser() user: AuthUser, @Body() dto: CreatePosOrderDto) {
     return this.staffPosService.createOrder(user, dto);
+  }
+
+  @Post('products/availability')
+  @ApiOkResponse({
+    description: 'Tồn kho mới nhất của sản phẩm trong giỏ POS.',
+  })
+  findProductAvailability(@Body() dto: PosProductAvailabilityDto) {
+    return this.staffPosService.findProductAvailability(dto.productIds);
   }
 }

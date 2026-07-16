@@ -1,8 +1,15 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
-import { CheckCircle, Filter, Minus, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  CheckCircle,
+  CircleX,
+  Filter,
+  Minus,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { appToast } from "@/lib/toast";
 
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
@@ -12,14 +19,53 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getLabel, paymentMethodLabel } from "@/constants/labels";
-import type { ActionResult } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import type { Order } from "@/features/orders/types";
 import { OrdersRealtimeSubscriber } from "@/features/orders/order-realtime";
 import type { PublicSystemSettings } from "@/features/settings/types";
 import type { Category, PaginatedProduct, Product } from "@/features/shop/types";
+import type { PosOrderActionResult } from "./actions";
 
 type PosItem = { product: Product; quantity: number };
+
+const LOW_STOCK_THRESHOLD = 5;
+
+function getAvailableStock(product: Product) {
+  const stock = Number(product.stock ?? 0);
+  return Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0;
+}
+
+function reconcileCartItems(
+  current: PosItem[],
+  latestProducts: Product[],
+  removeMissing: boolean,
+) {
+  const latestById = new Map(
+    latestProducts.map((product) => [product.id, product]),
+  );
+  let changed = false;
+  const next: PosItem[] = [];
+
+  for (const item of current) {
+    const latest = latestById.get(item.product.id);
+    if (!latest) {
+      if (removeMissing) changed = true;
+      else next.push(item);
+      continue;
+    }
+
+    const stock = getAvailableStock(latest);
+    if (stock <= 0) {
+      changed = true;
+      continue;
+    }
+
+    const quantity = Math.min(item.quantity, stock);
+    if (latest !== item.product || quantity !== item.quantity) changed = true;
+    next.push({ product: latest, quantity });
+  }
+
+  return changed ? next : current;
+}
 
 export function PosScreen({
   action,
@@ -29,7 +75,7 @@ export function PosScreen({
   products,
   settings,
 }: {
-  action: (formData: FormData) => Promise<ActionResult<Order>>;
+  action: (formData: FormData) => Promise<PosOrderActionResult>;
   categories: Category[];
   initialCategoryId?: string;
   initialSearch?: string;
@@ -64,18 +110,36 @@ export function PosScreen({
   const [isCreating, startCreateTransition] = useTransition();
   const [isFiltering, startFilterTransition] = useTransition();
 
+  const displayedItems = useMemo(
+    () => reconcileCartItems(items, products.items, false),
+    [items, products.items],
+  );
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setProduct((current) =>
+        reconcileCartItems(current, products.items, false),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [products.items]);
+
   const cartItemsByProductId = useMemo(
     () =>
       new Map(
-        items.map((item) => [
+        displayedItems.map((item) => [
           item.product.id,
           { quantity: item.quantity },
         ]),
       ),
-    [items],
+    [displayedItems],
   );
 
-  const subtotal = items.reduce(
+  const subtotal = displayedItems.reduce(
     (total, item) => total + Number(item.product.price) * item.quantity,
     0,
   );
@@ -99,30 +163,39 @@ export function PosScreen({
   }
 
   function addProduct(product: Product) {
+    const stock = getAvailableStock(product);
+    if (stock <= 0) return;
+
     setProduct((current) => {
-      const existing = current.find((item) => item.product.id === product.id);
+      const reconciled = reconcileCartItems(current, products.items, false);
+      const existing = reconciled.find(
+        (item) => item.product.id === product.id,
+      );
       if (existing) {
-        return current.map((item) =>
+        if (existing.quantity >= stock) return reconciled;
+        return reconciled.map((item) =>
           item.product.id === product.id
-            ? { ...item, quantity: Math.min(item.quantity + 1, product.stock) }
+            ? { product, quantity: Math.min(item.quantity + 1, stock) }
             : item,
         );
       }
-      return [...current, { product, quantity: 1 }];
+      return [...reconciled, { product, quantity: 1 }];
     });
   }
 
   function updateQuantity(productId: string, quantity: number) {
-    setProduct((current) =>
-      current.map((item) =>
-        item.product.id === productId
-          ? {
-              ...item,
-              quantity: Math.max(1, Math.min(quantity, item.product.stock)),
-            }
-          : item,
-      ),
-    );
+    setProduct((current) => {
+      if (quantity <= 0) {
+        return current.filter((item) => item.product.id !== productId);
+      }
+
+      return current.flatMap((item) => {
+        if (item.product.id !== productId) return [item];
+        const stock = getAvailableStock(item.product);
+        if (stock <= 0) return [];
+        return [{ ...item, quantity: Math.min(quantity, stock) }];
+      });
+    });
   }
 
   function removeProduct(productId: string) {
@@ -137,12 +210,20 @@ export function PosScreen({
 
       if (!result.success) {
         appToast.error(result.error);
+        if (result.inventory) {
+          setProduct((current) =>
+            reconcileCartItems(current, result.inventory ?? [], true),
+          );
+          router.refresh();
+        }
         return;
       }
 
       appToast.success(result.message ?? "Đã tạo đơn tại quầy.");
       const order = result.data;
       if (!order) return;
+      setProduct([]);
+      router.refresh();
 
       if (order.paymentMethod === "QR" || order.paymentMethod === "PAYOS") {
         router.push(`/staff/orders/${order.id}/payment`);
@@ -188,8 +269,11 @@ export function PosScreen({
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.items.map((product) => {
+            const stock = getAvailableStock(product);
             const selectedItem = cartItemsByProductId.get(product.id);
-            const isSelected = Boolean(selectedItem);
+            const selectedQuantity = selectedItem?.quantity ?? 0;
+            const isOutOfStock = stock <= 0;
+            const isSelected = selectedQuantity > 0;
 
             return (
               <button
@@ -197,16 +281,31 @@ export function PosScreen({
                   "relative rounded-lg border p-4 text-left transition-colors hover:bg-muted",
                   isSelected &&
                     "border-primary bg-orange-50/60 ring-1 ring-primary/30",
+                  isOutOfStock &&
+                    "cursor-not-allowed border-muted bg-muted/40 opacity-70 hover:bg-muted/40",
                 )}
+                disabled={isOutOfStock}
                 key={product.id}
                 type="button"
                 onClick={() => addProduct(product)}
               >
-                {isSelected ? (
-                  <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground">
-                    <CheckCircle className="size-3" />
-                    Đã chọn
-                    {selectedItem?.quantity ? ` x${selectedItem.quantity}` : ""}
+                {isOutOfStock || isSelected ? (
+                  <div
+                    className={cn(
+                      "absolute right-3 top-3 flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium",
+                      isOutOfStock
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-primary text-primary-foreground",
+                    )}
+                  >
+                    {isOutOfStock ? (
+                      <CircleX className="size-3" />
+                    ) : (
+                      <CheckCircle className="size-3" />
+                    )}
+                    {isOutOfStock
+                      ? "Hết hàng"
+                      : `Đã chọn x${selectedQuantity}`}
                   </div>
                 ) : null}
                 <div className="pr-24 font-medium">{product.name}</div>
@@ -215,7 +314,13 @@ export function PosScreen({
                 </div>
                 <div className="mt-3 flex items-center justify-between text-sm">
                   <span>{Number(product.price).toLocaleString()} VND</span>
-                  <span>Tồn kho {product.stock}</span>
+                  <span className={cn(isOutOfStock && "text-destructive")}>
+                    {isOutOfStock
+                      ? "Hết hàng"
+                      : stock <= LOW_STOCK_THRESHOLD
+                        ? `Chỉ còn ${stock}`
+                        : `Tồn kho ${stock}`}
+                  </span>
                 </div>
               </button>
             );
@@ -238,7 +343,7 @@ export function PosScreen({
       <aside className="space-y-4 rounded-lg border p-4 xl:sticky xl:top-20 xl:h-fit">
         <div className="text-base font-semibold">Giỏ tại quầy</div>
         <div className="space-y-3 max-h-96 overflow-y-auto">
-          {items.map((item) => (
+          {displayedItems.map((item) => (
             <div className="rounded-lg border p-3" key={item.product.id}>
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -260,6 +365,7 @@ export function PosScreen({
               </div>
               <div className="mt-3 flex items-center gap-2">
                 <Button
+                  aria-label={`Giảm số lượng ${item.product.name}`}
                   size="icon-sm"
                   type="button"
                   variant="outline"
@@ -273,6 +379,10 @@ export function PosScreen({
                   {item.quantity}
                 </span>
                 <Button
+                  aria-label={`Tăng số lượng ${item.product.name}`}
+                  disabled={
+                    item.quantity >= getAvailableStock(item.product)
+                  }
                   size="icon-sm"
                   type="button"
                   variant="outline"
@@ -285,7 +395,7 @@ export function PosScreen({
               </div>
             </div>
           ))}
-          {!items.length ? (
+          {!displayedItems.length ? (
             <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground sm:p-8">
               Chọn sản phẩm để bắt đầu tạo đơn.
             </div>
@@ -296,7 +406,7 @@ export function PosScreen({
             name="itemsJson"
             type="hidden"
             value={JSON.stringify(
-              items.map((item) => ({
+              displayedItems.map((item) => ({
                 productId: item.product.id,
                 quantity: item.quantity,
               })),
@@ -365,7 +475,12 @@ export function PosScreen({
           <LoadingButton
             className="w-full"
             disabled={
-              !items.length ||
+              !displayedItems.length ||
+              displayedItems.some(
+                (item) =>
+                  item.quantity <= 0 ||
+                  item.quantity > getAvailableStock(item.product),
+              ) ||
               !paymentOptions.length ||
               (cashPaymentSelected && Number(cashReceived || 0) < subtotal)
             }

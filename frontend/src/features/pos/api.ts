@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api';
 import { getAuthSession } from '@/lib/auth';
-import type { Category, PaginatedProduct } from '@/features/shop/types';
+import type { Category, PaginatedProduct, Product } from '@/features/shop/types';
 import type { Order } from '@/features/orders/types';
 
 async function getAccessToken() {
@@ -34,5 +34,12 @@ export function createPosOrder(data: unknown) {
   return request<Order>('/staff/pos/orders', {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+export function getPosProductAvailability(productIds: string[]) {
+  return request<Product[]>('/staff/pos/products/availability', {
+    method: 'POST',
+    body: JSON.stringify({ productIds }),
   });
 }

@@ -91,6 +91,9 @@ export const permissionsLabel: Record<string, string> = {
   "reports:view": "Xem báo cáo",
   "pos:use": "Sử dụng bán hàng tại quầy",
   "revenue:view": "Xem doanh thu",
+  "banners:manage": "Quản lý banner",
+  "settings:manage": "Quản lý cài đặt",
+  "notifications:manage": "Quản lý thông báo",
 };
 
 export function getLabel(

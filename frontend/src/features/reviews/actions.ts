@@ -5,16 +5,17 @@ import { apiFetch } from "@/lib/api";
 import { getAuthSession } from "@/lib/auth";
 import type { ActionResult } from "@/lib/api-error";
 import { toActionError } from "@/lib/api-error";
+import type { OrderReview } from "@/features/orders/types";
 
 export async function createReviewAction(
   orderId: string,
-  productId: string,
-  _prevState: ActionResult | null,
+  orderItemId: string,
+  _prevState: ActionResult<OrderReview> | null,
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<ActionResult<OrderReview>> {
   try {
     const session = await getAuthSession();
-    await apiFetch("/reviews", {
+    const review = await apiFetch<OrderReview>("/reviews", {
       method: "POST",
       headers: {
         ...(session?.accessToken
@@ -23,7 +24,7 @@ export async function createReviewAction(
       },
       body: JSON.stringify({
         orderId,
-        productId,
+        orderItemId,
         rating: Number(formData.get("rating")),
         comment: formData.get("comment")?.toString() || undefined,
       }),
@@ -33,6 +34,7 @@ export async function createReviewAction(
     revalidatePath("/products");
     return {
       success: true,
+      data: review,
       message: "Đã gửi đánh giá sản phẩm.",
     };
   } catch (error) {
