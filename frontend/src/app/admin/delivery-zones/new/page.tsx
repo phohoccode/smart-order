@@ -9,7 +9,10 @@ export default function NewDeliveryZonePage() {
         description="Tạo khu vực giao hàng mới và thiết lập phạm vi phục vụ."
         title="Khu vực giao hàng mới"
       />
-      <DeliveryZoneForm action={createDeliveryZoneAction} />
+      <DeliveryZoneForm
+        action={createDeliveryZoneAction}
+        successRedirect="/admin/delivery-zones"
+      />
     </AdminPage>
   );
 }

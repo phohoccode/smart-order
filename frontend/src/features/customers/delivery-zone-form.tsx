@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
 import { LocateFixed, Save, Send, Settings2, Trash2 } from "lucide-react";
 import {
   AdminActionBar,
@@ -224,13 +225,16 @@ export function DeliveryZoneForm({
   action,
   className,
   deleteAction,
+  successRedirect,
   zone,
 }: {
   action: DeliveryZoneAction;
   className?: string;
   deleteAction?: () => Promise<ActionResult | void>;
+  successRedirect?: string;
   zone?: DeliveryZone;
 }) {
+  const router = useRouter();
   const [state, formAction] = useActionState(action, null);
   const fieldId = (name: string) => (zone ? `${name}-${zone.id}` : name);
   const [centerAddress, setCenterAddress] = useState(
@@ -242,8 +246,15 @@ export function DeliveryZoneForm({
 
   useActionResultToast(state, {
     errorTitle: "Không thể lưu khu vực giao hàng",
+    refreshOnSuccess: !successRedirect,
     successMessage: "Đã lưu khu vực giao hàng.",
   });
+
+  useEffect(() => {
+    if (state?.success && successRedirect) {
+      router.replace(successRedirect);
+    }
+  }, [router, state, successRedirect]);
 
   async function handleGeocode() {
     const address = centerAddress.trim();
