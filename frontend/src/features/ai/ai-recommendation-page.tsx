@@ -16,6 +16,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  LoadingRegion,
+  ProductGridSkeleton,
+} from '@/components/shared/loading-skeletons';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -441,14 +445,12 @@ export function AiRecommendationPage({
                 <Loader2 className="size-5 animate-spin text-primary" />
                 {systemName} đang tìm món phù hợp...
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {[1, 2, 3, 4].map((item) => (
-                  <div
-                    className="h-56 animate-pulse rounded-lg border bg-muted/50"
-                    key={item}
-                  />
-                ))}
-              </div>
+              <LoadingRegion label={`${systemName} đang tìm món phù hợp...`}>
+                <ProductGridSkeleton
+                  cards={4}
+                  className="md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2"
+                />
+              </LoadingRegion>
             </CardContent>
           </Card>
         ) : result ? (

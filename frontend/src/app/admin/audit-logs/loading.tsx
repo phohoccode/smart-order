@@ -1,5 +1,10 @@
 import { ClipboardList } from "lucide-react";
-import { AdminLoading, AdminPage, AdminPageHeader } from "@/components/admin/layout";
+import { AdminPage, AdminPageHeader } from "@/components/admin/layout";
+import {
+  LoadingRegion,
+  TableSkeleton,
+  ToolbarSkeleton,
+} from "@/components/shared/loading-skeletons";
 
 export default function Loading() {
   return (
@@ -10,13 +15,10 @@ export default function Loading() {
         title="Nhật ký thao tác"
       />
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-sm shadow-stone-950/5 lg:flex-row">
-        <div className="h-11 animate-pulse rounded-lg bg-muted lg:w-64" />
-        <div className="h-11 animate-pulse rounded-lg bg-muted lg:w-64" />
-        <div className="h-11 animate-pulse rounded-lg bg-muted lg:w-32" />
-      </div>
-
-      <AdminLoading rows={8} />
+      <LoadingRegion className="space-y-6">
+        <ToolbarSkeleton controls={3} />
+        <TableSkeleton columns={6} minWidth={1320} rows={6} tallRows />
+      </LoadingRegion>
     </AdminPage>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { LoadingRegion, TableSkeleton } from "@/components/shared/loading-skeletons";
 import { cn } from "@/lib/utils";
 
 export function AdminTable({
@@ -31,15 +32,15 @@ export function AdminEmptyState({
 }
 
 export function AdminLoading({
+  columns = 5,
   rows = 5,
 }: {
+  columns?: number;
   rows?: number;
 }) {
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-4">
-      {Array.from({ length: rows }).map((_, index) => (
-        <div className="h-12 animate-pulse rounded-lg bg-muted" key={index} />
-      ))}
-    </div>
+    <LoadingRegion>
+      <TableSkeleton columns={columns} rows={rows} />
+    </LoadingRegion>
   );
 }

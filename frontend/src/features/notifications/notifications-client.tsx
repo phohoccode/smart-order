@@ -5,6 +5,10 @@ import { useEffect } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { CustomerPagination } from "@/components/shared/customer-pagination";
+import {
+  LoadingRegion,
+  NotificationListSkeleton,
+} from "@/components/shared/loading-skeletons";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -102,14 +106,11 @@ export function NotificationsClient({
         </div>
       </section>
       <div className="space-y-3">
-        {isLoading && !items.length
-          ? Array.from({ length: 4 }).map((_, index) => (
-              <div
-                className="h-28 animate-pulse rounded-lg border bg-muted"
-                key={index}
-              />
-            ))
-          : null}
+        {isLoading && !items.length ? (
+          <LoadingRegion label="Đang tải thông báo...">
+            <NotificationListSkeleton />
+          </LoadingRegion>
+        ) : null}
 
         {items.map((notification) => (
           <article

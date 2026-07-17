@@ -9,6 +9,7 @@ import { AiChatWidget } from "@/components/customer/ai-chat-widget";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { CustomerPagination } from "@/components/shared/customer-pagination";
+import { ProductGridSkeleton } from "@/components/shared/loading-skeletons";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -308,27 +309,19 @@ export function ProductClient({
         </div>
       ) : null}
 
-      {isFiltering ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div
-              className="overflow-hidden rounded-lg border bg-card shadow-sm shadow-stone-950/5"
-              key={index}
-            >
-              <div className="aspect-[4/3] animate-pulse bg-muted" />
-              <div className="space-y-3 p-4">
-                <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
-                <div className="flex items-center justify-between gap-3">
-                  <div className="h-5 w-24 animate-pulse rounded bg-muted" />
-                  <div className="h-9 w-24 animate-pulse rounded bg-muted" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : products.items.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {products.items.length ? (
+        <div
+          aria-busy={isFiltering}
+          className={cn(
+            "grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+            isFiltering && "opacity-60",
+          )}
+        >
+          {isFiltering ? (
+            <span aria-live="polite" className="sr-only" role="status">
+              Đang cập nhật danh sách sản phẩm...
+            </span>
+          ) : null}
           {products.items.map((product) => (
             <ProductCard
               inCart={cartProductIds.has(product.id)}
@@ -345,6 +338,8 @@ export function ProductClient({
             />
           ))}
         </div>
+      ) : isFiltering ? (
+        <ProductGridSkeleton />
       ) : (
         <div className="rounded-lg border border-dashed bg-card p-10 text-center shadow-sm shadow-stone-950/5">
           <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
