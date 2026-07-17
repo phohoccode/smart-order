@@ -9,7 +9,10 @@ export default function NewCategoryPage() {
         description="Tạo nhóm sản phẩm để phân loại thực đơn."
         title="Danh mục mới"
       />
-      <CategoryForm action={createCategoryAction} />
+      <CategoryForm
+        action={createCategoryAction}
+        successRedirect="/admin/categories"
+      />
     </AdminPage>
   );
 }

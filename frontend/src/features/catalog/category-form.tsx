@@ -35,15 +35,18 @@ function FieldLabel({
 export function CategoryForm({
   action,
   category,
+  successRedirect,
 }: {
   action: (formData: FormData) => Promise<ActionResult | void>;
   category?: Category;
+  successRedirect?: string;
 }) {
   return (
     <ActionResultForm
       action={action}
       errorTitle="Không thể lưu danh mục"
       refreshOnSuccess={false}
+      successRedirect={successRedirect}
     >
       <AdminFormLayout>
         <AdminFormMain>

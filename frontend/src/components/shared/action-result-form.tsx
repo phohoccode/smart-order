@@ -14,6 +14,7 @@ type ActionResultFormProps = {
   errorTitle?: string;
   onSuccess?: (result: Extract<ActionResult, { success: true }>) => void | Promise<void>;
   refreshOnSuccess?: boolean;
+  successRedirect?: string;
   successMessage?: string;
 };
 
@@ -26,6 +27,7 @@ export function ActionResultForm({
   errorTitle,
   onSuccess,
   refreshOnSuccess = true,
+  successRedirect,
   successMessage,
 }: ActionResultFormProps) {
   const router = useRouter();
@@ -47,6 +49,12 @@ export function ActionResultForm({
         );
       }
       void onSuccess?.(state);
+
+      if (successRedirect) {
+        router.replace(successRedirect);
+        return;
+      }
+
       if (refreshOnSuccess) router.refresh();
       return;
     }
@@ -58,7 +66,15 @@ export function ActionResultForm({
     } else {
       appToast.error(state.message);
     }
-  }, [errorTitle, onSuccess, refreshOnSuccess, router, state, successMessage]);
+  }, [
+    errorTitle,
+    onSuccess,
+    refreshOnSuccess,
+    router,
+    state,
+    successMessage,
+    successRedirect,
+  ]);
 
   return (
     <form action={formAction} className={className}>
